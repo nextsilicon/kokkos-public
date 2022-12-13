@@ -127,6 +127,21 @@ int get_device_count() {
 #elif defined(KOKKOS_ENABLE_OPENACC)
   return acc_get_num_devices(
       Kokkos::Experimental::Impl::OpenACC_Traits::dev_type);
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  {
+    // clang-format off
+    // FIXME_NEXTSILICON: nsapi has this defined as extern C, but in the library
+    // the names are mangled, so linking fails
+    // https://nextsilicon.atlassian.net/servicedesk/customer/portal/3/CS-198
+    // this will be corrected in the 0.13.0 release
+    // nsapi_device *devs;
+    // int ndev = nsapi_device_get_all_devices(&devs);
+    // nsapi_device_free_all_devices(devs);
+    // don't care about device info yet 
+    // return ndev;
+    // clang-format on
+    return 1;
+  }
 #else
   Kokkos::abort("implementation bug");
   return -1;
