@@ -62,9 +62,16 @@ struct HierarchicalBasics {
 TEST(TEST_CATEGORY, IncrTest_10_Hierarchical_Basics) {
   HierarchicalBasics<TEST_EXECSPACE> test;
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)  // NextSilicon backend only accepts 1
+                                          // thread per team
+  test.run(1, 1);
+  test.run(8, 1);
+  test.run(11, 1);
+#else
   test.run(1, 4);
   test.run(8, 16);
   test.run(11, 13);
+#endif
 }
 
 }  // namespace Test
