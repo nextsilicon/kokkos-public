@@ -831,6 +831,13 @@ if (NOT KOKKOS_ENABLE_NEXTSILICON) # FIXME_NEXTSILICON: why is this disabled?
     TestPushFinalizeHook.cpp
     TestScopeGuard.cpp
   )
+else()
+  kokkos_add_executable_and_test(
+    CoreUnitTest_InitializeFinalize
+    SOURCES
+    UnitTestMain.cpp
+    TestLegionInitialization.cpp
+  )
 endif()
 
 # This test is intended for development and debugging by putting code
