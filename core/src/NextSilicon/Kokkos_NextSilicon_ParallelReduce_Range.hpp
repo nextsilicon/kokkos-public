@@ -33,7 +33,7 @@ struct NextSiliconParallelReduceHelper {
   NextSiliconParallelReduceHelper(Functor const&, Reducer const&,
                                   Policy const&) {
     static_assert(
-        !Kokkos::Impl::always_true<Functor>::value,
+        Kokkos::Impl::always_false<Functor>::value,
         "NextSilicon parallel_reduce not implemented for this value_type");
   }
 };
