@@ -148,6 +148,9 @@ using SharedSpace = HIPManagedSpace;
 #elif defined(KOKKOS_ENABLE_SYCL)
 using SharedSpace = SYCLSharedUSMSpace;
 #define KOKKOS_HAS_SHARED_SPACE
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+using SharedSpace = Experimental::NextSiliconManagedSpace;
+#define KOKKOS_HAS_SHARED_SPACE
 // if only host compile point to HostSpace
 #elif !defined(KOKKOS_ENABLE_OPENACC)
 using SharedSpace               = HostSpace;
