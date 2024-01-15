@@ -74,6 +74,10 @@ if(KOKKOS_ENABLE_TESTS)
   endif()
 
   kokkos_include_directories(REQUIRED_DURING_INSTALLATION_TESTING ${CMAKE_CURRENT_SOURCE_DIR})
+
+  if(NOT KOKKOS_ENABLE_NEXTSILICON)
+    kokkos_add_executable_and_test(PerformanceTest_TaskDag SOURCES test_taskdag.cpp CATEGORIES PERFORMANCE)
+  endif()
 endif()
 
 set(BENCHMARK_SOURCES
