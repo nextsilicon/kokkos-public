@@ -15,7 +15,7 @@ testing/
 CMakeUserPresets.json
 
 # build directories in source tree
-/build*
+/build/*
 
 # IDE-specific files/folders
 ## VSCode

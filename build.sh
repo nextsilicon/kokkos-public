@@ -1,0 +1,142 @@
+#!/bin/bash -eu
+#                                    
+#    ..%#@@@@@@@@@@@@@@.             
+#    ..%#+++##@@@*+#@.:               
+#    ..%#####:::.%@@:.                
+#    .:##*==--===+-..            _   _  _____       _   _______ _   __ _   _______ _____       
+#    ..======++*%=..            | \ | |/  ___|     | | / /  _  | | / /| | / /  _  /  ___|      
+#    .:*======*%...             |  \| |\ `--.      | |/ /| | | | |/ / | |/ /| | | \ `--.       
+#    ::*=======.=:              | . ` | `--. \     |    \| | | |    \ |    \| | | |`--. \      
+#    ::*===++*::.::             | |\  |/\__/ /     | |\  \ \_/ / |\  \| |\  \ \_/ /\__/ /      
+#    :.=:--++::--:::            \_| \_/\____/      \_| \_/\___/\_| \_/\_| \_/\___/\____/       
+#    ..@@%-...::::...                                                                      
+#    ..@#@@@@-...%@@..                
+#    ..@*---=@@@@#**#.:               
+#    :.@@@@@@@@@@@@@@@%:.             
+#                                                             
+#  A Nextsilicon optimized version of Kokkos framework
+
+usage_kokkos()
+{
+    echo -e "Usage: ./build.sh [options] \n"
+    echo -e "Options: "
+    echo -e " -b --build_dir     Sets the build directory [default: ./build]"
+    echo -e " -c --clean         Clean before build [default: off]"
+    echo -e " -d --debug         Build in debug mode [default: off]"
+    echo -e " --install          Installs the library to install_dir [if not specified - \$NEXT_HOME]"
+    echo -e " --install_dir      Sets the install directory [default: \$NEXT_HOME]"
+    echo -e " --tests            Builds unit and perf tests"
+    echo -e " --benchmarks       Builds benchamrks"
+    echo -e " -v --verbose       Adds verbosity to CMake build phase"
+    echo -e " -h --help          Display this help message"
+}
+
+build_kokkos()
+{
+    SECONDS=0
+
+    local __build_dir="build"
+    local __install_dir="$NEXT_HOME"
+    local __build_type="RelWithDebInfo"
+    local __verbose=""
+    local __build_tests="OFF"
+    local __build_benchmarks="OFF"
+    local __clean_before_build=false
+    local __should_install=false;
+
+    # parameter while-loop
+    while [[ $# -gt 0 ]] ; do
+        key="$1"
+        shift
+        case $key in
+        -b | --build_dir)
+            __build_dir=$1
+            shift
+            ;;
+        -c | --clean)
+            __clean_before_build=true
+            ;;
+        -d | --debug)
+            __build_type="Debug"
+            ;;
+        --install_dir)
+            __should_install=true;
+            __install_dir=$1
+            shift
+            ;;
+        --install)
+            __should_install=true;
+            ;;
+        --tests)
+            __build_tests="ON"
+            ;;
+        --benchmarks)
+            __build_benchmarks="ON"
+            ;;
+        -v | --verbose)
+            __verbose="--verbose"
+            ;;
+        -h | --help)
+            usage_kokkos
+            return 0;
+            ;;
+        *)
+            echo "The parameter $1 is not allowed"
+            usage_kokkos
+            return 1 # error
+            ;;
+        esac
+    done
+
+    ## verify compiler exists
+    if [ ! -n $NEXT_HOME ]; then
+        echo "\$NEXT_HOME is not defined! please install NextSilicon tools properly"
+        return 1;
+    fi
+    if [[ ! -f $NEXT_HOME/bin/nextcc       || 
+          ! -f $NEXT_HOME/bin/nextcxx      || 
+          ! -f $NEXT_HOME/llvm/bin/llvm-ar ||
+          ! -f $NEXT_HOME/llvm/bin/llvm-ranlib ]]; then
+         echo "Cannot find compiler bins under $NEXT_HOME/bin and $NEXT_HOME/llvm"
+         return 1;
+    fi
+    
+    local __build_path=`realpath ${__build_dir}`
+    local __install_path=`realpath ${__install_dir}`
+    if [ ${__clean_before_build} = true ]; then
+        echo "-- Removing ${__build_path}"
+        rm -rf "${__build_path}";
+    fi
+    
+    cmake -S . -B $__build_path  \
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+        -DCMAKE_BUILD_TYPE=$__build_type \
+        -DCMAKE_INSTALL_PREFIX=$__install_path \
+        -DCMAKE_C_COMPILER=nextcc \
+        -DCMAKE_CXX_COMPILER=nextcxx \
+        -DKokkos_ENABLE_BENCHMARKS=$__build_benchmarks \
+        -DKokkos_ENABLE_TESTS=$__build_tests \
+        -DKokkos_ENABLE_SERIAL=ON  \
+        -DKokkos_ENABLE_NEXTSILICON=ON \
+        -DKokkos_ENABLE_OPENMP=OFF \
+        -DKokkos_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS=ON \
+        -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=ON \
+        -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn"
+
+    cmake --build $__build_dir --parallel 16 $__verbose
+
+    if [[ $__should_install == true ]]; then
+        cmake --install $__build_dir
+    fi
+
+    printf "\nElapsed time: %02u:%02u:%02u \n\n" $(($SECONDS / 3600)) $((($SECONDS / 60) % 60)) $(($SECONDS % 60))
+}
+
+build_kokkos "$@" 
+
+
+
+
+
+                                                     
+  
