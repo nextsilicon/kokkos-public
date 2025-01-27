@@ -27,6 +27,7 @@ usage_kokkos()
     echo -e " --install_dir      Sets the install directory [default: \$NEXT_HOME]"
     echo -e " --tests            Builds unit and perf tests"
     echo -e " --benchmarks       Builds benchamrks"
+    echo -e " --uvm              enable unified virtual memory support"
     echo -e " -v --verbose       Adds verbosity to CMake build phase"
     echo -e " -h --help          Display this help message"
 }
@@ -43,7 +44,7 @@ build_kokkos()
     local __build_benchmarks="OFF"
     local __clean_before_build=false
     local __should_install=false;
-
+    local __uvm="OFF"
     # parameter while-loop
     while [[ $# -gt 0 ]] ; do
         key="$1"
@@ -72,6 +73,9 @@ build_kokkos()
             ;;
         --benchmarks)
             __build_benchmarks="ON"
+            ;;
+        --uvm)
+            __uvm="ON"
             ;;
         -v | --verbose)
             __verbose="--verbose"
@@ -120,7 +124,7 @@ build_kokkos()
         -DKokkos_ENABLE_NEXTSILICON=ON \
         -DKokkos_ENABLE_OPENMP=OFF \
         -DKokkos_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS=ON \
-        -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=ON \
+        -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn"
 
     cmake --build $__build_dir --parallel 16 $__verbose
