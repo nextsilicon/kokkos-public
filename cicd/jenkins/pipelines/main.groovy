@@ -101,7 +101,7 @@ def doOnePathWork(String PLATFORM, String BUILD_TYPE) {
 def prepareStage(String PLATFORM, String BUILD_TYPE) {
     // this function will return a functor that you can put inside
     // a Map and then pass to `parallel` directive.
-    def osImage = "${env.JFROG_CONTAINER_REGISTRY}/nextbuilder-${PLATFORM}:latest"
+    def osImage = "${env.JFROG_CONTAINER_REGISTRY}/nextbuilder-${PLATFORM}:${env.NEXTBUILDER_IMAGE_TAG}"
     def jobPrefix = "${BUILD_TAG}-${PLATFORM}"
     def label = "${BUILD_TAG}-${PLATFORM}-${UUID.randomUUID().toString()}"
     // def cloud = "k8s-prod"
