@@ -361,10 +361,25 @@
 #endif
 
 //----------------------------------------------------------------------------
+
+#if (defined(KOKKOS_ENABLE_NEXTSILICON))
+// This marks Kokkos Views as dereferenceable up to the size of the
+// pointed type.
+#define KOKKOS_IMPL_DEREFERENCEABLE [[clang::dereferenceable]]
+#endif
+
+//----------------------------------------------------------------------------
 // Define empty macro for restrict if necessary:
 
 #if !defined(KOKKOS_RESTRICT)
 #define KOKKOS_RESTRICT
+#endif
+
+//----------------------------------------------------------------------------
+// Define empty macro for dereferenceable if necessary:
+
+#if !defined(KOKKOS_IMPL_DEREFERENCEABLE)
+#define KOKKOS_IMPL_DEREFERENCEABLE
 #endif
 
 //----------------------------------------------------------------------------
