@@ -78,6 +78,7 @@ multibranchPipelineJob('kokkos') {
             }
             triggerPRCommentBranchProperty {
               commentBody('ci-pr-head')
+              addReaction(true)
             }
             triggerPRLabelBranchProperty {
                 label('ci-pr-head')
