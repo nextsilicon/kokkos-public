@@ -11,9 +11,13 @@ SPDX-License-Identifier: (BSD-3-Clause)
 
 #include <desul/atomics/Macros.hpp>
 
-#ifdef DESUL_HAVE_GCC_ATOMICS
+// NextSilicon redefines the GCC atomics as well.
+#ifdef DESUL_HAVE_NEXTSILICON_ATOMICS
+#include <desul/atomics/Fetch_Op_NextSilicon.hpp>
+#elif defined DESUL_HAVE_GCC_ATOMICS
 #include <desul/atomics/Fetch_Op_GCC.hpp>
 #endif
+
 #ifdef DESUL_HAVE_CUDA_ATOMICS
 #include <desul/atomics/Fetch_Op_CUDA.hpp>
 #endif
