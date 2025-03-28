@@ -26,6 +26,27 @@
 namespace Kokkos {
 namespace Impl {
 
+// FIXME_NEXTSILICON: this is presuming we will need additional team-based
+// bookkeeping resources. Currently, just a wrapper around NextSilicon
+// scratch_memory_space
+class NextSiliconTeamData {
+  using scratch_memory_space =
+      typename Kokkos::Experimental::NextSilicon::scratch_memory_space;
+
+  char* L0_;
+  size_t L0size_;
+  char* L1_;
+  size_t L1size_;
+
+ public:
+  NextSiliconTeamData(char* L0, size_t L0size, char* L1, size_t L1size)
+      : L0_(L0), L0size_(L0size), L1_(L1), L1size_(L1size) {}
+
+  scratch_memory_space team_shared() const {
+    return scratch_memory_space(L0_, L0size_, L1_, L1size_);
+  }
+};
+
 class NextSiliconTeamMember {
  public:
   // FIXME_NEXTSILICON: skeleton team size is always 1
@@ -50,8 +71,7 @@ class NextSiliconTeamMember {
 
   KOKKOS_FUNCTION
   const execution_space::scratch_memory_space& team_scratch(int level) const {
-    return m_team_shared.set_team_thread_mode(level, 1,
-                                              m_team_scratch_size[level]);
+    return m_team_shared.set_team_thread_mode(level, 1, 0);
   }
 
   KOKKOS_FUNCTION
@@ -119,11 +139,13 @@ class NextSiliconTeamMember {
   using space = execution_space::scratch_memory_space;
 
  public:
-  NextSiliconTeamMember(
-      const int league_rank,
-      const int league_size)  // const TeamPolicyInternal<NextSilicon,
-                              // Properties ...> & team
-      : m_league_rank(league_rank), m_league_size(league_size) {}
+  NextSiliconTeamMember(const int league_rank, const int league_size,
+                        const NextSiliconTeamData&
+                            teamData)  // const TeamPolicyInternal<NextSilicon,
+                                       // Properties ...> & team
+      : m_team_shared(teamData.team_shared()),
+        m_league_rank(league_rank),
+        m_league_size(league_size) {}
 
   static int team_reduce_size() { return TEAM_SIZE; }
 };

@@ -20,6 +20,9 @@
 #include <cstdint>
 #include <iosfwd>
 #include <string>
+#include <memory>
+
+#include <NextSilicon/impl/Kokkos_NextSilicon_ScratchBuffer.hpp>
 
 namespace Kokkos::Experimental::Impl {
 
@@ -31,12 +34,21 @@ struct NextSiliconTraits {
 
 class NextSiliconInternal {
   bool m_is_initialized = false;
+  std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer> scratch_buffer_;
 
   NextSiliconInternal()                                      = default;
   NextSiliconInternal(const NextSiliconInternal&)            = delete;
   NextSiliconInternal& operator=(const NextSiliconInternal&) = delete;
 
  public:
+  ::Kokkos::Impl::NextSiliconScratchBuffer& scratch_buffer() {
+    if (!scratch_buffer_) {
+      scratch_buffer_ =
+          std::make_unique<::Kokkos::Impl::NextSiliconScratchBuffer>();
+    }
+    return *scratch_buffer_;
+  }
+
   const static uint32_t m_ns_device_id = 0;
   static NextSiliconInternal* singleton();
 

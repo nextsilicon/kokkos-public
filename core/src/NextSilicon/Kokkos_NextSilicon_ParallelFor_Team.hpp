@@ -33,6 +33,7 @@ The vector rank of a hardware thread is T % N
 
 #include <NextSilicon/Kokkos_NextSilicon_Team.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 
 #include <nsapi/intrinsics.h>
 #if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL)
@@ -43,16 +44,31 @@ template <typename Member, typename LeagueIndexType, typename Functor>
 class NextSiliconParallelForTeamPolicyFunctor {
  public:
   NextSiliconParallelForTeamPolicyFunctor(Functor const& functor,
-                                          const LeagueIndexType leagueSize)
-      : functor_(functor), leagueSize_(leagueSize) {}
+                                          const LeagueIndexType leagueSize,
+                                          char* globalScratchBuffer,
+                                          const size_t L0size,
+                                          const size_t L1size)
+      : functor_(functor),
+        leagueSize_(leagueSize),
+        globalScratchBuffer_(globalScratchBuffer),
+        L0size_(L0size),
+        L1size_(L1size) {}
 
   KOKKOS_INLINE_FUNCTION void operator()(const LeagueIndexType leagueId) const {
-    functor_(Member(leagueId, leagueSize_));
+    char* teamScratchBuffer =
+        globalScratchBuffer_ + leagueId * (L0size_ + L1size_);
+    functor_(Member(
+        leagueId, leagueSize_,
+        Kokkos::Impl::NextSiliconTeamData(
+            teamScratchBuffer, L0size_, teamScratchBuffer + L0size_, L1size_)));
   }
 
  private:
   const Functor functor_;
   LeagueIndexType leagueSize_;
+  char* globalScratchBuffer_;
+  size_t L0size_;
+  size_t L1size_;
 };
 
 //----------------------------------------------------------------------------
@@ -73,10 +89,30 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
  public:
   // Invoke one RangePolicy parallel_for iteration per team
   inline void execute() const {
-    auto leagueSize = m_policy.league_size();
+    // FIXME_NEXTSILICON:
+    // This is mostly just a bunch of machinery to convert a TeamPolicy
+    // parallel_for into a Range policy parallel_for. Ultimately we probably
+    // want to use some NS APIs here to group a team of threads, get a slice of
+    // local scratch memory, etc.
+
+    const auto leagueSize = m_policy.league_size();
+    const auto L0size     = m_policy.scratch_size(
+        0);  // TODO: is there a scenario where we must provide team size?
+    const auto L1size = m_policy.scratch_size(
+        1);  // TODO: is there a scenario where we must provide team size?
+
+    Experimental::Impl::NextSiliconInternal* ns =
+        Kokkos::Experimental::NextSilicon{}.impl_internal_space_instance();
+
+    // Make sure there's a scratch allocation big enough for all our teams
+    // TODO: support alignment of scratch memory?
+    char* scratchData =
+        ns->scratch_buffer().ensure<Experimental::NextSiliconSpace>(
+            leagueSize * (L0size + L1size));
+
     NextSiliconParallelForTeamPolicyFunctor<Member, decltype(leagueSize),
                                             decltype(m_functor)>
-        op(m_functor, leagueSize);
+        op(m_functor, leagueSize, scratchData, L0size, L1size);
     Kokkos::parallel_for(leagueSize, op);
   }
 
