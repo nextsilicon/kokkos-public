@@ -41,14 +41,6 @@ class NextSiliconInternal {
   NextSiliconInternal& operator=(const NextSiliconInternal&) = delete;
 
  public:
-  ::Kokkos::Impl::NextSiliconScratchBuffer& scratch_buffer() {
-    if (!scratch_buffer_) {
-      scratch_buffer_ =
-          std::make_unique<::Kokkos::Impl::NextSiliconScratchBuffer>();
-    }
-    return *scratch_buffer_;
-  }
-
   const static uint32_t m_ns_device_id = 0;
   static NextSiliconInternal* singleton();
 
@@ -61,6 +53,8 @@ class NextSiliconInternal {
   void fence(std::string const& name) const;
 
   uint32_t instance_id() const noexcept;
+
+  void* impl_resize_scratch_buffer(size_t requested);
 };
 
 }  // namespace Kokkos::Experimental::Impl

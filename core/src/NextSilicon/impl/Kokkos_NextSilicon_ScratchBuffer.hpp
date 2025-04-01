@@ -17,7 +17,7 @@
 #ifndef KOKKOS_NEXTSILICON_TEAMDATA_HPP
 #define KOKKOS_NEXTSILICON_TEAMDATA_HPP
 
-#include <Kokkos_Core_fwd.hpp>
+#include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
 
 namespace Kokkos::Impl {
 
@@ -28,10 +28,9 @@ namespace Kokkos::Impl {
     public:
 
     // TODO: allow for things to be aligned?
-    template <typename Space>
     char *ensure(size_t requested) {
         if (requested > data_size_) {
-          Space space;
+          Kokkos::Experimental::NextSiliconSpace space;
           space.deallocate(data_, data_size_);
           data_size_ = 0;
           data_ = space.allocate("team scratch", requested);

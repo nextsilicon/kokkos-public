@@ -83,3 +83,11 @@ uint32_t Kokkos::Experimental::Impl::NextSiliconInternal::instance_id()
   return Kokkos::Tools::Experimental::Impl::idForInstance<
       Kokkos::Experimental::NextSilicon>(reinterpret_cast<uintptr_t>(this));
 }
+
+void *Kokkos::Experimental::Impl::NextSiliconInternal::impl_resize_scratch_buffer(size_t requested) {
+    if (!scratch_buffer_) {
+      scratch_buffer_ =
+          std::make_unique<::Kokkos::Impl::NextSiliconScratchBuffer>();
+    }
+    return scratch_buffer_->ensure(requested);
+  }
