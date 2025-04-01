@@ -57,10 +57,13 @@ class NextSiliconParallelForTeamPolicyFunctor {
   KOKKOS_INLINE_FUNCTION void operator()(const LeagueIndexType leagueId) const {
     char* teamScratchBuffer =
         globalScratchBuffer_ + leagueId * (L0size_ + L1size_);
-    functor_(Member(
-        leagueId, leagueSize_,
-        Kokkos::Impl::NextSiliconTeamData(
-            teamScratchBuffer, L0size_, teamScratchBuffer + L0size_, L1size_)));
+
+    using scratch_memory_space = typename Member::scratch_memory_space;
+
+    functor_(
+        Member(leagueId, leagueSize_,
+               scratch_memory_space(teamScratchBuffer, L0size_,
+                                    teamScratchBuffer + L0size_, L1size_)));
   }
 
  private:
