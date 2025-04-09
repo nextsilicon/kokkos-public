@@ -101,7 +101,8 @@ class NextSiliconTeamMember {
     static_assert(TEAM_SIZE == 1,
                   "FIXME_NEXTSILICON: team_scan() assumes a team size of 1");
     if (global_accum) {
-      *global_accum = value;
+      ArgType accum = atomic_fetch_add(global_accum, value);
+      return accum;
     }
     return ArgType(0);  // exclusive scan
   }
