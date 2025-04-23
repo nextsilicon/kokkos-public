@@ -103,6 +103,15 @@ struct better_off_calling_std_sort<Kokkos::Experimental::HPX> : std::true_type {
 };
 #endif
 
+// This condition may be too relaxed, but in general std::sort should work on NS
+// device. In case of a crash, we can straighten the condition to UVM only
+// cases.
+#if defined KOKKOS_ENABLE_NEXTSILICON
+template <>
+struct better_off_calling_std_sort<Kokkos::Experimental::NextSilicon>
+    : std::true_type {};
+#endif
+
 template <class T>
 inline constexpr bool better_off_calling_std_sort_v =
     better_off_calling_std_sort<T>::value;
