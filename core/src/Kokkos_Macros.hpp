@@ -366,6 +366,10 @@
 // This marks Kokkos Views as dereferenceable up to the size of the
 // pointed type.
 #define KOKKOS_IMPL_DEREFERENCEABLE [[clang::dereferenceable]]
+
+// This marks Kokkos Views as non-aliasing with other pointers in the same
+// scope.
+#define KOKKOS_RESTRICT [[clang::assume_noalias]]
 #endif
 
 //----------------------------------------------------------------------------
