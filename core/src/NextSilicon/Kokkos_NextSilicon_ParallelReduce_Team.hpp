@@ -126,7 +126,7 @@ parallel_reduce(const Impl::ThreadVectorRangeBoundariesStruct<
       ReducerType, value_type>::Reducer;
 
   if (0 ==
-      nsapi_team_get_thread_index() % loop_boundaries.team.vector_length()) {
+      loop_boundaries.team.team_rank() % loop_boundaries.team.vector_length()) {
     WrappedReducer wrappedReducer(reducer);
     value_type val;
     wrappedReducer.init(&val);
@@ -149,7 +149,7 @@ parallel_reduce(const Impl::ThreadVectorRangeBoundariesStruct<
 
   static_assert(std::is_same_v<ValueType, typename WrappedReducer::value_type>);
   if (0 ==
-      nsapi_team_get_thread_index() % loop_boundaries.team.vector_length()) {
+      loop_boundaries.team.team_rank() % loop_boundaries.team.vector_length()) {
     ValueType val;
     WrappedReducer wrappedReducer(lambda);
     wrappedReducer.init(&val);
@@ -174,7 +174,7 @@ parallel_reduce(const Impl::TeamVectorRangeBoundariesStruct<
       TeamPolicy<typename Impl::NextSiliconTeamMember::execution_space>,
       ReducerType, value_type>::Reducer;
 
-  if (0 == nsapi_team_get_thread_index()) {
+  if (0 == loop_boundaries.team.team_rank()) {
     WrappedReducer wrappedReducer(reducer);
     value_type val;
     wrappedReducer.init(&val);
@@ -196,7 +196,7 @@ parallel_reduce(const Impl::TeamVectorRangeBoundariesStruct<
       ValueType>::Reducer;
 
   static_assert(std::is_same_v<ValueType, typename WrappedReducer::value_type>);
-  if (0 == nsapi_team_get_thread_index()) {
+  if (0 == loop_boundaries.team.team_rank()) {
     ValueType val;
     WrappedReducer wrappedReducer(lambda);
     wrappedReducer.init(&val);

@@ -34,7 +34,7 @@ parallel_scan(const Impl::ThreadVectorRangeBoundariesStruct<
                                      ReducerType, value_type>;
   using WrappedReducer = typename functor_analysis_type::Reducer;
   if (0 ==
-      nsapi_team_get_thread_index() % loop_boundaries.team.vector_length()) {
+      loop_boundaries.team.team_rank() % loop_boundaries.team.vector_length()) {
     WrappedReducer wrappedReducer(reducer);
     value_type val;
     wrappedReducer.init(&val);

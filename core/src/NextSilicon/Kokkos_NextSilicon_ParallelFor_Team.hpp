@@ -146,7 +146,7 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
   iType vectorIdx =
-      nsapi_team_get_thread_index() % loop_boundaries.team.vector_length();
+      loop_boundaries.team.team_rank() % loop_boundaries.team.vector_length();
   iType j_start = loop_boundaries.start + vectorIdx;
   iType j_end   = loop_boundaries.end;
   iType j_step  = loop_boundaries.team.vector_length();
@@ -161,7 +161,7 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::TeamVectorRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType j_start = loop_boundaries.start + nsapi_team_get_thread_index();
+  iType j_start = loop_boundaries.start + loop_boundaries.team.team_rank();
   iType j_end   = loop_boundaries.end;
   iType j_step =
       loop_boundaries.team.vector_length() * loop_boundaries.team.team_size();
