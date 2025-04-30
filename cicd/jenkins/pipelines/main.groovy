@@ -76,19 +76,23 @@ def doStages(String PLATFORM, String BUILD_TYPE) {
 
     stage('Build') {
         withEnv(["NEXT_HOME=${NEXT_HOME}"]) {
-            sh label: "Running build", script: "./build.sh  --benchmarks --tests"
+            sh label: "Running build", script: "./build.sh --uvm --benchmarks --tests "
         }
     }
     println "After 'Build' stage"
 
     stage('Test') {
         withEnv(["NEXT_HOME=${NEXT_HOME}"]) {
-            sh label: "Running tests", script: """
-            # ./test.sh
-            echo running tests"""
+            try {                
+                sh label: "Running tests", script: "./test.sh"
+                junit '**/test-results.xml'
+            } catch (Exception e) {
+                junit '**/test-results.xml'
+            }
         }
     }
-    println "After 'Build' stage"
+    
+    println "After 'Test' stage"
 }
 
 def doOnePathWork(String PLATFORM, String BUILD_TYPE) {
