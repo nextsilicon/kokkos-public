@@ -25,7 +25,7 @@ static_assert(false,
 
 #include <Kokkos_Concepts.hpp>
 #include <impl/Kokkos_Tools.hpp>
-
+#include <Kokkos_ScratchSpace.hpp>
 #include <iosfwd>
 
 namespace Kokkos::Experimental {
@@ -44,9 +44,9 @@ class NextSiliconSpace {
   using memory_space    = NextSiliconSpace;
   using execution_space = NextSilicon;
   using device_type     = Kokkos::Device<execution_space, memory_space>;
-
-  using size_type = size_t;
-
+  using size_type       = size_t;
+  using scratch_memory_space =
+      Kokkos::ScratchMemorySpace<Kokkos::Experimental::NextSilicon>;
   NextSiliconSpace() = default;
 
   /**\brief  Allocate untracked memory in the space */
@@ -248,6 +248,73 @@ struct MemorySpaceAccess<Kokkos::Experimental::NextSiliconSharedSpace,
   enum : bool { assignable = true };
   enum : bool { accessible = true };
   enum : bool { deepcopy = true };
+};
+template <>
+struct MemorySpaceAccess<
+    Kokkos::Experimental::NextSiliconSpace,
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space> {
+  enum : bool { assignable = true };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+
+template <>
+struct MemorySpaceAccess<
+    Kokkos::Experimental::NextSiliconSharedSpace,
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space> {
+  enum : bool { assignable = true };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+
+template <>
+struct MemorySpaceAccess<
+    Kokkos::HostSpace,
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space> {
+#if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY)
+  enum : bool{assignable = true};
+  enum : bool{accessible = true};
+  enum : bool{deepcopy = true};
+#else
+  enum : bool { assignable = false };
+  enum : bool { accessible = false };
+  enum : bool { deepcopy = true };
+
+#endif
+};
+
+template <>
+struct MemorySpaceAccess<
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space,
+    Kokkos::Experimental::NextSiliconSpace> {
+  enum : bool { assignable = true };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+
+template <>
+struct MemorySpaceAccess<
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space,
+    Kokkos::Experimental::NextSiliconSharedSpace> {
+  enum : bool { assignable = true };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+
+template <>
+struct MemorySpaceAccess<
+    Kokkos::Experimental::NextSiliconSpace::scratch_memory_space,
+    Kokkos::HostSpace> {
+#if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY)
+  enum : bool{assignable = true};
+  enum : bool{accessible = true};
+  enum : bool{deepcopy = true};
+#else
+  enum : bool { assignable = false };
+  enum : bool { accessible = false };
+  enum : bool { deepcopy = true };
+
+#endif
 };
 
 }  // namespace Impl
