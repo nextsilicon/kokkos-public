@@ -536,16 +536,6 @@ if(KOKKOS_ENABLE_OPENACC AND KOKKOS_CXX_COMPILER_ID STREQUAL Clang)
   list(REMOVE_ITEM Serial_SOURCES1 ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_Atomics.cpp)
 endif()
 
-if(KOKKOS_ENABLE_NEXTSILICON)
-  list(
-    REMOVE_ITEM
-    Serial_SOURCES1
-    ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_CommonPolicyConstructors.cpp # FIXME_NEXTSILICON: needs team policy
-    ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_Abort.cpp # FIXME_NEXTSILICON: hang (EXPECT_DEATH?)
-    ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_CheckedIntegerOps.cpp # FIXME_NEXTSILICON: hang (ASSERT_DEATH?)
-  )
-endif()
-
 if(Kokkos_ENABLE_SERIAL)
   kokkos_add_executable_and_test(CoreUnitTest_Serial1 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES1})
   kokkos_add_executable_and_test(CoreUnitTest_Serial2 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES2})
@@ -918,26 +908,23 @@ if(KOKKOS_ENABLE_LIBDL)
     "kokkosp_init_library::kokkosp_parse_args:4:Kokkos_ProfilingAllCalls:-c:test:delimit::.*::kokkosp_allocate_data:${MEMSPACE_REGEX}:source:${ADDRESS_REGEX}:40::kokkosp_begin_parallel_for:Kokkos::View::initialization [[]source] via memset:[0-9]+:0::kokkosp_end_parallel_for:0::kokkosp_allocate_data:${MEMSPACE_REGEX}:destination:${ADDRESS_REGEX}:40::kokkosp_begin_parallel_for:Kokkos::View::initialization [[]destination] via memset:[0-9]+:0::kokkosp_end_parallel_for:0::kokkosp_begin_deep_copy:${MEMSPACE_REGEX}:destination:${ADDRESS_REGEX}:${MEMSPACE_REGEX}:source:${ADDRESS_REGEX}:40::.*kokkosp_end_deep_copy::kokkosp_begin_parallel_for:parallel_for:${SIZE_REGEX}:0::kokkosp_end_parallel_for:0::kokkosp_begin_parallel_reduce:parallel_reduce:${SIZE_REGEX}:1${SKIP_SCRATCH_INITIALIZATION_REGEX}::kokkosp_end_parallel_reduce:1::kokkosp_begin_parallel_scan:parallel_scan:${SIZE_REGEX}:2::kokkosp_end_parallel_scan:2::kokkosp_push_profile_region:push_region::kokkosp_pop_profile_region::kokkosp_create_profile_section:created_section:3::kokkosp_start_profile_section:3::kokkosp_stop_profile_section:3::kokkosp_destroy_profile_section:3::kokkosp_profile_event:profiling_event::kokkosp_declare_metadata:dogs:good::kokkosp_deallocate_data:${MEMSPACE_REGEX}:destination:${ADDRESS_REGEX}:40::kokkosp_deallocate_data:${MEMSPACE_REGEX}:source:${ADDRESS_REGEX}:40::kokkosp_finalize_library::"
   )
 endif() #KOKKOS_ENABLE_LIBDL
-# FIXME_NEXTSILICON: hang (ASSERT_DEATH?)
-if(NOT KOKKOS_ENABLE_NEXTSILICON)
-  kokkos_add_test_executable(
-    StackTraceTestExec
-    SOURCES
-    TestStackTrace.cpp
-    TestStackTrace_f0.cpp
-    TestStackTrace_f1.cpp
-    TestStackTrace_f2.cpp
-    TestStackTrace_f3.cpp
-    TestStackTrace_f4.cpp
-  )
 
-  # We need -rdynamic on GNU platforms for the stacktrace functionality
-  # to work correctly with shared libraries
-  kokkos_set_exe_property(StackTraceTestExec ENABLE_EXPORTS ON)
+kokkos_add_test_executable(
+  StackTraceTestExec
+  SOURCES
+  TestStackTrace.cpp
+  TestStackTrace_f0.cpp
+  TestStackTrace_f1.cpp
+  TestStackTrace_f2.cpp
+  TestStackTrace_f3.cpp
+  TestStackTrace_f4.cpp
+)
 
-  kokkos_add_test(NAME CoreUnitTest_StackTraceTest EXE StackTraceTestExec FAIL_REGULAR_EXPRESSION "FAILED")
+# We need -rdynamic on GNU platforms for the stacktrace functionality
+# to work correctly with shared libraries
+kokkos_set_exe_property(StackTraceTestExec ENABLE_EXPORTS ON)
 
-endif()
+kokkos_add_test(NAME CoreUnitTest_StackTraceTest EXE StackTraceTestExec FAIL_REGULAR_EXPRESSION "FAILED")
 
 if(KOKKOS_ENABLE_HWLOC)
   kokkos_add_executable_and_test(CoreUnitTest_HWLOC SOURCES UnitTestMain.cpp TestHWLOC.cpp)
