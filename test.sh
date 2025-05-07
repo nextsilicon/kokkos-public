@@ -222,8 +222,10 @@ while read -r line; do
 
     # print regex properties if present
     if [[ \
-      "${testname}" == "Kokkos_PerformanceTest_Benchmark" #  || \
-      # "${testname}" != "Kokkos_PerformanceTest_Benchmark" \
+      "${testname}" == "[=[Kokkos_Benchmark_Atomic_MinMax]=]"   || \
+      "${testname}" == "[=[Kokkos_PerformanceTest_Atomic]=]"    || \
+      "${testname}" == "[=[Kokkos_PerformanceTest_Benchmark]=]" || \
+      "${testname}" == "[=[Kokkos_PerformanceTest_Mempool]=]"  \
       ]]; then
       SKIP+=("$testname")
       continue            
