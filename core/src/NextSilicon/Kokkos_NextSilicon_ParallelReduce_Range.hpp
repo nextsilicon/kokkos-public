@@ -128,17 +128,31 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     Kokkos::Experimental::Impl::
         __ns_immutable_thread_invariant_parameter_struct(functor);
 
+    auto value_count = reducer->value_count();
+    // Stack allocated intermediate values used during reduction. This
+    // declaration is intentionally placed at the beginning of the function in
+    // order to trigger SROA/mem2reg LLVM optimization which only takes into
+    // account stack allocations in the first basic block.
+    //
+    // Furthermore, since MLIR SROA can promote allocas missed by LLVM SROA,
+    // and it only works on typed allocas (for now), we need to use a VLA
+    // instead of `alloca` call, because VLAs produce typed allocas in the IR.
+    //
+    // This, of course, only works if `value_count` is a compile time constant.
+    // If it's dynamic, SROA cannot reason about it.
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wvla-extension"
+    ValueType interm_values[value_count];
+    #pragma clang diagnostic pop
+
     uint32_t thread_index = nsapi_team_get_thread_index();
     uint32_t team_size    = nsapi_team_get_team_size();
 
     WorkRange range(*policy, thread_index, team_size);
     const auto ibeg  = range.begin();
     const auto iend  = range.end();
-    auto value_count = reducer->value_count();
 
-    ValueType* val =
-        reinterpret_cast<ValueType*>(alloca(sizeof(ValueType) * value_count));
-    ReferenceType ref = reducer->init(val);
+    ReferenceType ref = reducer->init(interm_values);
 
     for (auto i = ibeg; i < iend; ++i) {
       if constexpr (std::is_void_v<WorkTag>) {
@@ -148,7 +162,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
       }
     }
 
-    reducer->copy(&result_arr[thread_index * value_count], val);
+    reducer->copy(&result_arr[thread_index * value_count], interm_values);
 
     uint32_t counter_val = __atomic_add_fetch(counter, 1, __ATOMIC_ACQ_REL);
     if (counter_val < team_size) {
