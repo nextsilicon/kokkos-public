@@ -56,7 +56,7 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
 
  private:
   size_type acquireImpl() const {
-    ::Kokkos::Impl::nextsilicon_abort("UniqueToken::acquireImpl not implemented for NextSilicon");
+    ::Kokkos::abort("UniqueToken::acquireImpl not implemented for NextSilicon");
     return 0;
   }
 
@@ -69,7 +69,7 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
 
   KOKKOS_INLINE_FUNCTION
   void release(size_type idx) const noexcept {
-    ::Kokkos::Impl::nextsilicon_abort("UniqueToken::release not implemented for NextSilicon");
+    ::Kokkos::abort("UniqueToken::release not implemented for NextSilicon");
   }
 };
 
