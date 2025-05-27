@@ -26,13 +26,57 @@
 #include <nsapi/parallelism.h>
 #endif
 
+template <typename Functor, typename ReducerValueType>
+class NextSiliconParallelReduceTeamPolicyFunctor {
+ public:
+  NextSiliconParallelReduceTeamPolicyFunctor(Functor const& functor,
+                                             int leagueSize, int teamSize,
+                                             void* globalScratchBuffer,
+                                             const size_t L0size,
+                                             const size_t L1size)
+      : functor_(functor),
+        leagueSize_(leagueSize),
+        teamSize_(teamSize),
+        globalScratchBuffer_(globalScratchBuffer),
+        L0size_(L0size),
+        L1size_(L1size) {
+    // For now team size is fixed to 1
+    assert(teamSize_ == 1);
+  }
+
+  KOKKOS_INLINE_FUNCTION void operator()(int workerId,
+                                         ReducerValueType& update) const {
+    int league_rank = workerId / teamSize_;
+    int team_rank   = workerId % teamSize_;
+
+    char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
+                              league_rank * (L0size_ + L1size_);
+
+    functor_(Kokkos::Impl::NextSiliconTeamMember(
+                 league_rank, leagueSize_,
+                 Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
+                     teamScratchBuffer, L0size_, teamScratchBuffer + L0size_,
+                     L1size_)),
+             update);
+  }
+
+ private:
+  const Functor functor_;
+  int leagueSize_;
+  int teamSize_;
+  void* globalScratchBuffer_;
+  size_t L0size_;
+  size_t L1size_;
+};
+
 template <class CombinedFunctorReducerType, class... Properties>
 class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
                                    Kokkos::TeamPolicy<Properties...>,
                                    Kokkos::Experimental::NextSilicon> {
  private:
   using Policy =
-      TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>;
+      Kokkos::Impl::TeamPolicyInternal<Kokkos::Experimental::NextSilicon,
+                                       Properties...>;
   using Member      = typename Policy::member_type;
   using FunctorType = typename CombinedFunctorReducerType::functor_type;
   using ReducerType = typename CombinedFunctorReducerType::reducer_type;
@@ -46,12 +90,6 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
   bool m_result_ptr_on_device;
 
  public:
-  void execute() const {
-    // FIXME_NEXTSILICON: team parallel reduce unimplemented
-    throw std::runtime_error(
-        "team parallel_reduce for Next Silicon unimplemented");
-  }
-
   template <class ViewType>
   ParallelReduce(const CombinedFunctorReducerType& arg_functor_reducer,
                  const Policy& arg_policy, const ViewType& arg_result_view)
@@ -61,6 +99,33 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         m_result_ptr_on_device(
             MemorySpaceAccess<Kokkos::Experimental::NextSiliconSpace,
                               typename ViewType::memory_space>::accessible) {}
+
+  void execute() const {
+    int leagueSize    = m_policy.league_size();
+    int teamSize      = m_policy.team_size();
+    const auto L0size = m_policy.scratch_size(
+        0);  // TODO: is there a scenario where we must provide team size?
+    const auto L1size = m_policy.scratch_size(
+        1);  // TODO: is there a scenario where we must provide team size?
+
+    Experimental::Impl::NextSiliconInternal* ns =
+        Kokkos::Experimental::NextSilicon{}.impl_internal_space_instance();
+
+    // Make sure there's a scratch allocation big enough for all our teams
+    // TODO: support alignment of scratch memory?
+    void* scratchData =
+        ns->impl_resize_scratch_buffer(leagueSize * (L0size + L1size));
+
+    auto const& functor = m_functor_reducer.get_functor();
+    auto const& reducer = m_functor_reducer.get_reducer();
+
+    NextSiliconParallelReduceTeamPolicyFunctor<FunctorType, value_type>
+        wrapped_functor(functor, leagueSize, teamSize, scratchData, L0size,
+                        L1size);
+
+    Kokkos::parallel_reduce(leagueSize * teamSize, wrapped_functor,
+                            *m_result_ptr);
+  }
 };
 
 namespace Kokkos {

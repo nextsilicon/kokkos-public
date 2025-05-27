@@ -24,7 +24,7 @@ else()
   set(KOKKOS_OPENACC_FEATURE_LEVEL 17)
 endif()
 
-set(KOKKOS_NEXTSILICON_FEATURE_LEVEL 12)
+set(KOKKOS_NEXTSILICON_FEATURE_LEVEL 13)
 set(KOKKOS_NEXTSILICON_NAME Experimental::NextSilicon)
 
 set(KOKKOS_OPENACC_NAME Experimental::OpenACC)
@@ -699,6 +699,9 @@ if(KOKKOS_ENABLE_NEXTSILICON)
   )
   kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconTeamScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_TeamScan.cpp
+  )
+  kokkos_add_executable_and_test(
+    CoreUnitTest_NextSiliconReduceTeamPolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Reduce_TeamPolicy.cpp
   )
 endif(KOKKOS_ENABLE_NEXTSILICON)
 
