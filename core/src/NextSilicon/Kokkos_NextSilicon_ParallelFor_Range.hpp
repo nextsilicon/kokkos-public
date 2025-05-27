@@ -21,6 +21,7 @@
 #if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL)
 #include <nsapi/parallelism.h>
 #include <nsapi/parallelism_internal.hpp>
+#include <nsapi/memory.h>
 #endif
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
@@ -52,6 +53,10 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
     auto cloned_driver = std::make_unique<
         Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
                                   Kokkos::Experimental::NextSilicon>>(*this);
+#ifndef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
+    nsapi_mem_migrate(cloned_driver.get(), sizeof(*cloned_driver.get()),
+                      NSAPI_PAGE_LOC_DEVICE, false);
+#endif
     cloned_driver->execute_internal();
   }
 
