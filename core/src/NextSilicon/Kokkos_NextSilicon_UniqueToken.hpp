@@ -18,7 +18,8 @@
 namespace Kokkos {
 
 namespace Experimental::Impl {
-Kokkos::View<uint32_t*, Kokkos::Experimental::NextSiliconSpace> nextsilicon_global_unique_token_locks(bool deallocate = false);
+Kokkos::View<uint32_t*, NextSilicon::memory_space>
+nextsilicon_global_unique_token_locks(bool deallocate = false);
 }
 
 namespace Experimental {
@@ -29,7 +30,7 @@ namespace Experimental {
 template <>
 class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
  protected:
-  Kokkos::View<uint32_t*, Kokkos::Experimental::NextSiliconSpace> m_locks;
+  Kokkos::View<uint32_t*, NextSilicon::memory_space> m_locks;
 
  public:
   using execution_space = NextSilicon;

@@ -30,7 +30,7 @@ namespace Kokkos::Impl {
     // TODO: allow for things to be aligned?
     char *ensure(size_t requested) {
         if (requested > data_size_) {
-          Kokkos::Experimental::NextSiliconSpace space;
+          Experimental::NextSilicon::memory_space space;
           space.deallocate(data_, data_size_);
           data_size_ = 0;
           data_ = space.allocate("team scratch", requested);

@@ -94,17 +94,17 @@ Kokkos::Experimental::Impl::NextSiliconInternal::impl_resize_scratch_buffer(
   return scratch_buffer_->ensure(requested);
 }
 
-Kokkos::View<uint32_t *, Kokkos::Experimental::NextSiliconSpace>
+Kokkos::View<uint32_t *, NextSilicon::memory_space>
 nextsilicon_global_unique_token_locks(bool deallocate) {
-  static Kokkos::View<uint32_t *, NextSiliconSpace> locks =
-      Kokkos::View<uint32_t *, NextSiliconSpace>();
+  static Kokkos::View<uint32_t *, NextSilicon::memory_space> locks =
+      Kokkos::View<uint32_t *, NextSilicon::memory_space>();
   if (!deallocate && locks.extent(0) == 0) {
-    locks = Kokkos::View<uint32_t *, NextSiliconSpace>(
+    locks = Kokkos::View<uint32_t *, NextSilicon::memory_space>(
         "Kokkos::UniqueToken<NextSilicon>::m_locks",
         NextSilicon().concurrency());
   }
   if (deallocate) {
-    locks = Kokkos::View<uint32_t *, NextSiliconSpace>();
+    locks = Kokkos::View<uint32_t *, NextSilicon::memory_space>();
   }
   return locks;
 }
