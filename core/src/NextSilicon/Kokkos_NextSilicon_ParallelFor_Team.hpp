@@ -45,23 +45,30 @@ class NextSiliconParallelForTeamPolicyFunctor {
  public:
   NextSiliconParallelForTeamPolicyFunctor(Functor const& functor,
                                           const LeagueIndexType leagueSize,
+                                          const LeagueIndexType teamSize,
                                           void* globalScratchBuffer,
                                           const size_t L0size,
                                           const size_t L1size)
       : functor_(functor),
         leagueSize_(leagueSize),
+        teamSize_(teamSize),
         globalScratchBuffer_(globalScratchBuffer),
         L0size_(L0size),
         L1size_(L1size) {}
 
-  KOKKOS_INLINE_FUNCTION void operator()(const LeagueIndexType leagueId) const {
+  KOKKOS_INLINE_FUNCTION void operator()(const LeagueIndexType globalLeagueId) const {
     char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
-                              leagueId * (L0size_ + L1size_);
+                              globalLeagueId * (L0size_ + L1size_);
+
+    // league rank calculation
+    const LeagueIndexType leagueRank = globalLeagueId / teamSize_;
+    // team rank calculation
+    const LeagueIndexType teamRank = globalLeagueId % teamSize_;
 
     using scratch_memory_space = typename Member::scratch_memory_space;
 
     functor_(
-        Member(leagueId, leagueSize_,
+        Member(leagueRank, leagueSize_, teamRank, teamSize_,
                scratch_memory_space(teamScratchBuffer, L0size_,
                                     teamScratchBuffer + L0size_, L1size_)));
   }
@@ -69,6 +76,7 @@ class NextSiliconParallelForTeamPolicyFunctor {
  private:
   const Functor functor_;
   LeagueIndexType leagueSize_;
+  LeagueIndexType teamSize_;
   void* globalScratchBuffer_;
   size_t L0size_;
   size_t L1size_;
@@ -99,6 +107,9 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
     // local scratch memory, etc.
 
     const auto leagueSize = m_policy.league_size();
+    const auto teamSize = m_policy.team_size();
+    const auto totalThreads =
+        leagueSize * teamSize;  // total number of threads in the parallel_for
     const auto L0size     = m_policy.scratch_size(
         0);  // TODO: is there a scenario where we must provide team size?
     const auto L1size = m_policy.scratch_size(
@@ -110,12 +121,12 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
     // Make sure there's a scratch allocation big enough for all our teams
     // TODO: support alignment of scratch memory?
     void* scratchData =
-        ns->impl_resize_scratch_buffer(leagueSize * (L0size + L1size));
+        ns->impl_resize_scratch_buffer(totalThreads * (L0size + L1size));
 
     NextSiliconParallelForTeamPolicyFunctor<Member, decltype(leagueSize),
                                             decltype(m_functor)>
-        op(m_functor, leagueSize, scratchData, L0size, L1size);
-    Kokkos::parallel_for(leagueSize, op);
+        op(m_functor, leagueSize, teamSize, scratchData, L0size, L1size);
+    Kokkos::parallel_for(totalThreads, op);
   }
 
   inline ParallelFor(const FunctorType& arg_functor, Policy arg_policy)

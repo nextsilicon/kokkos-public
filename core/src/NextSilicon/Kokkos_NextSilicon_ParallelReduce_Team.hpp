@@ -54,7 +54,7 @@ class NextSiliconParallelReduceTeamPolicyFunctor {
                               league_rank * (L0size_ + L1size_);
 
     functor_(Kokkos::Impl::NextSiliconTeamMember(
-                 league_rank, leagueSize_,
+                 league_rank, leagueSize_, team_rank, teamSize_,
                  Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
                      teamScratchBuffer, L0size_, teamScratchBuffer + L0size_,
                      L1size_)),
