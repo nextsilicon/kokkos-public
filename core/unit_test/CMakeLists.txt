@@ -701,6 +701,9 @@ if(KOKKOS_ENABLE_NEXTSILICON)
     CoreUnitTest_NextSiliconTeamScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_TeamScan.cpp
   )
   kokkos_add_executable_and_test(
+    CoreUnitTest_NextSiliconTeamPolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_TeamPolicy.cpp
+  )
+  kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconReduceTeamPolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Reduce_TeamPolicy.cpp
   )
   kokkos_add_executable_and_test(
