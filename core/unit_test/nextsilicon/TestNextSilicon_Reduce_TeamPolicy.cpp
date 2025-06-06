@@ -24,63 +24,89 @@
 namespace Test {
 
 typedef Kokkos::TeamPolicy<Kokkos::Experimental::NextSilicon> PolicyType;
-constexpr int N         = 10000;
 constexpr int TEAM_SIZE = 1;
 
 TEST(nextsilicon, reduce_team_policy_simple) {
-  auto policy = PolicyType(N, TEAM_SIZE);
-  int sum     = 0;
+  int league_size = 10000000 / TEAM_SIZE;
+  auto policy     = PolicyType(league_size, TEAM_SIZE);
+  int result      = 12;
 
   Kokkos::parallel_reduce(
       policy,
-      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& lsum) {
-        lsum += 1;
+      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
+        update += 1;
       },
-      sum);
+      result);
 
   // Compare to a sequential loop.
-  int seqSum = N * TEAM_SIZE;
-  ASSERT_EQ(sum, seqSum);
+  ASSERT_EQ(result, league_size * TEAM_SIZE);
+}
+
+TEST(nextsilicon, reduce_team_policy_prod) {
+  int league_size = 10000000 / TEAM_SIZE;
+  auto policy     = PolicyType(league_size, TEAM_SIZE);
+  int result      = 0;
+  Kokkos::Prod<int> prod_reducer(result);
+
+  Kokkos::parallel_reduce(
+      policy,
+      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
+        if (team.league_rank() % 53 == 0) update *= 2;
+      },
+      prod_reducer);
+
+  int resultCorrect = 1;
+
+  for (int i = 0; i < league_size; i++) {
+    for (int j = 0; j < TEAM_SIZE; j++) {
+      if (i % 53 == 0) resultCorrect *= 2;
+    }
+  }
+
+  // Compare to a sequential loop.
+  ASSERT_EQ(result, resultCorrect);
 }
 
 TEST(nextsilicon, reduce_team_policy_teamthreadrange_1) {
-  auto policy      = PolicyType(N, TEAM_SIZE);
-  int sum          = 0;
+  int league_size  = 1000000 / TEAM_SIZE;
+  auto policy      = PolicyType(league_size, TEAM_SIZE);
+  int result       = 134;
   int nested_count = 13;
 
-  Kokkos::View<int*> nested_data("nested_data", N * nested_count);
+  Kokkos::View<int*> nested_data("nested_data", league_size * nested_count);
 
   Kokkos::parallel_reduce(
       policy,
-      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& lsum) {
+      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
         int ind = team.league_rank() * nested_count;
 
         Kokkos::parallel_for(
             Kokkos::TeamThreadRange(team, nested_count),
             [&](const int i) { nested_data(ind + i) = 2 * i; });
 
-        for (int i = 0; i < nested_count; i++) lsum += nested_data(ind + i);
+        for (int i = 0; i < nested_count; i++) update += nested_data(ind + i);
       },
-      sum);
+      result);
 
   // Compare to a sequential loop.
-  int seqSum = 0;
+  int resultCorrect = 0;
 
-  for (int j = 0; j < N; ++j) {
-    for (int i = 0; i < nested_count; ++i) seqSum += 2 * i;
+  for (int j = 0; j < league_size; ++j) {
+    for (int i = 0; i < nested_count; ++i) resultCorrect += 2 * i;
   }
 
-  ASSERT_EQ(sum, seqSum);
+  ASSERT_EQ(result, resultCorrect);
 }
 
 TEST(nextsilicon, reduce_team_policy_teamthreadrange_2) {
-  auto policy      = PolicyType(N, TEAM_SIZE);
-  int sum          = 0;
+  int league_size  = 1000000 / TEAM_SIZE;
+  auto policy      = PolicyType(league_size, TEAM_SIZE);
+  int result       = 3;
   int nested_count = 13;
 
   Kokkos::parallel_reduce(
       policy,
-      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& lsum) {
+      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
         int nested_sum = 0;
 
         Kokkos::parallel_reduce(
@@ -88,17 +114,17 @@ TEST(nextsilicon, reduce_team_policy_teamthreadrange_2) {
             [&](const int i, int& tmp_nested_sum) { tmp_nested_sum += 2 * i; },
             nested_sum);
 
-        lsum += nested_sum;
+        update += nested_sum;
       },
-      sum);
+      result);
 
   // Compare to a sequential loop.
-  int seqSum = 0;
+  int resultCorrect = 0;
 
-  for (int j = 0; j < N; ++j) {
-    for (int i = 0; i < nested_count; ++i) seqSum += 2 * i;
+  for (int j = 0; j < league_size; ++j) {
+    for (int i = 0; i < nested_count; ++i) resultCorrect += 2 * i;
   }
 
-  ASSERT_EQ(sum, seqSum);
+  ASSERT_EQ(result, resultCorrect);
 }
 }  // namespace Test

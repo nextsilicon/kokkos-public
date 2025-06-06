@@ -20,6 +20,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Team.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ParallelReduce_Range.hpp>
 
 #include <nsapi/intrinsics.h>
 #if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL)
@@ -119,12 +120,28 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     auto const& functor = m_functor_reducer.get_functor();
     auto const& reducer = m_functor_reducer.get_reducer();
 
-    NextSiliconParallelReduceTeamPolicyFunctor<FunctorType, value_type>
-        wrapped_functor(functor, leagueSize, teamSize, scratchData, L0size,
-                        L1size);
+    using WrappedFunctorType =
+        NextSiliconParallelReduceTeamPolicyFunctor<FunctorType, value_type>;
+    using CombinedWrappedFunctorReducerType =
+        CombinedFunctorReducer<WrappedFunctorType, ReducerType>;
+    using RangePolicyType = RangePolicy<Experimental::NextSilicon>;
 
-    Kokkos::parallel_reduce(leagueSize * teamSize, wrapped_functor,
-                            *m_result_ptr);
+    auto total_range     = leagueSize * teamSize;
+    auto wrapped_functor = WrappedFunctorType(functor, leagueSize, teamSize,
+                                              scratchData, L0size, L1size);
+
+    View<value_type*, Experimental::NextSilicon::memory_space> tmp_view(
+        "tmp_view", reducer.value_count());
+
+    auto range_reducer =
+        Kokkos::Impl::ParallelReduce<CombinedWrappedFunctorReducerType,
+                                     RangePolicyType,
+                                     Experimental::NextSilicon>(
+            CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
+            RangePolicyType(0, total_range), tmp_view);
+
+    range_reducer.execute();
+    reducer.copy(m_result_ptr, tmp_view.data());
   }
 };
 
