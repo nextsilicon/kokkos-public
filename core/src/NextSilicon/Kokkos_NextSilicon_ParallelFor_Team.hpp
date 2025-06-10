@@ -154,12 +154,9 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::ThreadVectorRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType vectorIdx =
-      loop_boundaries.team.team_rank() % loop_boundaries.team.vector_length();
-  iType j_start = loop_boundaries.start + vectorIdx;
+  iType j_start = loop_boundaries.start;
   iType j_end   = loop_boundaries.end;
-  iType j_step  = loop_boundaries.team.vector_length();
-  for (iType j = j_start; j < j_end; j += j_step) {
+  for (iType j = j_start; j < j_end; ++j) {
     lambda(j);
   }
 }
@@ -170,11 +167,16 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::TeamVectorRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType j_start = loop_boundaries.start + loop_boundaries.team.team_rank();
-  iType j_end   = loop_boundaries.end;
-  iType j_step =
-      loop_boundaries.team.vector_length() * loop_boundaries.team.team_size();
-  for (iType j = j_start; j < j_end; j += j_step) {
+  iType team_chunk_size = loop_boundaries.end - loop_boundaries.start;
+  iType thread_chunk_size =
+      (team_chunk_size + loop_boundaries.team.team_size() - 1) /
+      loop_boundaries.team.team_size();
+  iType j_start = loop_boundaries.start +
+                  loop_boundaries.team.team_rank() * thread_chunk_size;
+  iType j_end = (j_start + thread_chunk_size) > loop_boundaries.end
+                    ? loop_boundaries.end
+                    : (j_start + thread_chunk_size);
+  for (iType j = j_start; j < j_end; ++j) {
     lambda(j);
   }
 }

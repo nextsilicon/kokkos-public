@@ -20,6 +20,8 @@
 #include <Kokkos_BitManipulation.hpp>
 #include <Kokkos_ExecPolicy.hpp>
 
+#include <iostream>
+
 //----------------------------------------------------------------------------
 //----------------------------------------------------------------------------
 
@@ -32,6 +34,8 @@ class NextSiliconTeamMember {
   static constexpr int TEAM_SIZE     = 512;
   static constexpr int DEFAULT_TEAM_SIZE = 1;
   static constexpr int TEAM_RANK     = 0;
+  // Vector length is never really used in the NextSilicon backend since it
+  // doesn't perform vectorization.
   static constexpr int VECTOR_LENGTH = 1;
 
   using execution_space      = Kokkos::Experimental::NextSilicon;
@@ -224,8 +228,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     m_team_size = team_size_request;
 
     if (vector_length_request != NextSiliconTeamMember::VECTOR_LENGTH) {
-      Kokkos::abort(
-          "Kokkos::abort: Requested Vector Length for NextSilicon != 1!");
+      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
+                << "Ignoring requested vector length.\n";
     }
     set_auto_chunk_size();
   }
@@ -238,19 +242,17 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     return false;  // FIXME_NEXTSILICON: team size is always automatically
                    // chosen to be 1. Maybe we can implement this.
   }
-  bool impl_auto_vector_length() const {
-    return false;  // FIXME_NEXTSILICON: team size is always automatically
-                   // chosen to be 1;
-  }
+  bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
     m_team_size = size;
   }
   void impl_set_vector_length(const int length) {
-    // FIXME_NEXTSILICON: team size is always 1
+    // Vector length is never used in the NextSilicon backend, so we ignore it.
     (void)length;
   }
   int impl_vector_length() const {
-    // FIXME_NEXTSILICON: vector length is always 1
+    // Vector length is never used in the NextSilicon backend, so we return
+    // the default value.
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
   int team_size() const {
@@ -351,7 +353,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     init(league_size_request, team_size_request, 1);
   }
   static int vector_length_max() {
-    // FIXME_NEXTSILICON: vector length is always 1
+    // Vector length is never used in the NextSilicon backend, so we return the
+    // default value.
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
   int team_alloc() const { return m_team_alloc; }
