@@ -43,14 +43,14 @@ TEST(nextsilicon, reduce_range_policy_prod) {
   Kokkos::parallel_reduce(
       N,
       KOKKOS_LAMBDA(int i, int& update) {
-        if (i % 103 == 0) update *= 2;
+        if (i % 500003 == 0) update *= 2;
       },
       prod_reducer);
 
   int resultCorrect = 1;
 
   for (int i = 0; i < N; i++) {
-    if (i % 103 == 0) resultCorrect *= 2;
+    if (i % 500003 == 0) resultCorrect *= 2;
   }
 
   // Compare to a sequential loop.

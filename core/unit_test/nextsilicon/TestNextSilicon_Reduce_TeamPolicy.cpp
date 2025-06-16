@@ -51,7 +51,7 @@ TEST(nextsilicon, reduce_team_policy_prod) {
   Kokkos::parallel_reduce(
       policy,
       KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
-        if (team.league_rank() % 53 == 0) update *= 2;
+        if (team.league_rank() % 500003 == 0) update *= 2;
       },
       prod_reducer);
 
@@ -59,7 +59,7 @@ TEST(nextsilicon, reduce_team_policy_prod) {
 
   for (int i = 0; i < league_size; i++) {
     for (int j = 0; j < TEAM_SIZE; j++) {
-      if (i % 53 == 0) resultCorrect *= 2;
+      if (i % 500003 == 0) resultCorrect *= 2;
     }
   }
 

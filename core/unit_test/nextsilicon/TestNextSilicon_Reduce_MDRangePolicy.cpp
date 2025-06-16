@@ -42,30 +42,28 @@ TEST(nextsilicon, reduce_mdrange_policy_simple) {
 }
 
 TEST(nextsilicon, reduce_mdrange_policy_prod) {
-  int result = 12;
+  int64_t result = 12;
   int N1     = 999;
-  int N2     = 10001;
-  Kokkos::Prod<int> prod_reducer(result);
+  int N2     = 1001;
+  Kokkos::Prod<int64_t> prod_reducer(result);
 
   MDPolicy_2D mdPolicy_2D({0, 0}, {N1, N2});
 
   Kokkos::parallel_reduce(
       mdPolicy_2D,
-      KOKKOS_LAMBDA(int i, int j, int& update) {
-        if ((i + j) % 103 == 0) update *= 2;
+      KOKKOS_LAMBDA(int i, int j, int64_t& update) {
+        if ((i + j*N1) % 50003 == 0) update *= 2;
       },
       prod_reducer);
 
-  int resultCorrect = 1;
+      int64_t resultCorrect = 1;
 
   for (int i = 0; i < N1; i++) {
     for (int j = 0; j < N2; j++) {
-      if ((i + j) % 103 == 0) resultCorrect *= 2;
+      if ((i + j*N1) % 50003 == 0) resultCorrect *= 2;
     }
   }
-
-  Kokkos::printf("result: %i\n", result);
-
+  
   // Compare to a sequential loop.
   ASSERT_EQ(result, resultCorrect);
 }
