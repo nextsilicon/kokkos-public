@@ -21,6 +21,10 @@
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <Kokkos_Parallel.hpp>
+#include <nsapi/intrinsics.h>
+#include <nsapi/parallelism.h>
+#include <type_traits>
+#include <iostream>
 
 namespace Kokkos::Impl {
 
@@ -70,6 +74,162 @@ class ParallelScanNextSiliconHostPlaceholder {
   }
 };
 
+template <class Functor, class GivenValueType, class... Traits>
+class ParallelScanNextSilicon {
+ protected:
+  using ExecSpace   = Kokkos::Experimental::NextSilicon;
+  using MemorySpace = typename ExecSpace::memory_space;
+  using Policy      = Kokkos::RangePolicy<Traits...>;
+  using WorkTag     = typename Policy::work_tag;
+  using WorkRange   = typename Policy::WorkRange;
+  using Analysis =
+      Kokkos::Impl::FunctorAnalysis<Kokkos::Impl::FunctorPatternInterface::SCAN,
+                                    Policy, Functor, GivenValueType>;
+  using PointerType   = typename Analysis::pointer_type;
+  using ReferenceType = typename Analysis::reference_type;
+  using ValueType     = typename Analysis::value_type;
+  using MemberType    = typename Policy::member_type;
+  using IndexType     = typename Policy::index_type;
+
+  Functor m_functor;
+  Policy m_policy;
+  ValueType* m_result_ptr;
+
+  inline static void scan_range(const Functor& functor, const WorkRange& range,
+                                ValueType* update, const bool final) {
+    const auto iend = range.end();
+
+    if constexpr (std::is_void_v<WorkTag>) {
+      for (auto iwork = range.begin(); iwork < iend; ++iwork) {
+        functor(iwork, *update, final);
+      }
+    } else {
+      const WorkTag t{};
+
+      for (auto iwork = range.begin(); iwork < iend; ++iwork) {
+        functor(t, iwork, *update, final);
+      }
+    }
+  }
+
+ public:
+  ParallelScanNextSilicon(Functor const& arg_functor, Policy const& arg_policy,
+                          ValueType* arg_result_ptr)
+      : m_functor(arg_functor),
+        m_policy(arg_policy),
+        m_result_ptr(arg_result_ptr) {}
+
+  __attribute__((noinline)) void execute() const {
+    typename Analysis::Reducer final_reducer(m_functor);
+
+    uint32_t max_team_size = 64 * 1024;
+    size_t scratch_memory_byte_size =
+        2 * max_team_size * sizeof(ValueType) * final_reducer.value_count();
+
+    // TODO: Cache this allocation in the instance
+    ValueType* tmp_values = reinterpret_cast<ValueType*>(
+        MemorySpace().allocate(scratch_memory_byte_size));
+
+    execute_internal(tmp_values, final_reducer);
+
+    MemorySpace().deallocate(tmp_values, scratch_memory_byte_size);
+  }
+
+ private:
+  __attribute__((noinline)) void execute_internal(
+      ValueType* tmp_values, 
+      const typename Analysis::Reducer& final_reducer) const {
+    
+    const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
+
+    if (input_count == 0)
+        return;
+
+    // Let threads reduce the problem by at least factor of 100.
+    uint32_t team_size = 64 * 1024;
+    uint32_t team_size_limit = (input_count + 99) / 100;
+
+    if (team_size > team_size_limit) {
+      team_size = team_size_limit;
+    }
+
+    IndexType begin      = 0;
+    IndexType end        = team_size;
+    IndexType chunk_size = 1;
+
+    // typename Analysis::Reducer final_reducer1(m_functor);
+    nsapi::experimental::parallel_for(
+        begin, end, chunk_size, microtask, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values, /*final_run*/ false);
+
+    scan_tmp_values(final_reducer, tmp_values, team_size);
+
+    nsapi::experimental::parallel_for(
+        begin, end, chunk_size, microtask, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values, /*final_run*/ true);
+
+    const auto value_count = final_reducer.value_count();
+
+    if (m_result_ptr) {
+      ValueType* final_update =
+          tmp_values + 2 * team_size * value_count - value_count;
+
+      for (int i = 0; i < value_count; i++) m_result_ptr[i] = final_update[i];
+    }
+  }
+
+  static void microtask(IndexType thread_index, uint32_t team_size,
+                        const Functor* functor,
+                        const typename Analysis::Reducer* final_reducer,
+                        const Policy* policy, ValueType* tmp_values,
+                        bool final_run) {
+    // Communicate to the compiler that the functor is a immutable and thread
+    // invariant for the duration of the microtask.
+    Kokkos::Experimental::Impl::
+        __ns_immutable_thread_invariant_parameter_struct(functor);
+
+    auto value_count = final_reducer->value_count();
+    const WorkRange range(*policy, thread_index, team_size);
+
+    ValueType* update = tmp_values + 2 * thread_index * value_count;
+
+    if (final_run) {
+      // In final run we are using result from other location, hence adding
+      // value_count
+      update += value_count;
+    }
+
+    if (!final_run) {
+      // In initial run we are initializing update variable
+      final_reducer->init(update);
+    }
+
+    scan_range(*functor, range, update, /*final*/ final_run);
+  }
+
+  static void scan_tmp_values(const typename Analysis::Reducer& final_reducer,
+                              ValueType* tmp_values, uint32_t team_size) {
+    ValueType* ptr_prev = nullptr;
+    auto value_count    = final_reducer.value_count();
+
+    for (int i = 0; i < team_size; ++i) {
+      ValueType* ptr = tmp_values + 2 * i * value_count;
+
+      if (i) {
+        for (int j = 0; j < value_count; ++j) {
+          ptr[j + value_count] = ptr_prev[j + value_count];
+        }
+
+        final_reducer.join(ptr + value_count, ptr_prev);
+      } else {
+        final_reducer.init(ptr + value_count);
+      }
+
+      ptr_prev = ptr;
+    }
+  }
+};
+
 }  // namespace Kokkos::Impl
 
 //----------------------------------------------------------------------------
@@ -78,9 +238,8 @@ class ParallelScanNextSiliconHostPlaceholder {
 template <class Functor, class... Traits>
 class Kokkos::Impl::ParallelScan<Functor, Kokkos::RangePolicy<Traits...>,
                                  Kokkos::Experimental::NextSilicon>
-    : public ParallelScanNextSiliconHostPlaceholder<Functor, void, Traits...> {
-  using base_t =
-      ParallelScanNextSiliconHostPlaceholder<Functor, void, Traits...>;
+    : public ParallelScanNextSilicon<Functor, void, Traits...> {
+  using base_t    = ParallelScanNextSilicon<Functor, void, Traits...>;
   using IndexType = typename base_t::IndexType;
 
  public:
@@ -93,10 +252,8 @@ template <class FunctorType, class ReturnType, class... Traits>
 class Kokkos::Impl::ParallelScanWithTotal<
     FunctorType, Kokkos::RangePolicy<Traits...>, ReturnType,
     Kokkos::Experimental::NextSilicon>
-    : public ParallelScanNextSiliconHostPlaceholder<FunctorType, ReturnType,
-                                                    Traits...> {
-  using base_t = ParallelScanNextSiliconHostPlaceholder<FunctorType, ReturnType,
-                                                        Traits...>;
+    : public ParallelScanNextSilicon<FunctorType, ReturnType, Traits...> {
+  using base_t = ParallelScanNextSilicon<FunctorType, ReturnType, Traits...>;
 
  public:
   template <class ViewType>
