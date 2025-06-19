@@ -79,7 +79,7 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 #else
 
     const IndexType chunk_size = m_policy.chunk_size();
-    nsapi::experimental::parallel_for(begin, end, chunk_size, parallel_function,
+    nsapi::experimental::parallel_for<nsapi::experimental::work_distribution::STATIC>(begin, end, chunk_size, parallel_function,
                                       &m_functor);
 
 #endif
