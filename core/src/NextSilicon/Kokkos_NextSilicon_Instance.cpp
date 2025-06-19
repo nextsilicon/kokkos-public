@@ -27,8 +27,7 @@
 #include <ostream>
 #include <cstdint>
 
-#if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL) && \
-    defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
+#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
 #include <nsapi/telem.h>
 #endif
 
@@ -40,8 +39,7 @@ NextSiliconInternal *NextSiliconInternal::singleton() {
 }
 
 void NextSiliconInternal::initialize() {
-#if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL) && \
-    defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
+#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
   /* Wrap the entire program with a nsapi telem region.
    * Required for performance estimation to take into account all kernel
    * invocations.
@@ -52,8 +50,7 @@ void NextSiliconInternal::initialize() {
 }
 
 void NextSiliconInternal::finalize() {
-#if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL) && \
-    defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
+#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
   nsapi_telem_region_exit();
 #endif
   nextsilicon_global_unique_token_locks(true);

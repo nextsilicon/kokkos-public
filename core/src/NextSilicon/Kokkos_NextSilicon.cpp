@@ -45,15 +45,26 @@ void Kokkos::Experimental::NextSilicon::print_configuration(
   os << "  KOKKOS_ENABLE_NEXTSILICON: yes\n";
 
   os << "NextSilicon Options:\n";
-  os << "  KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL: ";
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
+  os << "  KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS: ";
+#ifdef KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS
+  os << "yes\n";
+#else
+  os << "no\n";
+#endif
+  os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY: ";
+#ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
+  os << "yes\n";
+#else
+  os << "no\n";
+#endif
+os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY: ";
+#ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY
   os << "yes\n";
 #else
   os << "no\n";
 #endif
 
   os << "\nNextSilicon Runtime Configuration:\n";
-
   m_space_instance->print_configuration(os);
 }
 

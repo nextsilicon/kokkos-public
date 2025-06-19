@@ -18,11 +18,9 @@
 #define KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 
 #include <nsapi/intrinsics.h>
-#if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL)
 #include <nsapi/parallelism.h>
 #include <nsapi/parallelism_internal.hpp>
 #include <nsapi/memory.h>
-#endif
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
@@ -69,23 +67,11 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
     if (end <= begin) return;
 
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
-
-#pragma omp parallel for
-    for (IndexType i = begin; i < end; ++i) {
-      m_functor(i);
-    }
-
-#else
-
     const IndexType chunk_size = m_policy.chunk_size();
     nsapi::experimental::parallel_for<nsapi::experimental::work_distribution::STATIC>(begin, end, chunk_size, parallel_function,
                                       &m_functor);
 
-#endif
   }
-
-#ifndef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
 
  private:
   /// Executes a single parallel iteration `index` for `functor`.
@@ -99,8 +85,6 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
     // functor body while passing the extra this pointer.
     (*functor)(index);
   }
-
-#endif
 };
 
 #endif  // KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP

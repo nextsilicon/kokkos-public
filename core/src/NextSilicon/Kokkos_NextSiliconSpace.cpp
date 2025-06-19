@@ -44,11 +44,8 @@ void *NextSiliconSpace::impl_allocate(
                 "Error sizeof(void*) != sizeof(uintptr_t)");
 
   void *ptr = nullptr;
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
-  // FIXME_NEXTSILICON default to managed allocation instead of
-  // host pinned.
-  ptr = malloc(arg_alloc_size);
-#elif defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
+
+#if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
   ptr = std::aligned_alloc(arg_alloc_size, arg_alloc_size);
   nsapi_mem_migrate_distributed(ptr, arg_alloc_size, NSAPI_PAGE_LOC_DEVICE,
                                 false);
@@ -89,10 +86,8 @@ void NextSiliconSpace::impl_deallocate(
   }
 
   if (arg_alloc_ptr) {
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
-    // FIXME_NEXTSILICON Remove once new release is available
-    free(arg_alloc_ptr);
-#elif defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
+
+#if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
     free(arg_alloc_ptr);
 #else
     llns_memory_free(arg_alloc_ptr);

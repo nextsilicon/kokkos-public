@@ -29,12 +29,8 @@
 namespace Kokkos {
 namespace Impl {
 void ZeroMemsetNextSilicon(void* buffer, size_t buffer_size) {
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
-  std::memset(buffer, 0, buffer_size);
-#else
-    uint8_t pattern = 0;
-    nsapi_memory_fill(buffer, &pattern, sizeof(pattern), buffer_size);
-#endif
+  uint8_t pattern = 0;
+  nsapi_memory_fill(buffer, &pattern, sizeof(pattern), buffer_size);
 }
 
 }  // namespace Impl

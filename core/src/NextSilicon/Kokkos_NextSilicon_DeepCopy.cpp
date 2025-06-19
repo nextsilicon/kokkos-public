@@ -34,11 +34,7 @@ void DeepCopySharedNextSilicon(void* dst, const void* src, size_t n) {
 }
 
 void DeepCopyDeviceNextSilicon(void* dst, const void* src, size_t n) {
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL
-  std::memcpy(dst, src, n);
-#else
   nsapi_memory_copy(dst, src, n);
-#endif
 }
 
 }  // namespace Impl

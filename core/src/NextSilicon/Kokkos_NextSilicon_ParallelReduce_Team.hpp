@@ -23,9 +23,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce_Range.hpp>
 
 #include <nsapi/intrinsics.h>
-#if !defined(KOKKOS_ENABLE_IMPL_NSAPI_UNAVAIL)
 #include <nsapi/parallelism.h>
-#endif
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
