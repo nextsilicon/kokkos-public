@@ -20,9 +20,6 @@
 
 #include <Kokkos_Core.hpp>
 
-#include "NextSilicon/Kokkos_NextSilicon_Instance.hpp"
-#include "NextSilicon/Kokkos_NextSilicon.hpp"
-#include "NextSilicon/Kokkos_NextSiliconSpace.hpp"
 #include "impl/Kokkos_Profiling.hpp"
 #include <ostream>
 #include <cstdint>
