@@ -1,0 +1,1 @@
+kokkos_add_executable(stream_vectorized SOURCES stream_vectorized.cpp)
