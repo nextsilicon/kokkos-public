@@ -52,6 +52,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
   using Policy      = RangePolicy<Traits...>;
   using WorkTag     = typename Policy::work_tag;
   using WorkRange   = typename Policy::WorkRange;
+  using IndexType   = typename Policy::index_type;
   using FunctorType = typename CombinedFunctorReducerType::functor_type;
   using ReducerType = typename CombinedFunctorReducerType::reducer_type;
 
@@ -83,18 +84,17 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     auto const& reducer = m_functor_reducer.get_reducer();
 
     if (end <= begin) {
-      ValueType val;
-      reducer.init(&val);
-      reducer.copy(m_result_ptr, &val);
+      ValueType val[reducer.value_count()];
+      reducer.init(val);
+      reducer.copy(m_result_ptr, val);
       return;
     }
 
     const auto num_iterations = end - begin;
-    uint32_t team_size        = nsapi_team_get_optimal_size(
-        reinterpret_cast<void*>(microtask), num_iterations);
+    uint32_t max_team_size    = 64 * 1024;
 
     size_t scratch_memory_byte_size =
-        team_size * sizeof(ValueType) * reducer.value_count();
+        max_team_size * sizeof(ValueType) * reducer.value_count();
 
     // TODO: Cache this allocation in the instance
     ValueType* values = reinterpret_cast<ValueType*>(
@@ -105,11 +105,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     // TODO: When moved to fixed allocation in instance, memset once.
     *counter = 0;
 
-    nsapi_team_spawn(
-        microtask, team_size,
-        /* memory_size */ 0,
-        nsapi_team_dimensions{static_cast<uint64_t>(num_iterations)}, &functor,
-        &reducer, &m_policy, values, counter, m_result_ptr);
+    execute_internal(num_iterations, values, counter);
 
     // TODO: When moving to instance memory, don't deallocate
     MemorySpace().deallocate(values, scratch_memory_byte_size);
@@ -120,6 +116,23 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
   }
 
  private:
+  __attribute__((noinline)) void execute_internal(IndexType num_iterations,
+                                                  ValueType* values,
+                                                  uint32_t* counter) const {
+    auto const& functor = m_functor_reducer.get_functor();
+    auto const& reducer = m_functor_reducer.get_reducer();
+
+    // uint32_t team_size = 1024;
+    uint32_t team_size = nsapi_team_get_optimal_size(
+        reinterpret_cast<void*>(microtask), num_iterations);
+
+    nsapi_team_spawn(
+        microtask, team_size,
+        /* memory_size */ 0,
+        nsapi_team_dimensions{static_cast<uint64_t>(num_iterations)}, &functor,
+        &reducer, &m_policy, values, counter, m_result_ptr);
+  }
+
   static void microtask(const FunctorType* functor, const ReducerType* reducer,
                         const Policy* policy, ValueType* result_arr,
                         uint32_t* counter, ValueType* result_ptr) {
@@ -129,28 +142,28 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         __ns_immutable_thread_invariant_parameter_struct(functor);
 
     auto value_count = reducer->value_count();
-    // Stack allocated intermediate values used during reduction. This
-    // declaration is intentionally placed at the beginning of the function in
-    // order to trigger SROA/mem2reg LLVM optimization which only takes into
-    // account stack allocations in the first basic block.
-    //
-    // Furthermore, since MLIR SROA can promote allocas missed by LLVM SROA,
-    // and it only works on typed allocas (for now), we need to use a VLA
-    // instead of `alloca` call, because VLAs produce typed allocas in the IR.
-    //
-    // This, of course, only works if `value_count` is a compile time constant.
-    // If it's dynamic, SROA cannot reason about it.
-    #pragma clang diagnostic push
-    #pragma clang diagnostic ignored "-Wvla-extension"
+// Stack allocated intermediate values used during reduction. This
+// declaration is intentionally placed at the beginning of the function in
+// order to trigger SROA/mem2reg LLVM optimization which only takes into
+// account stack allocations in the first basic block.
+//
+// Furthermore, since MLIR SROA can promote allocas missed by LLVM SROA,
+// and it only works on typed allocas (for now), we need to use a VLA
+// instead of `alloca` call, because VLAs produce typed allocas in the IR.
+//
+// This, of course, only works if `value_count` is a compile time constant.
+// If it's dynamic, SROA cannot reason about it.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wvla-extension"
     ValueType interm_values[value_count];
-    #pragma clang diagnostic pop
+#pragma clang diagnostic pop
 
     uint32_t thread_index = nsapi_team_get_thread_index();
     uint32_t team_size    = nsapi_team_get_team_size();
 
     WorkRange range(*policy, thread_index, team_size);
-    const auto ibeg  = range.begin();
-    const auto iend  = range.end();
+    const auto ibeg = range.begin();
+    const auto iend = range.end();
 
     ReferenceType ref = reducer->init(interm_values);
 
