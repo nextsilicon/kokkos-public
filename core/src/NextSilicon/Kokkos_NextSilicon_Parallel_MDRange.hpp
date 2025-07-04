@@ -19,7 +19,7 @@
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_MDRangePolicy.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_ParallelReduce_Range.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
 #include <Kokkos_Parallel_Reduce.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <impl/Kokkos_CheckedIntegerOps.hpp>
@@ -243,17 +243,12 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
     auto wrapped_functor =
         WrappedFunctorType(functor, m_policy.m_lower, m_policy.m_upper);
 
-    View<ValueType*, Experimental::NextSilicon::memory_space> tmp_view(
-        "tmp_view", reducer.value_count());
+    auto policy = RangePolicyType(0, total_range);
 
-    auto range_reducer =
-        ParallelReduce<CombinedWrappedFunctorReducerType, RangePolicyType,
-                       Experimental::NextSilicon>(
-            CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
-            RangePolicyType(0, total_range), tmp_view);
-            
-    range_reducer.execute();
-    reducer.copy(m_result_ptr, tmp_view.data());
+    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType, Traits...>
+        impl(CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
+             policy, m_result_ptr, /*result_ptr_on_device=*/false);
+    impl.execute();
   }
 };
 
