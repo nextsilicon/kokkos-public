@@ -15,39 +15,60 @@
 //@HEADER
 
 #include "benchmark-common.hpp"
-#include "Kokkos_Core.hpp"
 #include <cstdio>
-#include <cstdlib>
 #include <cmath>
 
 #include <nsapi/memory.h>
 #include <sys/time.h>
 
 int run_benchmark_reduce() {
-  int result = 12;
+  HostView data_host("data_host", ARRAY_SIZE);
+  DeviceView data_ns("data_ns", ARRAY_SIZE);
+
+  data_type result_ns   = 12;
+  data_type result_host = 0;
+
+  for (size_t i = 0; i < ARRAY_SIZE; i++) {
+    data_host(i) = (data_type)(i % 10);
+    result_host += data_host(i);
+  }
+
+  Kokkos::deep_copy(data_ns, data_host);
+
+  printf("Starting benchmarking reduce...\n");
   Kokkos::Timer timer;
   timer.reset();
 
-  printf("Starting benchmarking reduce...\n");
+  Kokkos::parallel_reduce(
+      ARRAY_SIZE,
+      KOKKOS_LAMBDA(int i, data_type &update) { update += data_ns(i); },
+      result_ns);
+
+  printf("Warmup time                 %11.2f ms\n", timer.seconds() * 1000);
+  printf("Warmup bandwidth            %11.2f MB/s\n",
+         runtime_to_bandwidth(timer.seconds()));
+  timer.reset();
 
   for (int i = 0; i < NTIMES; i++) {
     Kokkos::parallel_reduce(
         ARRAY_SIZE,
-        KOKKOS_LAMBDA(int i, int &update) {
-          if (i > 0) update += 1;
-        },
-        result);
+        KOKKOS_LAMBDA(int i, data_type &update) { update += data_ns(i); },
+        result_ns);
   }
 
   double run_time = timer.seconds() / NTIMES;
 
-  printf("Correct result: %i, Result: %i\n", ARRAY_SIZE - 1, result);
+  printf("Correct result: %li, Result: %li\n", result_host, result_ns);
 
   printf("Bandwidth reduce            %11.2f MB/s\n",
          runtime_to_bandwidth(run_time));
 
-  if (result != ARRAY_SIZE - 1) return 1;
+  if (result_ns != result_host) {
+    printf("Result is NOT correct!\n");
+    return 1;
+  }
 
+  printf("Result is correct!\n");
   return 0;
 }
 

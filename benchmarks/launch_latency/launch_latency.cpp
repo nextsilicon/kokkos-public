@@ -269,13 +269,6 @@ int main(int argc, char* argv[]) {
       }
     }
 
-#ifdef KOKKOS_ENABLE_NEXTSILICON
-    if (opts.par_reduce_view || opts.par_reduce) {
-      Kokkos::abort(
-          "Nextsilicon backend support only parallel_for in this benchmark");
-    }
-#endif
-
     printf("N V K M time_no_fence time_fence (time_no_fence_fenced)\n");
 
     /* A backend may have different launch strategies for functors of different

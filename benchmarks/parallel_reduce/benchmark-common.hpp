@@ -14,12 +14,23 @@
 //
 //@HEADER
 
-#define ARRAY_SIZE 10 * 1024 * 1024
+#include "Kokkos_Core.hpp"
+#include <cstdlib>
+
+#define ARRAY_SIZE 50 * 1024 * 1024
 #define NTIMES 5
+
+using data_type = int64_t;
+using DeviceView =
+    Kokkos::View<data_type *, Kokkos::Experimental::NextSiliconSharedSpace,
+                 Kokkos::MemoryTraits<Kokkos::Restrict>>;
+
+using HostView =
+    Kokkos::View<data_type *, typename DeviceView::host_mirror_space>;
 
 #define HLINE "-------------------------------------------------------------\n"
 
-inline double runtime_to_bandwidth(double run_time_s) {
-  return (1.0e-06 * 1.0 * (double)sizeof(double) * (double)ARRAY_SIZE) /
+double runtime_to_bandwidth(double run_time_s) {
+  return (1.0e-06 * 1.0 * (double)sizeof(data_type) * (double)ARRAY_SIZE) /
          run_time_s;
 }

@@ -15,9 +15,7 @@
 //@HEADER
 
 #include "benchmark-common.hpp"
-#include "Kokkos_Core.hpp"
 #include <cstdio>
-#include <cstdlib>
 #include <cmath>
 
 #include <nsapi/memory.h>
@@ -39,14 +37,6 @@ struct InclusiveScanFunctor {
 
 int run_benchmark_scan() {
   printf("Starting benchmarking scan...\n");
-
-  using data_type = int64_t;
-  using DeviceView =
-      Kokkos::View<data_type *, Kokkos::Experimental::NextSiliconSharedSpace,
-                   Kokkos::MemoryTraits<Kokkos::Restrict>>;
-
-  using HostView =
-      Kokkos::View<data_type *, typename DeviceView::host_mirror_space>;
 
   HostView data_host("data_host", ARRAY_SIZE);
   DeviceView data_ns("data_ns", ARRAY_SIZE);
