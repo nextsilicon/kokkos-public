@@ -21,6 +21,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ScheduleType.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_DeepCopy.hpp>
 #include <nsapi/intrinsics.h>
 #include <nsapi/parallelism.h>
 #include <Kokkos_Parallel.hpp>
@@ -74,7 +75,9 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         m_result_ptr(result.data()),
         // FIXME_NEXTSILICON should be true if ViewType::memory_space can
         // access NextSiliconSpace
-        m_result_ptr_on_device(false) {}
+        m_result_ptr_on_device(
+            MemorySpaceAccess<Kokkos::Experimental::NextSiliconSpace,
+                              typename ViewType::memory_space>::accessible) {}
 
   __attribute__((noinline)) void execute() const {
     auto const begin = m_policy.begin();
@@ -107,6 +110,10 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
 
     execute_internal(num_iterations, values, counter);
 
+    // Final result is at the begining of values array
+    DeepCopyDeviceNextSilicon(m_result_ptr, values,
+                              sizeof(ValueType) * reducer.value_count());
+
     // TODO: When moving to instance memory, don't deallocate
     MemorySpace().deallocate(values, scratch_memory_byte_size);
     MemorySpace().deallocate(counter, sizeof(*counter));
@@ -130,12 +137,12 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         microtask, team_size,
         /* memory_size */ 0,
         nsapi_team_dimensions{static_cast<uint64_t>(num_iterations)}, &functor,
-        &reducer, &m_policy, values, counter, m_result_ptr);
+        &reducer, &m_policy, values, counter);
   }
 
   static void microtask(const FunctorType* functor, const ReducerType* reducer,
                         const Policy* policy, ValueType* result_arr,
-                        uint32_t* counter, ValueType* result_ptr) {
+                        uint32_t* counter) {
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::
@@ -189,7 +196,6 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
       reducer->join(&result_arr[0], &result_arr[i * value_count]);
     }
     reducer->final(&result_arr[0]);
-    reducer->copy(result_ptr, &result_arr[0]);
   }
 };
 
