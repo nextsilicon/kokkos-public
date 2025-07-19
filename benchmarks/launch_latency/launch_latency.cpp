@@ -141,7 +141,6 @@ void run(int N, int M, int K, const Opts& opts) {
     time_fence = timer.seconds();
   }
 
-#ifndef KOKKOS_ENABLE_NEXTSILICON
   if (opts.par_reduce) {
     // warmup
     for (int i = 0; i < 4; ++i) {
@@ -190,7 +189,6 @@ void run(int N, int M, int K, const Opts& opts) {
     Kokkos::fence();
     timer.reset();
   }
-#endif  // KOKKOS_ENABLE_NEXTSILICON
 
   const double x = 1.e6 / M;
   printf("%i %i %i %i", N, V, K, M);
