@@ -68,9 +68,14 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
     if (end <= begin) return;
 
     const IndexType chunk_size = m_policy.chunk_size();
-    nsapi::experimental::parallel_for<nsapi::experimental::work_distribution::STATIC>(begin, end, chunk_size, parallel_function,
+#ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
+    nsapi::experimental::parallel_for<
+        nsapi::experimental::work_distribution::STATIC>(
+        begin, end, chunk_size, parallel_function, &m_functor);
+#else
+    nsapi::experimental::parallel_for(begin, end, chunk_size, parallel_function,
                                       &m_functor);
-
+#endif
   }
 
  private:

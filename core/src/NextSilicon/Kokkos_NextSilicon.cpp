@@ -63,6 +63,12 @@ os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY: ";
 #else
   os << "no\n";
 #endif
+os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD: ";
+#ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
+  os << "yes\n";
+#else
+  os << "no\n";
+#endif
 
   os << "\nNextSilicon Runtime Configuration:\n";
   m_space_instance->print_configuration(os);

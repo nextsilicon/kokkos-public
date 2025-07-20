@@ -29,6 +29,7 @@ usage_kokkos()
     echo -e " --benchmarks       Builds benchamrks"
     echo -e " --uvm              enable unified virtual memory support"
     echo -e " --distribute       enable memory distribution on all HBMs (assume single-die)"
+    echo -e " --static-wd        force static work distribution in parallel_for (default is optimizer's choice)"
     echo -e " -v --verbose       Adds verbosity to CMake build phase"
     echo -e " -h --help          Display this help message"
 }
@@ -47,6 +48,7 @@ build_kokkos()
     local __should_install=false;
     local __uvm="OFF"
     local __distribute="OFF"
+    local __static_wd="OFF"
 
     # parameter while-loop
     while [[ $# -gt 0 ]] ; do
@@ -82,6 +84,9 @@ build_kokkos()
             ;;
         --distribute)
             __distribute="ON"
+            ;;
+        --static-wd)
+            __static_wd="ON"
             ;;
         -v | --verbose)
             __verbose="--verbose"
@@ -132,6 +137,7 @@ build_kokkos()
         -DKokkos_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS=ON \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
+        -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
         -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
