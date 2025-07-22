@@ -28,6 +28,13 @@
 
 namespace Kokkos::Impl {
 
+// Each member of a team does part of input array
+constexpr static uint32_t TEAM_SIZE = 64 * 1024;  // 64K
+
+// Let threads reduce the problem by at least factor of MIN_CHUNK_SIZE
+// In case of smaller inputs.
+constexpr static uint32_t MIN_CHUNK_SIZE = 100;
+
 // FIXME_NEXTSILICON: This is a single-threaded host CPU implementation of
 // Kokkos::parallel_scan. This only works with Next Silicon
 // transparently-migratable memory, and is intended as a temporary (but correct)
@@ -122,7 +129,7 @@ class ParallelScanNextSilicon {
   __attribute__((noinline)) void execute() const {
     typename Analysis::Reducer final_reducer(m_functor);
 
-    uint32_t max_team_size = 64 * 1024;
+    uint32_t max_team_size = TEAM_SIZE;
     size_t scratch_memory_byte_size =
         2 * max_team_size * sizeof(ValueType) * final_reducer.value_count();
 
@@ -137,17 +144,15 @@ class ParallelScanNextSilicon {
 
  private:
   __attribute__((noinline)) void execute_internal(
-      ValueType* tmp_values, 
+      ValueType* tmp_values,
       const typename Analysis::Reducer& final_reducer) const {
-    
     const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
 
-    if (input_count == 0)
-        return;
+    if (input_count == 0) return;
 
-    // Let threads reduce the problem by at least factor of 100.
-    uint32_t team_size = 64 * 1024;
-    uint32_t team_size_limit = (input_count + 99) / 100;
+    uint32_t team_size = TEAM_SIZE;
+    uint32_t team_size_limit =
+        (input_count + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE;
 
     if (team_size > team_size_limit) {
       team_size = team_size_limit;
@@ -161,11 +166,12 @@ class ParallelScanNextSilicon {
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
     nsapi::experimental::parallel_for<
         nsapi::experimental::work_distribution::STATIC>(
-        begin, end, chunk_size, microtask, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values, /*final_run*/ false);
+        begin, end, microtask_initial_run, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(begin, end, chunk_size, microtask, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values, /*final_run*/ false);
+    nsapi::experimental::parallel_for(
+        begin, end, microtask_initial_run, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values);
 #endif
 
     scan_tmp_values(final_reducer, tmp_values, team_size);
@@ -173,11 +179,12 @@ class ParallelScanNextSilicon {
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
     nsapi::experimental::parallel_for<
         nsapi::experimental::work_distribution::STATIC>(
-        begin, end, chunk_size, microtask, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values, /*final_run*/ true);
+        begin, end, microtask_final_run, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(begin, end, chunk_size, microtask, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values, /*final_run*/ true);
+    nsapi::experimental::parallel_for(
+        begin, end, microtask_final_run, team_size, &m_functor,
+        &final_reducer, &m_policy, tmp_values);
 #endif
 
     const auto value_count = final_reducer.value_count();
@@ -190,11 +197,10 @@ class ParallelScanNextSilicon {
     }
   }
 
-  static void microtask(IndexType thread_index, uint32_t team_size,
-                        const Functor* functor,
-                        const typename Analysis::Reducer* final_reducer,
-                        const Policy* policy, ValueType* tmp_values,
-                        bool final_run) {
+  static void microtask_initial_run(
+      IndexType thread_index, uint32_t team_size, const Functor* functor,
+      const typename Analysis::Reducer* final_reducer, const Policy* policy,
+      ValueType* tmp_values) {
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::
@@ -205,18 +211,10 @@ class ParallelScanNextSilicon {
 
     ValueType* update = tmp_values + 2 * thread_index * value_count;
 
-    if (final_run) {
-      // In final run we are using result from other location, hence adding
-      // value_count
-      update += value_count;
-    }
+    // In initial run we are initializing update variable
+    final_reducer->init(update);
 
-    if (!final_run) {
-      // In initial run we are initializing update variable
-      final_reducer->init(update);
-    }
-
-    scan_range(*functor, range, update, /*final*/ final_run);
+    scan_range(*functor, range, update, /*final*/ false);
   }
 
   static void scan_tmp_values(const typename Analysis::Reducer& final_reducer,
@@ -239,6 +237,23 @@ class ParallelScanNextSilicon {
 
       ptr_prev = ptr;
     }
+  }
+
+  static void microtask_final_run(
+      IndexType thread_index, uint32_t team_size, const Functor* functor,
+      const typename Analysis::Reducer* final_reducer, const Policy* policy,
+      ValueType* tmp_values) {
+    // Communicate to the compiler that the functor is a immutable and thread
+    // invariant for the duration of the microtask.
+    Kokkos::Experimental::Impl::
+        __ns_immutable_thread_invariant_parameter_struct(functor);
+
+    auto value_count = final_reducer->value_count();
+    const WorkRange range(*policy, thread_index, team_size);
+
+    ValueType* update =
+        tmp_values + 2 * thread_index * value_count + value_count;
+    scan_range(*functor, range, update, /*final*/ true);
   }
 };
 

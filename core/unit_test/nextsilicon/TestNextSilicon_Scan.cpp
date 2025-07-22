@@ -64,24 +64,53 @@ void test_scan() {
   HostView data_host("data_host", N);
   DeviceView data_ns("data_ns", N);
 
+  Kokkos::Timer timer;
+  timer.reset();
+
   for (size_t i = 0; i < N; i++) {
     data_host(i) = (data_type)(i % 10);
   }
 
+  printf("Setting data               %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
   Kokkos::deep_copy(data_ns, data_host);
+  nsapi_mem_migrate(data_host.data(), N * sizeof(data_type),
+                    NSAPI_PAGE_LOC_HOST, false);
+  nsapi_mem_migrate(data_ns.data(), N * sizeof(data_type),
+                    NSAPI_PAGE_LOC_DEVICE, false);
+
+  printf("deep_copy                  %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   Kokkos::parallel_scan(Kokkos::RangePolicy<Kokkos::Serial>(0, N),
                         HostFunctor(data_host));
 
+  printf("parallel_scan on host      %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
   Kokkos::parallel_scan(
       Kokkos::RangePolicy<Kokkos::Experimental::NextSilicon>(0, N),
       NsFunctor(data_ns));
+
+  printf("parallel_scan on device    %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  nsapi_mem_migrate(data_ns.data(), N * sizeof(data_type), NSAPI_PAGE_LOC_HOST,
+                    false);
+  nsapi_mem_migrate(data_host.data(), N * sizeof(data_type),
+                    NSAPI_PAGE_LOC_HOST, false);
+  printf("mem_migrate back to host   %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   for (size_t i = 0; i < N; i++) {
     // Kokkos::printf("data: %i result host: %i result ns: %i \n",
     // input_data(i), data_host(i), data_ns(i));
     ASSERT_EQ(data_host(i), data_ns(i));
   }
+
+  printf("Checking correctness       %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 }
 
 TEST(nextsilicon, scan_range_policy_inclusive_1) {
