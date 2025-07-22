@@ -39,7 +39,7 @@ template <int N>
 using NextSiliconMDRangeTile =
     decltype(MDRangePolicy<NextSilicon, Rank<N>>::m_tile);
 
-template <typename Direction, typename Functor, int Dim>
+template <typename WorkTag, typename Direction, typename Functor, int Dim>
 class NextSiliconParallelMDRangePolicyFunctor {
  public:
   using IndexType = typename NextSiliconMDRangeEnd<Dim>::value_type;
@@ -74,15 +74,22 @@ class NextSiliconParallelMDRangePolicyFunctor {
   template <size_t... I>
   KOKKOS_INLINE_FUNCTION void call_functor(std::index_sequence<I...>,
                                            const IndexType (&x)[Dim]) const {
-    functor_(x[I]...);
+    if constexpr (std::is_void_v<WorkTag>) {
+      functor_(x[I]...);
+    } else {
+      functor_(WorkTag(), x[I]...);
+    }
   }
 
   template <typename ReducerValueType, size_t... I>
   KOKKOS_INLINE_FUNCTION void call_functor_reduce(
       std::index_sequence<I...>, const IndexType (&x)[Dim],
       ReducerValueType& update) const {
-    // functor_(x[I]..., update);
-    functor_(x[I]..., update);
+    if constexpr (std::is_void_v<WorkTag>) {
+      functor_(x[I]..., update);
+    } else {
+      functor_(WorkTag(), x[I]..., update);
+    }
   }
 
   template <typename FlatIndexType>
@@ -157,7 +164,8 @@ namespace Kokkos::Impl {
 template <class Functor, class... Traits>
 class ParallelFor<Functor, Kokkos::MDRangePolicy<Traits...>,
                   Kokkos::Experimental::NextSilicon> {
-  using Policy = MDRangePolicy<Traits...>;
+  using Policy  = MDRangePolicy<Traits...>;
+  using WorkTag = typename Policy::work_tag;
   Functor m_functor;
   Policy m_policy;
 
@@ -184,8 +192,8 @@ class ParallelFor<Functor, Kokkos::MDRangePolicy<Traits...>,
         m_policy.m_lower, m_policy.m_upper);
     auto wrapped_functor =
         Kokkos::Experimental::Impl::NextSiliconParallelMDRangePolicyFunctor<
-            Direction, Functor, rank>(m_functor, m_policy.m_lower,
-                                      m_policy.m_upper);
+            WorkTag, Direction, Functor, rank>(m_functor, m_policy.m_lower,
+                                               m_policy.m_upper);
 
     Kokkos::parallel_for(total_range, wrapped_functor);
   }
@@ -199,6 +207,7 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
   using FunctorType   = typename CombinedFunctorReducerType::functor_type;
   using pointer_type  = typename ReducerType::pointer_type;
   using ValueType     = typename ReducerType::value_type;
+  using WorkTag       = typename MDRangePolicy::work_tag;
 
   CombinedFunctorReducerType m_functor_reducer;
   MDRangePolicy m_policy;
@@ -232,7 +241,7 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
         std::integral_constant<Iterate, MDRangePolicy::inner_direction>;
     using WrappedFunctorType =
         Experimental::Impl::NextSiliconParallelMDRangePolicyFunctor<
-            Direction, FunctorType, rank>;
+            WorkTag, Direction, FunctorType, rank>;
     using CombinedWrappedFunctorReducerType =
         CombinedFunctorReducer<WrappedFunctorType, ReducerType>;
     using RangePolicyType = RangePolicy<Experimental::NextSilicon>;
