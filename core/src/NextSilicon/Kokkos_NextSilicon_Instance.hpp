@@ -29,6 +29,8 @@ namespace Kokkos::Experimental::Impl {
 class NextSiliconInternal {
   bool m_is_initialized = false;
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer> scratch_buffer_;
+  std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer>
+      reduce_scratch_buffer_;
 
   NextSiliconInternal()                                      = default;
   NextSiliconInternal(const NextSiliconInternal&)            = delete;
@@ -49,6 +51,7 @@ class NextSiliconInternal {
   uint32_t instance_id() const noexcept;
 
   void* impl_resize_scratch_buffer(size_t requested);
+  void* impl_resize_reduce_scratch_buffer(size_t requested);
 };
 
 }  // namespace Kokkos::Experimental::Impl

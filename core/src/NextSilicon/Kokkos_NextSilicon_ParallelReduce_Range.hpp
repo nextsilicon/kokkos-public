@@ -22,7 +22,6 @@
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <type_traits>
-#include <cstdint>
 
 namespace Kokkos::Experimental::Impl {
 

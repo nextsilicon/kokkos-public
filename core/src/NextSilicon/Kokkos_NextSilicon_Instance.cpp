@@ -91,6 +91,15 @@ Kokkos::Experimental::Impl::NextSiliconInternal::impl_resize_scratch_buffer(
   return scratch_buffer_->ensure(requested);
 }
 
+void *Kokkos::Experimental::Impl::NextSiliconInternal::
+    impl_resize_reduce_scratch_buffer(size_t requested) {
+  if (!reduce_scratch_buffer_) {
+    reduce_scratch_buffer_ =
+        std::make_unique<::Kokkos::Impl::NextSiliconScratchBuffer>();
+  }
+  return reduce_scratch_buffer_->ensure(requested);
+}
+
 Kokkos::View<uint32_t *, NextSilicon::memory_space>
 nextsilicon_global_unique_token_locks(bool deallocate) {
   static Kokkos::View<uint32_t *, NextSilicon::memory_space> locks =
