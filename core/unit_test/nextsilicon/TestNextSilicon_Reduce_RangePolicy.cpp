@@ -88,4 +88,55 @@ TEST(nextsilicon, reduce_range_policy_min) {
   ASSERT_EQ(result, resultCorrect);
 }
 
+TEST(nextsilicon, reduce_struct) {
+  struct Reduction_struct {
+    double t0, t1, t2, t3, t4, t5;
+    KOKKOS_INLINE_FUNCTION Reduction_struct() {
+      t0 = t1 = t2 = t3 = t4 = t5 = 0.0;
+    }
+    KOKKOS_INLINE_FUNCTION Reduction_struct& operator+=(
+        const Reduction_struct& rhs) {
+      t0 += rhs.t0;
+      t1 += rhs.t1;
+      t2 += rhs.t2;
+      t3 += rhs.t3;
+      t4 += rhs.t4;
+      t5 += rhs.t5;
+      return *this;
+    }
+
+    KOKKOS_INLINE_FUNCTION bool operator==(const Reduction_struct& rhs) const {
+      return (t0 == rhs.t0 && t1 == rhs.t1 && t2 == rhs.t2 && t3 == rhs.t3 &&
+              t4 == rhs.t4 && t5 == rhs.t5);
+    }
+  };
+
+  Reduction_struct result;
+  int N = 10000000;
+  Kokkos::parallel_reduce(
+      N,
+      KOKKOS_LAMBDA(int i, Reduction_struct& update) {
+        update.t0 += 1.0;
+        update.t1 += 2.0;
+        update.t2 += 3.0;
+        update.t3 += 4.0;
+        update.t4 += 5.0;
+        update.t5 += 6.0;
+      },
+      result);
+
+  // Compare to a sequential loop.
+  Reduction_struct resultCorrect;
+  for (int i = 0; i < N; i++) {
+    resultCorrect.t0 += 1.0;
+    resultCorrect.t1 += 2.0;
+    resultCorrect.t2 += 3.0;
+    resultCorrect.t3 += 4.0;
+    resultCorrect.t4 += 5.0;
+    resultCorrect.t5 += 6.0;
+  }
+
+  ASSERT_EQ(result, resultCorrect);
+}
+
 }  // namespace Test
