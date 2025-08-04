@@ -29,7 +29,11 @@ TEST(nextsilicon, reduce_range_policy_simple) {
   int N      = 10000000;
 
   Kokkos::parallel_reduce(
-      N, KOKKOS_LAMBDA(int i, int& update) { update += 1; }, result);
+      N,
+      KOKKOS_LAMBDA(int i, int& update) {
+        if (i >= 0) update += 1;
+      },
+      result);
 
   // Compare to a sequential loop.
   ASSERT_EQ(result, N);
@@ -58,31 +62,44 @@ TEST(nextsilicon, reduce_range_policy_prod) {
 }
 
 TEST(nextsilicon, reduce_range_policy_min) {
-  int result = -1000;
-  int N      = 5000000;
-  Kokkos::Min<int> min_reducer(result);
+  using data_type  = int;
+  data_type result = -1000;
+  data_type N      = 5000000;
+  Kokkos::Min<data_type> min_reducer(result);
 
-  Kokkos::View<int*> data_device("data_device", N);
-  auto data_host = Kokkos::create_mirror_view(data_device);
+  Kokkos::Timer timer;
+  timer.reset();
+
+  Kokkos::View<data_type*> data_device("data_device", N);
+  Kokkos::View<data_type*>::host_mirror_type data_host("data_host", N);
 
   Kokkos::Random_XorShift64_Pool<Kokkos::Serial> g(1931);
   Kokkos::fill_random(data_host, g, 0, 1000);
+  printf("Randomizing data           %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   Kokkos::deep_copy(data_device, data_host);
+  printf("Copy to device             %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   Kokkos::parallel_reduce(
       Kokkos::RangePolicy(1000, N),
-      KOKKOS_LAMBDA(int i, int& update) {
+      KOKKOS_LAMBDA(int i, data_type& update) {
         update = data_device(i) < update ? data_device(i) : update;
       },
       min_reducer);
 
-  int resultCorrect = 2000;
+  printf("parallel_reduce on device  %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  data_type resultCorrect = 2000;
 
   for (int i = 1000; i < N; i++) {
     resultCorrect =
         (data_host(i) < resultCorrect) ? data_host(i) : resultCorrect;
   }
+  printf("Serial reduce on host      %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   // Compare to a sequential loop.
   ASSERT_EQ(result, resultCorrect);
@@ -137,6 +154,54 @@ TEST(nextsilicon, reduce_struct) {
   }
 
   ASSERT_EQ(result, resultCorrect);
+}
+
+TEST(nextsilicon, reduce_range_policy_multi_out) {
+  int N              = 5000000;
+  int64_t result_min = -1000;
+  int64_t result_sum = -12;
+
+  Kokkos::Timer timer;
+  timer.reset();
+
+  Kokkos::View<int64_t*> data_device("data_device", N);
+  Kokkos::View<int64_t*>::host_mirror_type data_host("data_host", N);
+
+  Kokkos::Random_XorShift64_Pool<Kokkos::Serial> g(1931);
+  Kokkos::fill_random(data_host, g, 0, 100);
+  printf("Randomizing data           %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  Kokkos::deep_copy(data_device, data_host);
+  printf("Copy to device             %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  Kokkos::parallel_reduce(
+      "Loop1", N,
+      KOKKOS_LAMBDA(const int& i, int64_t& lsum, int64_t& lmin) {
+        lsum += data_device(i);
+        lmin = lmin < data_device(i) ? lmin : data_device(i);
+      },
+      result_sum, Kokkos::Min<int64_t>(result_min));
+
+  printf("parallel_reduce on device  %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  int64_t result_min_correct = INT64_MAX;
+  int64_t result_sum_correct = 0;
+
+  for (int i = 0; i < N; i++) {
+    result_min_correct =
+        (data_host(i) < result_min_correct) ? data_host(i) : result_min_correct;
+
+    result_sum_correct += data_host(i);
+  }
+  printf("Serial reduce on host      %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
+
+  // Compare to a sequential loop.
+  ASSERT_EQ(result_sum, result_sum_correct);
+  ASSERT_EQ(result_min, result_min_correct);
 }
 
 }  // namespace Test

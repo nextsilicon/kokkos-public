@@ -22,7 +22,7 @@
 #include <sys/time.h>
 
 int run_benchmark_reduce() {
-  HostView data_host("data_host", ARRAY_SIZE);
+  DeviceView::host_mirror_type data_host("data_host", ARRAY_SIZE);
   DeviceView data_ns("data_ns", ARRAY_SIZE);
 
   data_type result_ns   = 12;
@@ -59,7 +59,6 @@ int run_benchmark_reduce() {
   double run_time = timer.seconds() / NTIMES;
 
   printf("Correct result: %li, Result: %li\n", result_host, result_ns);
-
   printf("Bandwidth reduce            %11.2f MB/s\n",
          runtime_to_bandwidth(run_time));
 

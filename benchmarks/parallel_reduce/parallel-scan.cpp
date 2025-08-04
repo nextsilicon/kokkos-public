@@ -38,7 +38,7 @@ struct InclusiveScanFunctor {
 int run_benchmark_scan() {
   printf("Starting benchmarking scan...\n");
 
-  HostView data_host("data_host", ARRAY_SIZE);
+  DeviceView::host_mirror_type data_host("data_host", ARRAY_SIZE);
   DeviceView data_ns("data_ns", ARRAY_SIZE);
   DeviceView data_ns_backup("data_ns_backup", ARRAY_SIZE);
 
@@ -59,7 +59,7 @@ int run_benchmark_scan() {
 
   Kokkos::parallel_scan(
       Kokkos::RangePolicy<Kokkos::Serial>(0, ARRAY_SIZE),
-      InclusiveScanFunctor<int64_t, typename HostView::memory_space>(
+      InclusiveScanFunctor<int64_t, typename DeviceView::host_mirror_space>(
           data_host));
 
   printf("Host parallel scan          %11.2f ms\n", timer.seconds() * 1000);
@@ -78,10 +78,11 @@ int run_benchmark_scan() {
   timer.reset();
 
   double run_time = 0.0;
+  double total_run_time = 0.0;
 
   for (int i = 0; i < NTIMES; i++) {
     Kokkos::deep_copy(data_ns, data_ns_backup);
-
+    total_run_time += timer.seconds();
     timer.reset();
 
     Kokkos::parallel_scan(
@@ -91,24 +92,39 @@ int run_benchmark_scan() {
             data_ns));
 
     run_time += timer.seconds();
+    total_run_time += timer.seconds();
+    timer.reset();
   }
 
   run_time /= NTIMES;
 
-  printf("Bandwidth scan              %11.2f MB/s\n",
+  printf("Scan time                   %11.2f ms\n", run_time * 1000);
+  printf("Scan time + deep copies     %11.2f ms\n", total_run_time * 1000);
+  printf("Scan bandwidth              %11.2f MB/s\n",
          runtime_to_bandwidth(run_time));
+  timer.reset();
+
+  DeviceView::host_mirror_type data_ns_result("data_ns_result", ARRAY_SIZE);
+  Kokkos::deep_copy(data_ns_result, data_ns);
+#ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
+  nsapi_mem_migrate(data_ns_result.data(), ARRAY_SIZE * sizeof(data_type),
+                    NSAPI_PAGE_LOC_HOST, false);
+#endif
+  printf("deep_copy data back         %11.2f ms\n", timer.seconds() * 1000);
+  timer.reset();
 
   for (size_t i = 0; i < ARRAY_SIZE; i++) {
     // printf("Input %li, result host %li, result ns %li", input_data(i),
     // data_host(i), data_ns(i));
-    if (data_host(i) != data_ns(i)) {
+    if (data_host(i) != data_ns_result(i)) {
       printf(
           "Result is not correct on element %zu: %li (host) != %li (device)\n",
-          i, data_host(i), data_ns(i));
+          i, data_host(i), data_ns_result(i));
       return 1;
     }
   }
 
+  printf("Check result                %11.2f ms\n", timer.seconds() * 1000);
   printf("Parallel scan: Result is correct!\n");
   return 0;
 }

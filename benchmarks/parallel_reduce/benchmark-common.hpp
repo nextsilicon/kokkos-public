@@ -22,11 +22,7 @@
 
 using data_type = int64_t;
 using DeviceView =
-    Kokkos::View<data_type *, Kokkos::Experimental::NextSiliconSharedSpace,
-                 Kokkos::MemoryTraits<Kokkos::Restrict>>;
-
-using HostView =
-    Kokkos::View<data_type *, typename DeviceView::host_mirror_space>;
+    Kokkos::View<data_type*, Kokkos::MemoryTraits<Kokkos::Restrict>>;
 
 #define HLINE "-------------------------------------------------------------\n"
 
