@@ -93,6 +93,10 @@ class NextSilicon {
   int ns_device_id() const noexcept;
 };
 
+constexpr size_t align_to_multiple(size_t n, size_t multiple) {
+  return ((n + multiple - 1) / multiple) * multiple;
+}
+
 }  // namespace Kokkos::Experimental
 
 template <>

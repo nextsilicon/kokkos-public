@@ -56,7 +56,8 @@ struct NextSiliconParallelReduceImpl {
   constexpr static uint32_t SMALL_TEAM_SIZE    = 100;
   constexpr static uint32_t NUM_ITER_THRESHOLD = 100000000;
 
-  constexpr static uint32_t MIN_SCRATCH_SIZE = 4 * 1024 * 1024;  // 4 MB
+  constexpr static uint32_t MIN_SCRATCH_SIZE        = 4 * 1024 * 1024;  // 4 MB
+  constexpr static uint32_t SCRATCH_ALLOC_ALIGNMENT = 64;
 
   CombinedFunctorReducerType m_functor_reducer;
   Policy m_policy;
@@ -71,11 +72,10 @@ struct NextSiliconParallelReduceImpl {
         m_result_ptr(result_ptr),
         m_result_ptr_on_device(result_ptr_on_device) {}
 
-  __attribute__((noinline)) void execute() const {
+  void execute() const {
     IndexType begin = m_policy.begin();
     IndexType end   = m_policy.end();
 
-    const auto& functor = m_functor_reducer.get_functor();
     const auto& reducer = m_functor_reducer.get_reducer();
 
     if (end <= begin) {
@@ -100,23 +100,47 @@ struct NextSiliconParallelReduceImpl {
     if (num_iterations > (NUM_ITER_THRESHOLD))
       team_size = (team_size * num_iterations) / (NUM_ITER_THRESHOLD);
 
+    size_t result_arr_size = Experimental::align_to_multiple(
+        team_size * sizeof(ValueType) * reducer.value_count(),
+        SCRATCH_ALLOC_ALIGNMENT);
+
+    // Leave place in scrath memory for cloned driver
     size_t scratch_memory_byte_size =
-        team_size * sizeof(ValueType) * reducer.value_count();
+        result_arr_size +
+        sizeof(NextSiliconParallelReduceImpl<CombinedFunctorReducerType,
+                                             Traits...>);
+
     // FIXME: Allocating less than 4MB (on NextSiliconSharedSpace) degrades the
     // performance significantly.
-    if (scratch_memory_byte_size < MIN_SCRATCH_SIZE)
-      scratch_memory_byte_size = MIN_SCRATCH_SIZE;
+    scratch_memory_byte_size = Experimental::align_to_multiple(
+        scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
     // Retrieve the scratch buffer.
-    void* result_arr =
-        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+    uint8_t* scratch_data =
+        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
             ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
 
-    execute_internal(team_size, reinterpret_cast<ValueType*>(result_arr));
+    void* result_arr = (void*)scratch_data;
+    scratch_data += result_arr_size;
+
+    // Clone the driver before going into the handoff function.
+    // This prevents the stack from getting migrated into device.
+    // Clone drivers to scratch memory since its already on device
+    auto* cloned_driver = new (scratch_data)
+        NextSiliconParallelReduceImpl<CombinedFunctorReducerType, Traits...>(
+            *this);
+
+    cloned_driver->execute_internal(team_size,
+                                    reinterpret_cast<ValueType*>(result_arr));
 
     // Final result is at the begining of values array
     DeepCopyDeviceNextSilicon(m_result_ptr, result_arr,
                               sizeof(ValueType) * reducer.value_count());
+
+    // Explicitelly call desctructor for clonned driver since for placement new
+    // we cannot call delete
+    cloned_driver->~NextSiliconParallelReduceImpl<CombinedFunctorReducerType,
+                                                  Traits...>();
 
     // TODO: Fence if !result_ptr_on_device - not needed for now as
     // nsapi_team_spawn is always sync.
@@ -156,7 +180,7 @@ struct NextSiliconParallelReduceImpl {
 
     auto value_count    = reducer->value_count();
     auto* interm_values = &result_arr[thread_index * value_count];
-    ReferenceType ref = reducer->init(interm_values);
+    ReferenceType ref   = reducer->init(interm_values);
 
     for (auto i = range.begin(); i < range.end(); ++i) {
       if constexpr (std::is_void_v<WorkTag>) {

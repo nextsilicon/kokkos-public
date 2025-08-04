@@ -23,6 +23,7 @@
 #include <Kokkos_Parallel.hpp>
 #include <nsapi/intrinsics.h>
 #include <nsapi/parallelism.h>
+#include <nsapi/memory.h>
 #include <type_traits>
 #include <iostream>
 
@@ -35,52 +36,8 @@ constexpr static uint32_t TEAM_SIZE = 64 * 1024;  // 64K
 // In case of smaller inputs.
 constexpr static uint32_t MIN_CHUNK_SIZE = 100;
 
-// FIXME_NEXTSILICON: This is a single-threaded host CPU implementation of
-// Kokkos::parallel_scan. This only works with Next Silicon
-// transparently-migratable memory, and is intended as a temporary (but correct)
-// implementation of parallel_scan so applications that use it can be compiled
-// and run against the new backend with bad performance.
-template <class Functor, class GivenValueType, class... Traits>
-class ParallelScanNextSiliconHostPlaceholder {
- protected:
-  using Policy = Kokkos::RangePolicy<Traits...>;
-  using Analysis =
-      Kokkos::Impl::FunctorAnalysis<Kokkos::Impl::FunctorPatternInterface::SCAN,
-                                    Policy, Functor, GivenValueType>;
-  using PointerType = typename Analysis::pointer_type;
-  using ValueType   = typename Analysis::value_type;
-  using MemberType  = typename Policy::member_type;
-  using IndexType   = typename Policy::index_type;
-  Functor m_functor;
-  Policy m_policy;
-  ValueType* m_result_ptr;
-
- public:
-  ParallelScanNextSiliconHostPlaceholder(Functor const& arg_functor,
-                                         Policy const& arg_policy,
-                                         ValueType* arg_result_ptr)
-      : m_functor(arg_functor),
-        m_policy(arg_policy),
-        m_result_ptr(arg_result_ptr) {}
-
-  void execute() const {
-    const IndexType begin = m_policy.begin();
-    const IndexType end   = m_policy.end();
-    const Kokkos::Experimental::Impl::FunctorAdapter<Functor, Policy> functor(
-        m_functor);
-    typename Analysis::Reducer final_reducer(m_functor);
-
-    ValueType update;
-    final_reducer.init(&update);
-    for (IndexType i = begin; i < end; ++i) {
-      functor(i, update, /*final*/ true);
-    }
-    if (m_result_ptr) {
-      *m_result_ptr = update;
-    }
-  }
-};
-
+// 4 MB
+constexpr static uint32_t MIN_SCRATCH_SIZE = 4 * 1024 * 1024;
 template <class Functor, class GivenValueType, class... Traits>
 class ParallelScanNextSilicon {
  protected:
@@ -100,6 +57,7 @@ class ParallelScanNextSilicon {
 
   Functor m_functor;
   Policy m_policy;
+  typename Analysis::Reducer m_final_reducer;
   ValueType* m_result_ptr;
 
   inline static void scan_range(const Functor& functor, const WorkRange& range,
@@ -124,28 +82,47 @@ class ParallelScanNextSilicon {
                           ValueType* arg_result_ptr)
       : m_functor(arg_functor),
         m_policy(arg_policy),
+        m_final_reducer(arg_functor),
         m_result_ptr(arg_result_ptr) {}
 
-  __attribute__((noinline)) void execute() const {
-    typename Analysis::Reducer final_reducer(m_functor);
+  void execute() const {
+    size_t tmp_values_size =
+        2 * TEAM_SIZE * sizeof(ValueType) * m_final_reducer.value_count();
 
-    uint32_t max_team_size = TEAM_SIZE;
+    // Leave place in scrath memory for cloned driver
     size_t scratch_memory_byte_size =
-        2 * max_team_size * sizeof(ValueType) * final_reducer.value_count();
+        tmp_values_size +
+        sizeof(ParallelScanNextSilicon<Functor, GivenValueType, Traits...>);
 
-    // TODO: Cache this allocation in the instance
-    ValueType* tmp_values = reinterpret_cast<ValueType*>(
-        MemorySpace().allocate(scratch_memory_byte_size));
+    // FIXME: Allocating less than 4MB (on NextSiliconSharedSpace) degrades the
+    // performance significantly.
+    scratch_memory_byte_size = Experimental::align_to_multiple(
+        scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
-    execute_internal(tmp_values, final_reducer);
+    // Retrieve the scratch buffer.
+    uint8_t* scratch_data =
+        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
 
-    MemorySpace().deallocate(tmp_values, scratch_memory_byte_size);
+    void* tmp_values = (void*)scratch_data;
+    scratch_data += tmp_values_size;
+
+    // Clone the driver before going into the handoff function.
+    // This prevents the stack from getting migrated into device.
+    // Clone drivers to scratch memory since its already on device
+    auto* cloned_driver = new (scratch_data)
+        ParallelScanNextSilicon<Functor, GivenValueType, Traits...>(*this);
+
+    cloned_driver->execute_internal(reinterpret_cast<ValueType*>(tmp_values));
+
+    // Explicitelly call desctructor for clonned driver since for placement new
+    // we cannot call delete
+    cloned_driver
+        ->~ParallelScanNextSilicon<Functor, GivenValueType, Traits...>();
   }
 
  private:
-  __attribute__((noinline)) void execute_internal(
-      ValueType* tmp_values,
-      const typename Analysis::Reducer& final_reducer) const {
+  __attribute__((noinline)) void execute_internal(ValueType* tmp_values) const {
     const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
 
     if (input_count == 0) return;
@@ -167,27 +144,27 @@ class ParallelScanNextSilicon {
     nsapi::experimental::parallel_for<
         nsapi::experimental::work_distribution::STATIC>(
         begin, end, microtask_initial_run, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values);
+        &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(
-        begin, end, microtask_initial_run, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values);
+    nsapi::experimental::parallel_for(begin, end, microtask_initial_run,
+                                      team_size, &m_functor, &m_final_reducer,
+                                      &m_policy, tmp_values);
 #endif
 
-    scan_tmp_values(final_reducer, tmp_values, team_size);
+    scan_tmp_values(m_final_reducer, tmp_values, team_size);
 
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
     nsapi::experimental::parallel_for<
         nsapi::experimental::work_distribution::STATIC>(
         begin, end, microtask_final_run, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values);
+        &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(
-        begin, end, microtask_final_run, team_size, &m_functor,
-        &final_reducer, &m_policy, tmp_values);
+    nsapi::experimental::parallel_for(begin, end, microtask_final_run,
+                                      team_size, &m_functor, &m_final_reducer,
+                                      &m_policy, tmp_values);
 #endif
 
-    const auto value_count = final_reducer.value_count();
+    const auto value_count = m_final_reducer.value_count();
 
     if (m_result_ptr) {
       ValueType* final_update =
