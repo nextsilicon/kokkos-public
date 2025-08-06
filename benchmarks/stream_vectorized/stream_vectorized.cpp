@@ -26,9 +26,11 @@
 
 #define HLINE "-------------------------------------------------------------\n"
 
-typedef double __attribute__((__vector_size__((sizeof(double) * 8)))) vector_t;
+typedef double __attribute__((__vector_size__((sizeof(double) * 8))))
+__attribute__((aligned(8))) vector_t;
 using StreamDeviceArray =
-    Kokkos::View<double*, Kokkos::MemoryTraits<Kokkos::Restrict>>;
+    Kokkos::View<double*,
+                 Kokkos::MemoryTraits<Kokkos::Restrict | Kokkos::Aligned>>;
 using StreamHostArray = typename StreamDeviceArray::HostMirror;
 
 using StreamIndex = int64_t;
