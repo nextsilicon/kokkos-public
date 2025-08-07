@@ -17,7 +17,7 @@ using StreamDeviceArray =
     Kokkos::View<double*, Kokkos::MemoryTraits<Kokkos::Restrict>>;
 using StreamHostArray = typename StreamDeviceArray::host_mirror_type;
 
-using StreamIndex = int;
+using StreamIndex = int64_t;
 using Policy      = Kokkos::RangePolicy<Kokkos::IndexType<StreamIndex>>;
 
 void perform_set(StreamDeviceArray& a, const double scalar) {
