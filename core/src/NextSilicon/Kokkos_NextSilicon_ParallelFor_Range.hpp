@@ -38,6 +38,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
   using FunctorWrapper =
       Kokkos::Experimental::Impl::FunctorAdapter<Functor, Policy>;
 
+  constexpr static uint32_t MIN_SCRATCH_SIZE = 4 * 1024 * 1024;  // 4 MB
+
   FunctorWrapper m_functor;
   Policy m_policy;
 
@@ -48,14 +50,25 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
   void execute() const {
     // Clone the driver before going into the handoff function.
     // This prevents the stack from getting migrated into device.
-    auto cloned_driver = std::make_unique<
+    size_t scratch_memory_byte_size =
+        sizeof(ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
+                           Kokkos::Experimental::NextSilicon>);
+    scratch_memory_byte_size = Experimental::align_to_multiple(
+        scratch_memory_byte_size, MIN_SCRATCH_SIZE);
+
+    uint8_t* scratch_data =
+        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
+
+    auto* cloned_driver = new (scratch_data)
         Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
-                                  Kokkos::Experimental::NextSilicon>>(*this);
-#ifndef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
-    nsapi_mem_migrate(cloned_driver.get(), sizeof(*cloned_driver.get()),
-                      NSAPI_PAGE_LOC_DEVICE, false);
-#endif
+                                  Kokkos::Experimental::NextSilicon>(*this);
+
     cloned_driver->execute_internal();
+
+    cloned_driver->~ParallelFor<
+        Functor, Kokkos::RangePolicy<Traits...>,
+        Kokkos::Experimental::NextSilicon>();  // Explicitly call destructor
   }
 
  private:
