@@ -20,18 +20,18 @@ usage_kokkos()
 {
     echo -e "Usage: ./build.sh [options] \n"
     echo -e "Options: "
-    echo -e " -b --build_dir     Sets the build directory [default: ./build]"
-    echo -e " -c --clean         Clean before build [default: off]"
-    echo -e " -d --debug         Build in debug mode [default: off]"
-    echo -e " --install          Installs the library to install_dir [if not specified - \$NEXT_HOME]"
-    echo -e " --install_dir      Sets the install directory [default: \$NEXT_HOME]"
-    echo -e " --tests            Builds unit and perf tests"
-    echo -e " --benchmarks       Builds benchamrks"
-    echo -e " --uvm              enable unified virtual memory support"
-    echo -e " --distribute       enable memory distribution on all HBMs (assume single-die)"
-    echo -e " --static-wd        force static work distribution in parallel_for (default is optimizer's choice)"
-    echo -e " -v --verbose       Adds verbosity to CMake build phase"
-    echo -e " -h --help          Display this help message"
+    echo -e " -b --build_dir        Sets the build directory [default: ./build]"
+    echo -e " -c --clean            Clean before build [default: off]"
+    echo -e " -d --debug            Build in debug mode [default: off]"
+    echo -e " --install             Installs the library to install_dir [if not specified - \$NEXT_HOME]"
+    echo -e " --install_dir         Sets the install directory [default: \$NEXT_HOME]"
+    echo -e " --tests               Builds unit and perf tests"
+    echo -e " --benchmarks          Builds benchamrks"
+    echo -e " --uvm                 enable unified virtual memory support"
+    echo -e " --disable-distribute  disable memory distribution on all HBMs"
+    echo -e " --static-wd           force static work distribution in parallel_for (default is optimizer's choice)"
+    echo -e " -v --verbose          Adds verbosity to CMake build phase"
+    echo -e " -h --help             Display this help message"
 }
 
 build_kokkos()
@@ -47,7 +47,7 @@ build_kokkos()
     local __clean_before_build=false
     local __should_install=false;
     local __uvm="OFF"
-    local __distribute="OFF"
+    local __distribute="ON"
     local __static_wd="OFF"
 
     # parameter while-loop
@@ -82,8 +82,8 @@ build_kokkos()
         --uvm)
             __uvm="ON"
             ;;
-        --distribute)
-            __distribute="ON"
+        --disable-distribute)
+            __distribute="OFF"
             ;;
         --static-wd)
             __static_wd="ON"
@@ -115,7 +115,7 @@ build_kokkos()
          echo "Cannot find compiler bins under $NEXT_HOME/bin and $NEXT_HOME/llvm"
          return 1;
     fi
-    
+
     local __build_path=`realpath ${__build_dir}`
     local __install_path=`realpath ${__install_dir}`
     if [ ${__clean_before_build} = true ]; then
