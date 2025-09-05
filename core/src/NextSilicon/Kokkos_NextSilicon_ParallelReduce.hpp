@@ -147,10 +147,9 @@ struct NextSiliconParallelReduceImpl {
     IndexType end        = team_size;
     IndexType chunk_size = 1;
 
-    nsapi::experimental::parallel_for<
-        nsapi::experimental::work_distribution::STATIC>(
-        begin, end, chunk_size, microtask, team_size, &functor, &reducer,
-        &m_policy, result_arr);
+    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
+        begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
+        &reducer, &m_policy, result_arr);
 
     const auto value_count = reducer.value_count();
 

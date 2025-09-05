@@ -141,27 +141,23 @@ class ParallelScanNextSilicon {
 
     // typename Analysis::Reducer final_reducer1(m_functor);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
-    nsapi::experimental::parallel_for<
-        nsapi::experimental::work_distribution::STATIC>(
+    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
         begin, end, microtask_initial_run, team_size, &m_functor,
         &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(begin, end, microtask_initial_run,
-                                      team_size, &m_functor, &m_final_reducer,
-                                      &m_policy, tmp_values);
+    nsapi::parallel_for(begin, end, microtask_initial_run, team_size,
+                        &m_functor, &m_final_reducer, &m_policy, tmp_values);
 #endif
 
     scan_tmp_values(m_final_reducer, tmp_values, team_size);
 
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
-    nsapi::experimental::parallel_for<
-        nsapi::experimental::work_distribution::STATIC>(
+    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
         begin, end, microtask_final_run, team_size, &m_functor,
         &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::experimental::parallel_for(begin, end, microtask_final_run,
-                                      team_size, &m_functor, &m_final_reducer,
-                                      &m_policy, tmp_values);
+    nsapi::parallel_for(begin, end, microtask_final_run, team_size, &m_functor,
+                        &m_final_reducer, &m_policy, tmp_values);
 #endif
 
     const auto value_count = m_final_reducer.value_count();
