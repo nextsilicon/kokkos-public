@@ -17,7 +17,7 @@
 #include "Kokkos_Core.hpp"
 #include <cstdlib>
 
-#define ARRAY_SIZE 50 * 1024 * 1024
+#define ARRAY_SIZE 200 * 1024 * 1024
 #define NTIMES 5
 
 using data_type = int64_t;

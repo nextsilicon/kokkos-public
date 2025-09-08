@@ -79,9 +79,7 @@ struct NextSiliconParallelReduceImpl {
     const auto& reducer = m_functor_reducer.get_reducer();
 
     if (end <= begin) {
-      ValueType val[reducer.value_count()];
-      reducer.init(val);
-      reducer.copy(m_result_ptr, val);
+      reducer.init(m_result_ptr);
       return;
     }
 
@@ -93,12 +91,6 @@ struct NextSiliconParallelReduceImpl {
         (num_iterations + (SMALL_TEAM_SIZE - 1)) / (SMALL_TEAM_SIZE);
 
     if (team_size > team_size_limit) team_size = team_size_limit;
-
-    // For large number of iterations we are getting this error:
-    // CS architecture currently supports grid-assigned microtasks only
-    // Increase team_size to try to circumvent this
-    if (num_iterations > (NUM_ITER_THRESHOLD))
-      team_size = (team_size * num_iterations) / (NUM_ITER_THRESHOLD);
 
     size_t result_arr_size = Experimental::align_to_multiple(
         team_size * sizeof(ValueType) * reducer.value_count(),
