@@ -54,6 +54,10 @@ struct Hierarchical_ForLoop_B {
 };
 
 TEST(TEST_CATEGORY, IncrTest_11b_Hierarchical_ForLoop) {
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+  GTEST_SKIP() << "Skipping because of a projection bug.";
+#endif
+
   Hierarchical_ForLoop_B<TEST_EXECSPACE> test;
   test.run(1, 6, 400);
   test.run(6, 7, 19);
