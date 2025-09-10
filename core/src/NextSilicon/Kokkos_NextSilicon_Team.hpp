@@ -153,8 +153,8 @@ class NextSiliconTeamMember {
       : m_team_shared(team_shared),
         m_league_rank(league_rank),
         m_league_size(league_size),
-        m_team_rank(team_rank),
-        m_team_size(team_size) {}
+        m_team_size(team_size),
+        m_team_rank(team_rank) {}
 
   static int team_reduce_size() { return DEFAULT_TEAM_SIZE; }
 };
