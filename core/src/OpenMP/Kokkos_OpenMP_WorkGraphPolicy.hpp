@@ -38,6 +38,9 @@ class ParallelFor<FunctorType, Kokkos::WorkGraphPolicy<Traits...>,
     // from HIP
     OpenMP exec;
     [[maybe_unused]] int pool_size = exec.impl_thread_pool_size();
+#ifdef __NEXTSILICON__
+#pragma ns location(host)
+#endif
 #pragma omp parallel num_threads(pool_size)
     {
       // Spin until COMPLETED_TOKEN.

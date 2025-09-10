@@ -99,6 +99,9 @@ class ParallelReduce<CombinedFunctorReducerType, Kokkos::RangePolicy<Traits...>,
       return;
     }
     const int pool_size = m_instance->thread_pool_size();
+#ifdef __NEXTSILICON__
+#pragma ns location(host)
+#endif
 #pragma omp parallel num_threads(pool_size)
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());
@@ -238,6 +241,9 @@ class ParallelReduce<CombinedFunctorReducerType,
     };
 
     const int pool_size = m_instance->thread_pool_size();
+#ifdef __NEXTSILICON__
+#pragma ns location(host)
+#endif
 #pragma omp parallel num_threads(pool_size)
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());
@@ -421,6 +427,9 @@ class ParallelReduce<CombinedFunctorReducerType,
     }
 
     const int pool_size = m_instance->thread_pool_size();
+#ifdef __NEXTSILICON__
+#pragma ns location(host)
+#endif
 #pragma omp parallel num_threads(pool_size)
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());

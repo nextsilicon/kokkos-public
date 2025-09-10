@@ -139,6 +139,9 @@ int OpenMPInternal::get_current_max_threads() noexcept {
   // parallel regions or so static int omp_max_threads = omp_get_max_threads();
 
   int count = 0;
+#ifdef __NEXTSILICON__
+#pragma ns location(host)
+#endif
 #pragma omp parallel
   {
 #pragma omp atomic
