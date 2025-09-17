@@ -129,6 +129,7 @@ build_kokkos()
         -DCMAKE_INSTALL_PREFIX=$__install_path \
         -DCMAKE_C_COMPILER=$NEXT_HOME/bin/nextcc \
         -DCMAKE_CXX_COMPILER=$NEXT_HOME/bin/nextcxx \
+        -DCMAKE_AR=$NEXT_HOME/llvm/bin/llvm-ar \
         -DKokkos_ENABLE_BENCHMARKS=$__build_benchmarks \
         -DKokkos_ENABLE_TESTS=$__build_tests \
         -DKokkos_ENABLE_SERIAL=ON  \
@@ -138,7 +139,7 @@ build_kokkos()
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
-        -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn" \
+        -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn -Wno-ns-unsupported-type" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
     cmake --build $__build_dir --parallel 16 $__verbose
