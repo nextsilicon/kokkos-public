@@ -23,8 +23,14 @@
 #include <NextSilicon/Kokkos_NextSilicon_DeepCopy.hpp>
 #include <impl/Kokkos_Profiling_Interface.hpp>
 
+#include <cstdlib>
+
 namespace Kokkos {
 namespace Experimental {
+
+// Alignment for allocations in NextSiliconSharedSpace
+// Needed as workaround for SW-15953
+#define SHARED_ALLOC_ALIGNMENT 65536  // 2097152
 
 void *NextSiliconSpace::allocate(const size_t arg_alloc_size) const {
   return allocate("[unlabeled]", arg_alloc_size);
@@ -86,7 +92,6 @@ void NextSiliconSpace::impl_deallocate(
   }
 
   if (arg_alloc_ptr) {
-
 #if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
     free(arg_alloc_ptr);
 #else
@@ -113,8 +118,12 @@ void *NextSiliconSharedSpace::impl_allocate(
                 "Error sizeof(void*) != sizeof(uintptr_t)");
 
   void *ptr = nullptr;
+
   // NextSilicon implements shared UVM over standard memory operations.
-  ptr = malloc(arg_alloc_size);
+  // Alligned alloc - needed as workaround for SW-15953
+  ptr =
+      std::aligned_alloc(SHARED_ALLOC_ALIGNMENT,
+                    align_to_multiple(arg_alloc_size, SHARED_ALLOC_ALIGNMENT));
 
   if (Kokkos::Profiling::profileLibraryLoaded()) {
     const size_t reported_size =
