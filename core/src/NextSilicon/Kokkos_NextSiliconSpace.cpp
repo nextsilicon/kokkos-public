@@ -30,7 +30,7 @@ namespace Experimental {
 
 // Alignment for allocations in NextSiliconSharedSpace
 // Needed as workaround for SW-15953
-#define SHARED_ALLOC_ALIGNMENT 65536  // 2097152
+constexpr size_t SHARED_ALLOC_ALIGNMENT = 65536; // 2097152
 
 void *NextSiliconSpace::allocate(const size_t arg_alloc_size) const {
   return allocate("[unlabeled]", arg_alloc_size);
