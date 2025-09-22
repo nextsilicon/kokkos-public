@@ -30,7 +30,7 @@ namespace Experimental {
 
 // Alignment for allocations in NextSiliconSharedSpace
 // Needed as workaround for SW-15953
-constexpr size_t SHARED_ALLOC_ALIGNMENT = 65536; // 2097152
+constexpr size_t SHARED_ALLOC_ALIGNMENT = 65536;  // 2097152
 
 void *NextSiliconSpace::allocate(const size_t arg_alloc_size) const {
   return allocate("[unlabeled]", arg_alloc_size);
@@ -121,9 +121,10 @@ void *NextSiliconSharedSpace::impl_allocate(
 
   // NextSilicon implements shared UVM over standard memory operations.
   // Alligned alloc - needed as workaround for SW-15953
-  ptr =
-      std::aligned_alloc(SHARED_ALLOC_ALIGNMENT,
-                    align_to_multiple(arg_alloc_size, SHARED_ALLOC_ALIGNMENT));
+  size_t size =
+      std::max(align_to_multiple(arg_alloc_size, SHARED_ALLOC_ALIGNMENT),
+               SHARED_ALLOC_ALIGNMENT);
+  ptr = std::aligned_alloc(SHARED_ALLOC_ALIGNMENT, size);
 
   if (Kokkos::Profiling::profileLibraryLoaded()) {
     const size_t reported_size =
