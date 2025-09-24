@@ -21,8 +21,7 @@
 #include <cstdint>
 
 #include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.h>
-#include "nsapi/parallelism_internal.hpp"
+#include <nsapi/parallelism.hpp>
 
 #include <Kokkos_Parallel.hpp>
 
