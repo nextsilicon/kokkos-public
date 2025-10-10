@@ -100,12 +100,17 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
                               typename ViewType::memory_space>::accessible) {}
 
   void execute() const {
-    int leagueSize    = m_policy.league_size();
-    int teamSize      = m_policy.team_size();
-    const auto L0size = m_policy.scratch_size(
-        0);  // TODO: is there a scenario where we must provide team size?
-    const auto L1size = m_policy.scratch_size(
-        1);  // TODO: is there a scenario where we must provide team size?
+    int leagueSize = m_policy.league_size();
+    int teamSize   = m_policy.team_size();
+
+    auto const& functor = m_functor_reducer.get_functor();
+    auto const& reducer = m_functor_reducer.get_reducer();
+
+    const auto L0size =
+        m_policy.scratch_size(0, teamSize) +
+        FunctorTeamShmemSize<FunctorType>::value(functor, teamSize);
+
+    const auto L1size = m_policy.scratch_size(1, teamSize);
 
     Experimental::Impl::NextSiliconInternal* ns =
         Kokkos::Experimental::NextSilicon{}.impl_internal_space_instance();
@@ -114,9 +119,6 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     // TODO: support alignment of scratch memory?
     void* scratchData =
         ns->impl_resize_scratch_buffer(leagueSize * (L0size + L1size));
-
-    auto const& functor = m_functor_reducer.get_functor();
-    auto const& reducer = m_functor_reducer.get_reducer();
 
     using WrappedFunctorType =
         NextSiliconParallelReduceTeamPolicyFunctor<FunctorType, value_type>;

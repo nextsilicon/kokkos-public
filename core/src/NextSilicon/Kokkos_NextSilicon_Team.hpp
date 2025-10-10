@@ -31,9 +31,8 @@ namespace Impl {
 class NextSiliconTeamMember {
  public:
   // FIXME_NEXTSILICON: skeleton team size is always 1
-  static constexpr int TEAM_SIZE     = 512;
   static constexpr int DEFAULT_TEAM_SIZE = 1;
-  static constexpr int TEAM_RANK     = 0;
+  static constexpr int TEAM_RANK         = 0;
   // Vector length is never really used in the NextSilicon backend since it
   // doesn't perform vectorization.
   static constexpr int VECTOR_LENGTH = 1;
@@ -72,26 +71,28 @@ class NextSiliconTeamMember {
   KOKKOS_FUNCTION int team_size() const { return m_team_size; }
 
   KOKKOS_FUNCTION void team_barrier() const {
-    // FIXME_NEXTSILICON: team_barrier is a no-op, okay while team size is
-    // always 1
     // TODO: Implement team_barrier for team size > 1
-    if (m_team_size != DEFAULT_TEAM_SIZE) {
-      Kokkos::abort(
-          "Kokkos::abort: team_barrier() is not implemented for team size > 1");
-    }
-}
+    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
+    // if (m_team_size != DEFAULT_TEAM_SIZE) {
+    //   Kokkos::abort(
+    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    // }
+
+    assert(m_team_size == DEFAULT_TEAM_SIZE);
+  }
 
   template <class ValueType>
   KOKKOS_FUNCTION void team_broadcast(ValueType& value, int thread_id) const {
     (void)value;
     (void)thread_id;
-    // FIXME_NEXTSILICON: team_broadcast is a no-op, okay while team size is
-    // always 1
     // TODO: Implement team_broadcast for team size > 1
-    if (m_team_size != DEFAULT_TEAM_SIZE) {
-      Kokkos::abort(
-          "Kokkos::abort: team_barrier() is not implemented for team size > 1");
-    }
+    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
+    // if (m_team_size != DEFAULT_TEAM_SIZE) {
+    //   Kokkos::abort(
+    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    // }
+
+    assert(m_team_size == DEFAULT_TEAM_SIZE);
   }
 
   template <class Closure, class ValueType>
@@ -108,23 +109,29 @@ class NextSiliconTeamMember {
     static_assert(!Kokkos::Impl::always_true<ValueType>::value,
                   "Kokkos Error: team_reduce() is not implemented for the "
                   "NextSilicon backend");
-    if (m_team_size != DEFAULT_TEAM_SIZE) {
-      Kokkos::abort(
-          "Kokkos::abort: team_reduce() is not implemented for team size > 1");
-    }
     // TODO: Implement team_reduce for team size > 1
+    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
+    // if (m_team_size != DEFAULT_TEAM_SIZE) {
+    //   Kokkos::abort(
+    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    // }
+
+    assert(m_team_size == DEFAULT_TEAM_SIZE);
     return ValueType();
   }
 
-  // FIXME_NEXTSILICON: team_scan() assumes a team size of 1
   template <typename ArgType>
   KOKKOS_FUNCTION ArgType team_scan(const ArgType& value,
                                     ArgType* const global_accum) const {
-    if (m_team_size != 1) {
-      Kokkos::abort(
-          "Kokkos::abort: team_scan() is not implemented for team size > 1");
-    }
     // TODO: Implement team_scan for team size > 1
+    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
+    // if (m_team_size != DEFAULT_TEAM_SIZE) {
+    //   Kokkos::abort(
+    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    // }
+
+    assert(m_team_size == DEFAULT_TEAM_SIZE);
+
     if (global_accum) {
       ArgType accum = atomic_fetch_add(global_accum, value);
       return accum;
@@ -218,14 +225,23 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   int m_team_size;
   std::array<size_t, 2> m_team_scratch_size;
   std::array<size_t, 2> m_thread_scratch_size;
-  constexpr static int default_team_size_max = NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
-  constexpr static int default_team_size     = NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+  constexpr static int default_team_size_max =
+      NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+  constexpr static int default_team_size =
+      NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
   int m_chunk_size;
 
   void init(const int league_size_request, const int team_size_request,
             const int vector_length_request) {
     m_league_size = league_size_request;
-    m_team_size = team_size_request;
+    m_team_size   = team_size_request;
+
+    if (team_size_request != default_team_size) {
+      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
+                << "Setting team size: " << team_size_request
+                << " which is larger than default: " << default_team_size
+                << "\n";
+    }
 
     if (vector_length_request != NextSiliconTeamMember::VECTOR_LENGTH) {
       std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
@@ -245,6 +261,13 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
     m_team_size = size;
+
+    if (size != default_team_size) {
+      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
+                << "Setting team size: " << size
+                << " which is larger than default: " << default_team_size
+                << "\n";
+    }
   }
   void impl_set_vector_length(const int length) {
     // Vector length is never used in the NextSilicon backend, so we ignore it.
@@ -255,12 +278,10 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     // the default value.
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
-  int team_size() const {
-    return m_team_size;
-  }
+  int team_size() const { return m_team_size; }
   int league_size() const { return m_league_size; }
   size_t scratch_size(const int& level, int team_size_ = -1) const {
-    if (team_size_ < 0) team_size_ = NextSiliconTeamMember::TEAM_SIZE;
+    if (team_size_ < 0) team_size_ = m_team_size;
     return m_team_scratch_size[level] +
            team_size_ * m_thread_scratch_size[level];
   }
