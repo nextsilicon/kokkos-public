@@ -219,12 +219,14 @@ struct RuntimeCheckMemoryAccessViolation<MemorySpace, AccessSpace, false> {
 // will occur
 template <class MemorySpace>
 KOKKOS_FUNCTION void runtime_check_memory_access_violation() {
+#if !defined(KOKKOS_ENABLE_NEXTSILICON)
   KOKKOS_IF_ON_HOST((
       RuntimeCheckMemoryAccessViolation<MemorySpace, DefaultHostExecutionSpace>(
           "ERROR: attempt to access inaccessible memory space");))
   KOKKOS_IF_ON_DEVICE(
       (RuntimeCheckMemoryAccessViolation<MemorySpace, DefaultExecutionSpace>(
            "ERROR: attempt to access inaccessible memory space");))
+#endif
 }
 
 // calls abort with specified error message at runtime if memory access
@@ -232,6 +234,9 @@ KOKKOS_FUNCTION void runtime_check_memory_access_violation() {
 template <class MemorySpace>
 KOKKOS_FUNCTION void runtime_check_memory_access_violation(
     char const *const msg) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+(void) msg;
+#else
   KOKKOS_IF_ON_HOST((
       (void)RuntimeCheckMemoryAccessViolation<MemorySpace,
                                               DefaultHostExecutionSpace>(msg);))
@@ -239,6 +244,7 @@ KOKKOS_FUNCTION void runtime_check_memory_access_violation(
       (void)
           RuntimeCheckMemoryAccessViolation<MemorySpace, DefaultExecutionSpace>(
               msg);))
+#endif
 }
 
 }  // namespace Impl

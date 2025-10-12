@@ -3388,6 +3388,11 @@ struct RuntimeCheckViewMemoryAccessViolation<MemorySpace, AccessSpace, false> {
 template <class MemorySpace, class Track, class Map, class... Ignore>
 KOKKOS_FUNCTION void runtime_check_memory_access_violation(
     char const* const msg, Track const& track, Map const& map, Ignore...) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+(void) msg;
+(void) track;
+(void) map;
+#else
   KOKKOS_IF_ON_HOST(
       ((void)RuntimeCheckViewMemoryAccessViolation<MemorySpace,
                                                    DefaultHostExecutionSpace>(
@@ -3396,6 +3401,7 @@ KOKKOS_FUNCTION void runtime_check_memory_access_violation(
       ((void)RuntimeCheckViewMemoryAccessViolation<MemorySpace,
                                                    DefaultExecutionSpace>(
            msg, track, map);))
+#endif
 }
 
 } /* namespace Impl */

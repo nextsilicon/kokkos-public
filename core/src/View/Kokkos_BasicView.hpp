@@ -39,7 +39,7 @@ static_assert(false,
         __VA_ARGS__);                                                          \
   }
 
-#else
+#elif !defined(KOKKOS_ENABLE_NEXTSILICON)
 
 #define KOKKOS_IMPL_BASICVIEW_OPERATOR_VERIFY(...)                             \
   if constexpr (Impl::IsReferenceCountedDataHandle<data_handle_type>::value) { \
@@ -49,6 +49,11 @@ static_assert(false,
     Kokkos::Impl::runtime_check_memory_access_violation<memory_space>(         \
         Kokkos::Impl::SharedAllocationTracker());                              \
   }
+
+#else
+
+#define KOKKOS_IMPL_BASICVIEW_OPERATOR_VERIFY(...)
+
 #endif
 
 #define KOKKOS_IMPL_NO_UNIQUE_ADDRESS MDSPAN_IMPL_NO_UNIQUE_ADDRESS
