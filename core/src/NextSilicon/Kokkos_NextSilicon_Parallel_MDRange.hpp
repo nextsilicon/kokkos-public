@@ -228,12 +228,6 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
 
   void execute() const {
     constexpr int rank = MDRangePolicy::rank;
-    for (int i = 0; i < rank; ++i) {
-      if (m_policy.m_lower[i] >= m_policy.m_upper[i]) {
-        return;
-      }
-    }
-
     auto const& functor = m_functor_reducer.get_functor();
     auto const& reducer = m_functor_reducer.get_reducer();
 
@@ -254,7 +248,7 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
 
     auto policy = RangePolicyType(0, total_range);
 
-    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType, Traits...>
+    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType>
         impl(CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
              policy, m_result_ptr, /*result_ptr_on_device=*/false);
     impl.execute();

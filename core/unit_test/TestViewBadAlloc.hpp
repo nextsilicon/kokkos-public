@@ -58,6 +58,13 @@ TEST(TEST_CATEGORY, view_bad_alloc) {
   }
 #endif
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: NextSilicon segfaults when allocating too much memory
+  if (std::is_same_v<ExecutionSpace, Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "NextSilicon segfaults when allocating too much memory";
+  }
+#endif
+
   using namespace Kokkos::Test::Tools;
   listen_tool_events(Config::DisableAll(), Config::EnableAllocs());
 

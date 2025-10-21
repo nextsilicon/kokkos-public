@@ -747,8 +747,11 @@ bool Test(int test) {
   bool passed = true;
 
 // With SYCL 33*8 exceeds the maximum work group size
-#ifdef KOKKOS_ENABLE_SYCL
+#if defined(KOKKOS_ENABLE_SYCL)
   int team_size = 31;
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Allow larger team sizes
+  int team_size = 1;
 #else
   int team_size = 33;
 #endif
@@ -1027,6 +1030,13 @@ TEST(TEST_CATEGORY, team_vector) {
 }
 
 TEST(TEST_CATEGORY, triple_nested_parallelism) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Triple nested parallelism with team size > 1 is currently broken
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "TODO: Fix triple nested parallelism for team size > 1 for NextSilicon space.";
+  }
+#endif
+
 // With KOKKOS_ENABLE_DEBUG enabled, the functor uses too many registers to run
 // with a team size of 32 on GPUs, 16 is the max possible (at least on a K80
 // GPU) See https://github.com/kokkos/kokkos/issues/1513

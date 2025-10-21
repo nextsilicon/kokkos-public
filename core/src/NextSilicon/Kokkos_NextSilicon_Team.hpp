@@ -234,11 +234,11 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   void init(const int league_size_request, const int team_size_request,
             const int vector_length_request) {
     m_league_size = league_size_request;
-    m_team_size   = team_size_request;
+    m_team_size   = (team_size_request > 0) ? team_size_request : default_team_size;
 
-    if (team_size_request != default_team_size) {
+    if (m_team_size != default_team_size) {
       std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
-                << "Setting team size: " << team_size_request
+                << "Setting team size: " << m_team_size
                 << " which is larger than default: " << default_team_size
                 << "\n";
     }
@@ -260,11 +260,11 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   }
   bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
-    m_team_size = size;
+    m_team_size = (size > 0) ? size : default_team_size;
 
-    if (size != default_team_size) {
+    if (m_team_size != default_team_size) {
       std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
-                << "Setting team size: " << size
+                << "Setting team size: " << m_team_size
                 << " which is larger than default: " << default_team_size
                 << "\n";
     }

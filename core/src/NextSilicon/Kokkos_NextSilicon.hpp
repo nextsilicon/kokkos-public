@@ -80,6 +80,7 @@ class NextSilicon {
 
   static char const* name() { return "NextSilicon"; }
   static int concurrency() { return 64 * 1024; /* FIXME_NEXTSILICON - move to nsapi call */ }
+  static int impl_hardware_thread_id() noexcept;
   static bool in_parallel() {
     // true if we're inside a handed-off function, false otherwise
     // FIXME_NEXTSILICON in_parallel unimplemented

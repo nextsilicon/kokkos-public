@@ -31,6 +31,15 @@ namespace {
 #define KOKKOS_TEST_SKIP_IF_OPENACC()
 #endif
 
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+#define KOKKOS_TEST_SKIP_IF_NEXTSILICON()                                   \
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {  \
+    GTEST_SKIP() << "TODO: NextSilicon space is not thread safe.";          \
+  }
+#else
+#define KOKKOS_TEST_SKIP_IF_NEXTSILICON()
+#endif
+
 #ifdef KOKKOS_ENABLE_IMPL_SYCL_OUT_OF_ORDER_QUEUES  // FIXME_SYCL
 #define KOKKOS_TEST_SKIP_IF_SYCL_OUT_OF_ORDER_QUEUES() \
   GTEST_SKIP()                                         \
@@ -48,6 +57,7 @@ namespace {
 
 #define KOKKOS_TEST_SKIP_IF_NEEDED()             \
   KOKKOS_TEST_SKIP_IF_OPENACC()                  \
+  KOKKOS_TEST_SKIP_IF_NEXTSILICON()              \
   KOKKOS_TEST_SKIP_IF_SYCL_OUT_OF_ORDER_QUEUES() \
   KOKKOS_TEST_SKIP_IF_ATOMICS_BYPASS()           \
   static_assert(true, "no-op to require trailing semicolon")

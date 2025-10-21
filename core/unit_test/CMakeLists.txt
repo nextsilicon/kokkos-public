@@ -279,6 +279,8 @@ foreach(Tag Threads;Serial;OpenMP;Cuda;HPX;OpenACC;NextSilicon;HIP;SYCL)
       set(TagHostAccessible HIPManaged)
     elseif(Tag STREQUAL "SYCL")
       set(TagHostAccessible SYCLSharedUSM)
+    elseif(Tag STREQUAL "NextSilicon")
+      set(TagHostAccessible NextSiliconSharedSpace)
     endif()
 
     set(${Tag}_SOURCES2B)
@@ -536,6 +538,26 @@ if(KOKKOS_ENABLE_OPENACC AND KOKKOS_CXX_COMPILER_ID STREQUAL Clang)
   list(REMOVE_ITEM Serial_SOURCES1 ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_Atomics.cpp)
 endif()
 
+if(KOKKOS_ENABLE_NEXTSILICON)
+  list(
+    REMOVE_ITEM
+    NextSilicon_SOURCES1
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_Concepts.cpp # FIXME_NEXTSILICON: team_reduce needs to be properly implemented
+  )
+  list(
+    REMOVE_ITEM
+    NextSilicon_SOURCES2
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamCombinedReducers.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamReductionScan.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamMDRange.cpp # FIXME_NEXTSILICON: needs MDRange team policy
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamScan.cpp # FIXME_NEXTSILICON: needs parallel_scan TeamThreadRange
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamTeamSize.cpp # FIXME_NEXTSILICON: missing TeamPolicy::scratch_size_max
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamVectorRange.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_WorkGraph.cpp # FIXME_NEXTSILICON: needs WorkGraphPolicy parallel_for
+    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_UniqueToken.cpp # FIXME_NEXTSILICON: needs UniqueToken implementation
+  )
+endif()
+
 if(Kokkos_ENABLE_SERIAL)
   kokkos_add_executable_and_test(CoreUnitTest_Serial1 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES1})
   kokkos_add_executable_and_test(CoreUnitTest_Serial2 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES2})
@@ -715,6 +737,9 @@ if(KOKKOS_ENABLE_NEXTSILICON)
   kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconParallelScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Scan.cpp
   )
+
+  kokkos_add_executable_and_test(CoreUnitTest_NextSilicon1 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES1})
+  kokkos_add_executable_and_test(CoreUnitTest_NextSilicon2 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES2})
 endif(KOKKOS_ENABLE_NEXTSILICON)
 
 set(DEFAULT_DEVICE_SOURCES

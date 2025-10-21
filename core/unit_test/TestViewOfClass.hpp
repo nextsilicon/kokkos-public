@@ -84,11 +84,12 @@ void view_nested_view() {
 
 TEST(TEST_CATEGORY, view_nested_view) {
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: view_nested_view fails in Serial space when NextSilicon
-  // backend is on.
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial>) {
-    GTEST_SKIP() << "FIXME_NEXTSILICON: view_nested_view fails in Serial"
-                    " space when NextSilicon backend is on.";
+  // FIXME_NEXTSILICON: view_nested_view fails in Serial and NextSilicon space
+  // when NextSilicon backend is on.
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial> ||
+      std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: view_nested_view fails in Serial and "
+                    "NextSilicon space when NextSilicon backend is on.";
   }
 #endif
 

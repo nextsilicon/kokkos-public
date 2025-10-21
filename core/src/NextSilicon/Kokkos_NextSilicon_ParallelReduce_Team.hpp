@@ -120,22 +120,23 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     void* scratchData =
         ns->impl_resize_scratch_buffer(leagueSize * (L0size + L1size));
 
-    using WrappedFunctorType =
-        NextSiliconParallelReduceTeamPolicyFunctor<FunctorType, value_type>;
-    using CombinedWrappedFunctorReducerType =
-        CombinedFunctorReducer<WrappedFunctorType, ReducerType>;
-    using RangePolicyType = RangePolicy<Experimental::NextSilicon>;
+    Kokkos::Experimental::Impl::FunctorAdapter<FunctorType, Policy>
+        workTagFunctor(functor);
 
-    auto total_range     = leagueSize * teamSize;
-    auto wrapped_functor = WrappedFunctorType(functor, leagueSize, teamSize,
-                                              scratchData, L0size, L1size);
+    auto wrapped_functor =
+        NextSiliconParallelReduceTeamPolicyFunctor<decltype(workTagFunctor),
+                                                   value_type>(
+            functor, leagueSize, teamSize, scratchData, L0size, L1size);
 
-    auto policy = RangePolicyType(0, total_range);
+    CombinedFunctorReducer<decltype(wrapped_functor), ReducerType>
+        combinedWrappedFunctorReducer(wrapped_functor, reducer);
 
-    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType,
-                                  Properties...>
-        impl(CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
-             policy, m_result_ptr, m_result_ptr_on_device);
+    auto total_range = leagueSize * teamSize;
+    auto policy      = RangePolicy<Experimental::NextSilicon>(0, total_range);
+
+    NextSiliconParallelReduceImpl<decltype(combinedWrappedFunctorReducer)> impl(
+        combinedWrappedFunctorReducer, policy, m_result_ptr,
+        m_result_ptr_on_device);
     impl.execute();
   }
 };

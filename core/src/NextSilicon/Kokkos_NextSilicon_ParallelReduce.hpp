@@ -79,6 +79,7 @@ struct NextSiliconParallelReduceImpl {
 
     if (end <= begin) {
       reducer.init(m_result_ptr);
+      reducer.final(m_result_ptr);
       return;
     }
 

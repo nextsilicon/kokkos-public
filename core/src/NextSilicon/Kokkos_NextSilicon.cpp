@@ -21,6 +21,7 @@
 #include <impl/Kokkos_Profiling.hpp>
 #include <impl/Kokkos_ExecSpaceManager.hpp>
 
+#include <nsapi/parallelism.hpp>
 #include <ostream>
 
 Kokkos::Experimental::NextSilicon::NextSilicon()
@@ -86,6 +87,10 @@ void Kokkos::Experimental::NextSilicon::impl_static_fence(
       Kokkos::Tools::Experimental::SpecialSynchronizationCases::
           GlobalDeviceSynchronization,
       [&]() { /*FIXME_NEXTSILICON*/ });
+}
+
+int Kokkos::Experimental::NextSilicon::impl_hardware_thread_id() noexcept {
+  return nsapi::get_thread_index();
 }
 
 uint32_t Kokkos::Experimental::NextSilicon::impl_instance_id() const noexcept {

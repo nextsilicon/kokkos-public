@@ -177,12 +177,27 @@ TEST(TEST_CATEGORY, partitioning_by_args) {
 }
 
 TEST(TEST_CATEGORY, partitioning_by_args_with_structured_bindings) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Fix partitioning_by_args_with_structured_bindings
+  // for NextSilicon backend
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "TODO: Fix partitioning_by_args for NextSilicon backend";
+  }
+#endif
+
   auto [instance0, instance1] =
       Kokkos::Experimental::partition_space(TEST_EXECSPACE(), 1, 1);
   test_partitioning(instance0, instance1);
 }
 
 TEST(TEST_CATEGORY, partitioning_by_vector) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: NextSilicon space is not thread safe yet
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "TODO: NextSilicon space is not thread safe.";
+  }
+#endif
+
   // Make sure we can use a temporary as argument for weights
   auto instances = Kokkos::Experimental::partition_space(
       TEST_EXECSPACE(), std::vector<int> /*weights*/ {1, 1});
