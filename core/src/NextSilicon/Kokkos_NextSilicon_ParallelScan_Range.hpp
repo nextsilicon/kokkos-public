@@ -22,7 +22,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.h>
+#include <nsapi/parallelism.hpp>
 #include <nsapi/memory.h>
 #include <type_traits>
 #include <iostream>

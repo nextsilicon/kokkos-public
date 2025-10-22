@@ -18,7 +18,7 @@
 #define KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 
 #include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.h>
+#include <nsapi/parallelism.hpp>
 #include <nsapi/memory.h>
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
