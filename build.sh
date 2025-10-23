@@ -127,7 +127,6 @@ build_kokkos()
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_BUILD_TYPE=$__build_type \
         -DCMAKE_INSTALL_PREFIX=$__install_path \
-        -DCMAKE_C_COMPILER=$NEXT_HOME/bin/nextcc \
         -DCMAKE_CXX_COMPILER=$NEXT_HOME/bin/nextcxx \
         -DCMAKE_AR=$NEXT_HOME/llvm/bin/llvm-ar \
         -DKokkos_ENABLE_BENCHMARKS=$__build_benchmarks \
