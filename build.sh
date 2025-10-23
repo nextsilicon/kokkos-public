@@ -138,6 +138,7 @@ build_kokkos()
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
+        -DKokkos_ENABLE_IMPL_VIEW_LEGACY=TRUE \
         -DCMAKE_CXX_FLAGS="-Wno-return-type -Wno-invalid-noreturn -Wno-ns-unsupported-type" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
