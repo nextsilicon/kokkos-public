@@ -75,22 +75,25 @@ struct NextSiliconParallelReduceImpl {
     IndexType begin = m_policy.begin();
     IndexType end   = m_policy.end();
 
-    const auto& reducer = m_functor_reducer.get_reducer();
+    const auto& reducer      = m_functor_reducer.get_reducer();
+    IndexType num_iterations = end - begin;
 
     if (end <= begin) {
-      reducer.init(m_result_ptr);
-      reducer.final(m_result_ptr);
-      return;
+      num_iterations = 0;
     }
 
-    const IndexType num_iterations = end - begin;
-    uint32_t team_size             = TEAM_SIZE;
+    // Calculate optimal team size
+    uint32_t team_size = TEAM_SIZE;
 
     // For small number of iterations spawn smaller team_size.
     uint32_t team_size_limit =
         (num_iterations + (SMALL_TEAM_SIZE - 1)) / (SMALL_TEAM_SIZE);
 
     if (team_size > team_size_limit) team_size = team_size_limit;
+
+    // Even if num_iterations 0, set team_size to at least 1 to handle the
+    // case where we need to init/final the result_ptr.
+    if (team_size == 0) team_size = 1;
 
     size_t result_arr_size = Experimental::align_to_multiple(
         team_size * sizeof(ValueType) * reducer.value_count(),
@@ -115,6 +118,17 @@ struct NextSiliconParallelReduceImpl {
     void* result_arr = (void*)scratch_data;
     scratch_data += result_arr_size;
 
+    // Handle case with no iterations
+    if (end <= begin) {
+      ValueType* ptr = (m_result_ptr)
+                           ? m_result_ptr
+                           : reinterpret_cast<ValueType*>(result_arr);
+
+      reducer.init(ptr);
+      reducer.final(ptr);
+      return;
+    }
+
     // Clone the driver before going into the handoff function.
     // This prevents the stack from getting migrated into device.
     // Clone drivers to scratch memory since its already on device
@@ -126,8 +140,10 @@ struct NextSiliconParallelReduceImpl {
                                     reinterpret_cast<ValueType*>(result_arr));
 
     // Final result is at the begining of values array
-    DeepCopyDeviceNextSilicon(m_result_ptr, result_arr,
-                              sizeof(ValueType) * reducer.value_count());
+    if (m_result_ptr) {
+      DeepCopyDeviceNextSilicon(m_result_ptr, result_arr,
+                                sizeof(ValueType) * reducer.value_count());
+    }
 
     // Explicitelly call desctructor for clonned driver since for placement new
     // we cannot call delete
