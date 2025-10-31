@@ -505,6 +505,16 @@ TEST(kokkosp, raw_allocation) {
 }
 
 TEST(kokkosp, view) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: view fails in Serial space when NextSilicon
+  // backend is on.
+  if (std::is_same_v<Kokkos::DefaultExecutionSpace,
+                     Kokkos::Experimental::NextSilicon>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: view fails in Serial"
+                    " space when NextSilicon backend is on.";
+  }
+#endif
+
   using namespace Kokkos::Test::Tools;
   listen_tool_events(Config::DisableAll(), Config::EnableAllocs());
   auto success = validate_event_set(

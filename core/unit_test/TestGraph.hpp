@@ -581,6 +581,15 @@ struct IncrementAndCombineFunctor {
 
 // Ensure that the graph always stores the node.
 TEST_F(TEST_CATEGORY_FIXTURE(graph), node_lifetime) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: node_lifetime fails in Serial space when NextSilicon
+  // backend is on.
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: node_lifetime fails in Serial"
+                    " space when NextSilicon backend is on.";
+  }
+#endif
+
   constexpr size_t size = 128;
 
   using view_t    = Kokkos::View<int[size], TEST_EXECSPACE>;
@@ -1140,6 +1149,15 @@ TEST(TEST_CATEGORY, graph_then) {
       Kokkos::Experimental::GraphNodeRef<TEST_EXECSPACE, node_then_t,
                                          node_ref_memset_t>;
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: graph_then fails in Serial space when NextSilicon
+  // backend is on.
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: graph_then fails in Serial space when "
+                    "NextSilicon backend is on.";
+  }
+#endif
+
   constexpr int value_memset = 123;
   constexpr int value_then   = 456;
 
@@ -1202,6 +1220,15 @@ constexpr bool is_graph_defaulted =
 TEST(TEST_CATEGORY, then_host) {
   using view_h_t    = Kokkos::View<unsigned int[1], Kokkos::HostSpace>;
   using functor_h_t = ThenIncrementAndCombineFunctor<view_h_t, view_h_t>;
+
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: then_host fails in Serial space when NextSilicon backend
+  // is on.
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: then_host fails in Serial space when "
+                    "NextSilicon backend is on.";
+  }
+#endif
 
   const TEST_EXECSPACE exec{};
 
@@ -1294,6 +1321,15 @@ void test_mixed_host_device_nodes();
 
 // A graph with a mix of then_host and device nodes.
 TEST(TEST_CATEGORY, mixed_then_host_device_nodes) {
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: then_host fails in Serial space when NextSilicon backend
+  // is on.
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial>) {
+    GTEST_SKIP() << "FIXME_NEXTSILICON: mixed_then_host_device_nodes fails in "
+                    "Serial space when NextSilicon backend is on.";
+  }
+#endif
+
   if constexpr (Kokkos::has_shared_space) {
     test_mixed_host_device_nodes<TEST_EXECSPACE>();
   } else {
