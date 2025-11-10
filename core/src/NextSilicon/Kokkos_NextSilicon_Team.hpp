@@ -255,8 +255,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
 
  public:
   bool impl_auto_team_size() const {
-    return false;  // FIXME_NEXTSILICON: team size is always automatically
-                   // chosen to be 1. Maybe we can implement this.
+    return true;  // team size is always automatically chosen to be 1.
   }
   bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
@@ -295,6 +294,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_league_size(p.m_league_size),
         m_team_alloc(p.m_team_alloc),
         m_team_iter(p.m_team_iter),
+        m_team_size(p.m_team_size),
         m_team_scratch_size(p.m_team_scratch_size),
         m_thread_scratch_size(p.m_thread_scratch_size),
         m_chunk_size(p.m_chunk_size) {}
