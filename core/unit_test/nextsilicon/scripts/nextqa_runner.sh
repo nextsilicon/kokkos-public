@@ -1,0 +1,579 @@
+#!/bin/bash
+
+# Strict mode: exit on error, unset var usage, and pipeline failure
+set -euo pipefail
+IFS=$'\n\t'
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RUN_FLOW="$ROOT_DIR/scripts/run_flow.sh"
+
+# Source logging utilities
+source "$ROOT_DIR/scripts/log_utils.sh"
+LOG_COMPONENT="NEXTQA-RUNNER"
+
+# ============================================================
+# NEXTQA TEST RUNNER
+# ============================================================
+# Universal test runner for all tests in this repository; uses run_flow.sh for execution.
+# Supports advanced label selection, suite running, and integration with CI flows.
+#
+usage() {
+    cat <<'EOF'
+Usage: ./nextqa_runner.sh [OPTIONS] -- <binary_args>
+
+Runs test binaries via scripts/run_flow.sh.
+
+SELECTION FLAGS:
+    --name TEST_BIN[:TEST_FILTER]   Add a specific test binary (optional TEST_FILTER passed as --gtest_filter)
+    --tag TAG_NAME                  Include tests with specific ctest label (e.g., memory, nextapi, openmp)
+    --tag TAG1/TAG2                 Include tests that have ALL specified tags (AND logic, e.g., correctness/memory)
+
+GENERAL OPTIONS:
+    --type <type>                   Specify test type (test, app (default), application, bench)
+    --gtest-format <format>         GoogleTest output format (xml (default), json)
+    --telemless [CONF_FILE], -t     Run systemd and loader with telemless config (default: patched_next_runtime.conf)
+    --handoff [CONF_FILE]            Run each test twice for optimization testing (first run + handoff run)
+                                     Optional CONF_FILE defaults to patch_handoff.conf
+    --clean-output                  Disable colored output in logs
+    -o, --output-dir <dir>          Output directory for test results (default: test_results)
+    -b, --build-dir <dir>           Build directory where bin/ resides (default: build)
+    --no-systemd                    Disable systemd integration
+    --log-systemd                   Print systemd logs to terminal (default: disabled, logs only saved to file)
+    --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
+    -h, --help                      Show this help and exit
+
+BEHAVIOR:
+    • If no selection flags provided, discovers and runs all executable binaries in build/bin
+    • TEST_FILTER (after colon) applies only to GoogleTest binaries
+    • Non-gtest binaries ignore TEST_FILTER
+    • Arguments after '--' pass directly to each test binary
+
+EXAMPLES: 
+    ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSiliconTeamScan
+    ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --telemless --name Kokkos_CoreUnitTest_NextSiliconTeamScan
+    ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --handoff --name Kokkos_CoreUnitTest_NextSiliconReduceRangePolicy
+    ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --handoff --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_popcount
+    ./nextqa_runner.sh --type test --name nextapi_gtest_alloc --gtest-format json
+    ./nextqa_runner.sh --type test --tag nextapi --tag memory
+    ./nextqa_runner.sh --type test --tag correctness/memory
+    ./nextqa_runner.sh --name next-qa_edge_cases_mem_manual_migrate -- --size 2000
+    ./nextqa_runner.sh --type bench --name nextapi_benchmark_memory_migration -- --benchmark_min_time=2x --benchmark_out=results.csv --benchmark_out_format=csv
+
+EXIT CODES:
+    0   Success (all selected tests passed)
+    1   Failure (any selected tests failed)
+    2   CLI usage error
+    3   Unknown/missing binary
+    4   run_flow.sh not found
+EOF
+}
+
+# Global variables
+REQUESTED_SPECS=()   # Raw user-specified bin[:filter]
+SELECTED_TAGS=()     # User-specified ctest labels
+TELEMLESS_CONF=""
+HANDOFF=0
+HANDOFF_CONF=""
+NO_SYSTEMD=0
+CLEAN_OUTPUT=0       # Flag to track if --clean-output was specified
+OUTPUT_DIR="test_results"
+BUILD_DIR="build/core/unit_test"
+TEST_TYPE="app"
+GTEST_FORMAT="xml"
+CONFIGURE_NEXTSILICON_LOGS=0
+
+PASS_THROUGH_ARGS=() # Arguments after -- to forward to each test executable (non-gtest binaries mainly)
+
+# Parse command line arguments
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --)
+                shift
+                while [[ $# -gt 0 ]]; do
+                    PASS_THROUGH_ARGS+=("$1")
+                    shift
+                done
+                break
+                ;;
+            -h|--help)
+                usage; exit 0 ;;
+            --name|-n)
+                [[ $# -lt 2 ]] && { log_error "--name requires an argument"; exit 2; }
+                REQUESTED_SPECS+=("$2")
+                shift 2
+                ;;
+            --tag)
+                [[ $# -lt 2 ]] && { log_error "--tag requires an argument"; exit 2; }
+                SELECTED_TAGS+=("$2")
+                shift 2 ;;
+            --type)
+                [[ $# -lt 2 ]] && { log_error "--type requires an argument"; exit 2; }
+                case "$2" in
+                    test|app|application|bench)
+                        TEST_TYPE="$2"; shift 2 ;;
+                    *)
+                        log_error "--type must be 'test', 'app', 'application', or 'bench'"; exit 2 ;;
+                esac
+                ;;
+            --gtest-format)
+                [[ $# -lt 2 ]] && { log_error "--gtest-format requires an argument"; exit 2; }
+                case "$2" in
+                    xml|json)
+                        GTEST_FORMAT="$2"; shift 2 ;;
+                    *)
+                        log_error "--gtest-format must be 'xml' or 'json'"; exit 2 ;;
+                esac
+                ;;
+            --telemless|-t)
+                if [[ $# -ge 2 && "$2" != -* ]]; then
+                    TELEMLESS_CONF="$2"; shift 2
+                else
+                    TELEMLESS_CONF="$ROOT_DIR/scripts/patch_telemless.conf"; shift
+                fi
+                ;;
+            --handoff)
+                HANDOFF=1
+                if [[ $# -ge 2 && "$2" != -* ]]; then
+                    HANDOFF_CONF="$2"; shift 2
+                else
+                    # Default to patch_handoff.conf if not specified
+                    HANDOFF_CONF="$ROOT_DIR/scripts/patch_handoff.conf"; shift
+                fi
+                ;;
+            --clean-output)
+                CLEAN_OUTPUT=1; shift ;;
+            --no-systemd)
+                NO_SYSTEMD=1; shift ;;
+            --log-systemd)
+                export SYSTEMD_TERMINAL_OUTPUT=1; shift ;;
+            -o|--output-dir)
+                [[ $# -lt 2 ]] && { log_error "--output-dir requires an argument"; exit 2; }
+                OUTPUT_DIR="$2"
+                shift 2 ;;
+            -b|--build-dir)
+                [[ $# -lt 2 ]] && { log_error "--build-dir requires an argument"; exit 2; }
+                BUILD_DIR="$2"; shift 2 ;;
+            --cfg-logs)
+                CONFIGURE_NEXTSILICON_LOGS=1; shift ;;
+            *)
+                log_error "Unknown option: $1"
+                log_error "Try --help for usage."
+                exit 2 ;;
+        esac
+    done
+}
+
+# Validate and set build directory paths
+validate_build_dir() {
+    BUILD_DIR_ABS="$(realpath "$BUILD_DIR")"
+    BIN_DIR="$BUILD_DIR_ABS"
+
+    if [[ ! -d "$BIN_DIR" ]]; then
+        log_error "bin directory not found: $BIN_DIR"
+        exit 3
+    fi
+}
+
+# Validate run_flow.sh existence
+validate_run_flow() {
+    if [[ ! -x "$RUN_FLOW" ]]; then
+        log_error "Cannot find run_flow.sh at $RUN_FLOW"
+        exit 4
+    fi
+}
+
+# Prepare output directory
+prepare_output_dir() {
+    # If OUTPUT_DIR is the default "test_results", generate subdirectory from tag or name
+    if [[ "$OUTPUT_DIR" == "test_results" ]]; then
+        local dir_name=""
+        # Try to extract directory name from tags first
+        if [[ ${#SELECTED_TAGS[@]} -gt 0 ]]; then
+            # Use the first tag, replace slashes with underscores
+            dir_name="${SELECTED_TAGS[0]//\//_}"
+        # If no tags, try to extract from name
+        elif [[ ${#REQUESTED_SPECS[@]} -gt 0 ]]; then
+            # Use the first spec, remove filter part after colon
+            dir_name="${REQUESTED_SPECS[0]%%:*}"
+        fi
+        
+        # If we found a name, add it to the output directory
+        if [[ -n "$dir_name" ]]; then
+            OUTPUT_DIR="$ROOT_DIR/test_results/$dir_name"
+        else
+            OUTPUT_DIR="$ROOT_DIR/test_results/All_binaries"
+        fi
+    else
+        # OUTPUT_DIR was explicitly provided, just make it absolute if relative
+        if [[ "$OUTPUT_DIR" != /* ]]; then
+            OUTPUT_DIR="$ROOT_DIR/test_results/$OUTPUT_DIR"
+        fi
+    fi
+    
+    # Create directory first, then resolve to absolute path
+    mkdir -p "$OUTPUT_DIR"
+    mkdir -p "$OUTPUT_DIR/logs"
+    mkdir -p "$OUTPUT_DIR/xml"
+}
+
+# Function to dynamically get tests from ctest based on label
+get_tests_by_label() {
+    local label="$1"
+    local build_dir="$2"
+    local tests=()
+    
+    # Run ctest from build directory and parse JSON output
+    local json_output
+    if json_output=$(cd "$build_dir" && ctest -L "$label" --show-only=json-v1 2>/dev/null); then
+        # Extract test names using jq if available, otherwise use grep/sed
+        if command -v jq >/dev/null 2>&1; then
+            # Parse JSON to find tests with the specified label using jq
+            while IFS= read -r test_name; do
+                if [[ -n "$test_name" ]]; then
+                    # Test names from CMake now match binary names directly
+                    tests+=("$test_name")
+                fi
+            done < <(echo "$json_output" | jq -r ".tests[] | select(.properties[] | select(.name == \"LABELS\") | .value[] | contains(\"$label\")) | .name" 2>/dev/null || true)
+        else
+            # Fallback: parse JSON manually using regex when jq is not available
+            while IFS= read -r line; do
+                if [[ "$line" =~ \"name\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then
+                    test_name="${BASH_REMATCH[1]}"
+                    # Test names from CMake now match binary names directly
+                    tests+=("$test_name")
+                fi
+            done < <(echo "$json_output" | grep -A 20 "\"$label\"" | grep -E '"name"[[:space:]]*:')
+        fi
+    fi
+
+    # Check if we found any tests
+    if [[ ${#tests[@]} -eq 0 ]]; then
+        log_warn "No tests found with label '$label'"
+        return 1
+    fi
+
+    printf '%s\n' "${tests[@]}"
+}
+
+# Function to get tests that have ALL specified labels (AND logic)
+get_tests_by_multiple_labels() {
+    local labels="$1"  # slash-separated labels like "correctness/memory"
+    local build_dir="$2"
+    local tests=()
+    
+    # Split labels by slash
+    IFS='/' read -ra LABEL_ARRAY <<< "$labels"
+    local num_labels=${#LABEL_ARRAY[@]}
+    
+    if [[ $num_labels -lt 2 ]]; then
+        log_error "Multiple labels expected (e.g., correctness/memory), got: $labels"
+        return 1
+    fi
+    
+    # Run ctest from build directory and parse JSON output
+    local json_output
+    if json_output=$(cd "$build_dir" && ctest --show-only=json-v1 2>/dev/null); then
+        # Extract test names using jq if available, otherwise use grep/sed
+        if command -v jq >/dev/null 2>&1; then
+            # Parse JSON to find tests that have ALL specified labels
+            # Use a simpler approach: check each test individually
+            while IFS= read -r test_obj; do
+                local test_name=$(echo "$test_obj" | jq -r '.name')
+                local labels=$(echo "$test_obj" | jq -r '.properties[] | select(.name == "LABELS") | .value[]')
+                
+                # Check if all required labels are present
+                local found_all=true
+                for required_label in "${LABEL_ARRAY[@]}"; do
+                    if ! echo "$labels" | grep -q "^${required_label}$"; then
+                        found_all=false
+                        break
+                    fi
+                done
+                
+                if [[ "$found_all" == true ]]; then
+                    # Test names from CMake now match binary names directly
+                    tests+=("$test_name")
+                fi
+            done < <(echo "$json_output" | jq -c '.tests[]' 2>/dev/null || true)
+        else
+            # Fallback: parse JSON manually for multiple labels
+            local found_tests=()
+            local test_name=""
+            local in_test=false
+            local labels_found=0
+            
+            while IFS= read -r line; do
+                # Check for test name
+                if [[ "$line" =~ \"name\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then
+                    test_name="${BASH_REMATCH[1]}"
+                    in_test=true
+                    labels_found=0
+                elif [[ "$in_test" == true && "$line" =~ \"LABELS\" ]]; then
+                    # Check if this test has all required labels
+                    for label in "${LABEL_ARRAY[@]}"; do
+                        if echo "$line" | grep -q "\"$label\""; then
+                            ((labels_found++))
+                        fi
+                    done
+                    
+                    # If we found all labels, add this test
+                    if [[ $labels_found -eq $num_labels ]]; then
+                        # Test names from CMake now match binary names directly
+                        found_tests+=("$test_name")
+                    fi
+                    in_test=false
+                fi
+            done < <(echo "$json_output")
+            
+            tests=("${found_tests[@]}")
+        fi
+    fi
+
+    # Check if we found any tests
+    if [[ ${#tests[@]} -eq 0 ]]; then
+        log_warn "No tests found with all labels: $labels"
+        return 1
+    fi
+
+    printf '%s\n' "${tests[@]}"
+}
+
+# Discover or select test binaries based on user input
+discover_tests() {
+    SELECTED=()
+    if [[ ${#REQUESTED_SPECS[@]} -eq 0 && ${#SELECTED_TAGS[@]} -eq 0 ]]; then
+        # Default discovery - find all executable binaries
+        log_info "No selection flags provided, discovering all available binaries..."
+        while IFS= read -r -d '' file; do
+            SELECTED+=("$(basename "$file")")
+        done < <(find "$BIN_DIR" -maxdepth 1 -type f -perm -u+x -print0 | sort -z)
+    else
+        for tag in "${SELECTED_TAGS[@]}"; do
+            temp_file="/tmp/${tag//\//_}_tests.txt"  # Replace slashes with underscores for filename
+            if [[ "$tag" == *"/"* ]]; then
+                # Handle slash-separated tags (AND logic)
+                log_info "Looking for tests with all tags: $tag"
+                if get_tests_by_multiple_labels "$tag" "$BUILD_DIR_ABS" > "$temp_file"; then
+                    readarray -t TAG_TESTS < "$temp_file"
+                    SELECTED+=("${TAG_TESTS[@]}")
+                fi
+            else
+                # Handle single tags (OR logic)
+                if get_tests_by_label "$tag" "$BUILD_DIR_ABS" > "$temp_file"; then
+                    readarray -t TAG_TESTS < "$temp_file"
+                    SELECTED+=("${TAG_TESTS[@]}")
+                fi
+            fi
+            rm -f "$temp_file"
+        done
+        # Add explicit specs (bin or bin:filter)
+        SELECTED+=("${REQUESTED_SPECS[@]}")
+        
+        # Exit only if no tests were selected at all
+        if [[ ${#SELECTED[@]} -eq 0 ]]; then
+            log_error "No tests found matching the specified criteria"
+            exit 1
+        fi
+    fi
+}
+
+# Deduplicate selected tests
+deduplicate_tests() {
+    FINAL_SPECS=()
+    declare -A SEEN_FINAL=()  # Associative array to track already seen test specs
+    for spec in "${SELECTED[@]}"; do
+        [[ -z "$spec" ]] && continue
+        if [[ -z "${SEEN_FINAL[$spec]:-}" ]]; then
+            FINAL_SPECS+=("$spec")
+            SEEN_FINAL[$spec]=1
+        fi
+    done
+}
+
+# Build test case arguments for run_flow.sh
+build_test_cases() {
+    TEST_CASES=()
+    for spec in "${FINAL_SPECS[@]}"; do
+        # Skip if spec looks like a flag (starts with --)
+        if [[ "$spec" == --* ]]; then
+            log_error "Invalid test name (looks like a flag): $spec"
+            log_error "Did you forget to use --name or --tag to specify tests?"
+            exit 2
+        fi
+        # Split spec into binary name and optional filter (format: "binary:filter")
+        bin_part="${spec%%:*}"
+        filter_part="${spec#*:}"
+        is_filtered=0
+        if [[ "$spec" != "$bin_part" ]]; then
+            is_filtered=1
+        fi
+        if [[ ! -x "$BIN_DIR/$bin_part" ]]; then
+            log_error "Test binary not found or not executable: $BIN_DIR/$bin_part"
+            exit 3
+        fi
+        # We pass the filter part through; run_flow.sh will decide if it applies (gtest) or ignore for non-gtest.
+        if [[ $is_filtered -eq 1 ]]; then
+            TEST_CASES+=("--test" "$bin_part:$filter_part")
+        else
+            TEST_CASES+=("--test" "$bin_part:$bin_part")
+        fi
+    done
+}
+
+# Function to merge configuration patch with base runtime configuration
+merge_config() {
+    local patch_file="$1"
+    local output_dir="$2"
+    local output_filename="${3:-patched_next_runtime.conf}"
+    local config_type="${4:-configuration}"
+    local include_optimizer_pi="${5:-false}"
+    
+    log_info "Merging ${config_type} patch..." >&2
+
+    local patched_conf="$output_dir/$output_filename"
+    local merge_script="${NEXT_HOME}/bin/merge_runtime_conf.py"
+
+    if [[ ! -f "$merge_script" ]]; then
+        log_error "merge_runtime_conf.py not found at:[$merge_script]"
+        exit 1
+    fi
+
+    if [[ ! -f "$patch_file" ]]; then
+        log_error "Patch file not found: $patch_file"
+        exit 1
+    fi
+    
+    # Create temporary patch file
+    local temp_patch_file="${patch_file}.tmp"
+    
+    # Copy the base config file
+    cp "$patch_file" "$temp_patch_file"
+    
+    # If --cfg-logs was specified, add optimizer-pi section
+    if [[ "$include_optimizer_pi" == "true" ]]; then
+        # Append optimizer-pi section to the temp file (ensure newline before)
+        echo "" >> "$temp_patch_file"
+        cat >> "$temp_patch_file" <<EOF
+optimizer-pi:
+  dump-ir-folder: ${output_dir}/../dump_ir/
+EOF
+    fi
+    
+    # Run the merge with the processed patch file
+    python "$merge_script" "$temp_patch_file" "$patched_conf" >&2
+    
+    # Clean up temporary file
+    rm -f "$temp_patch_file"
+
+    if [[ ! -f "$patched_conf" ]]; then
+        log_error "Failed to generate patched configuration: $patched_conf"
+        exit 1
+    fi
+    
+    # Return the path to the patched configuration
+    echo "$patched_conf"
+}
+
+# Build arguments for run_flow.sh
+build_flow_args() {
+    # Forward pass-through args as repeated --extra-arg options
+    EXTRA_ARGS_FOR_FLOW=()
+    for a in "${PASS_THROUGH_ARGS[@]}"; do
+        EXTRA_ARGS_FOR_FLOW+=("--extra-arg" "$a")
+    done
+
+    FLOW_ARGS=(--build-dir "$BUILD_DIR_ABS" --output-dir "$OUTPUT_DIR" "${EXTRA_ARGS_FOR_FLOW[@]}" "${TEST_CASES[@]}")
+
+    # Add arguments based on options
+    # Handle HANDOFF_CONF first (takes precedence if both are set)
+    if [[ -n "$HANDOFF_CONF" ]]; then
+        local include_optimizer="false"
+        if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
+            include_optimizer="true"
+        fi
+        PATCHED_CONF=$(merge_config "$HANDOFF_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "handoff configuration" "$include_optimizer")
+        FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
+    elif [[ -n "$TELEMLESS_CONF" ]]; then
+        local include_optimizer="false"
+        if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
+            include_optimizer="true"
+        fi
+        PATCHED_CONF=$(merge_config "$TELEMLESS_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "telemless configuration" "$include_optimizer")  # Merge config files
+        FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
+    elif [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
+        # If --cfg-logs is used without --telemless or --handoff, create a minimal config with just optimizer-pi
+        # and merge it with the base runtime configuration
+        local temp_patch_file="${OUTPUT_DIR}/optimizer_pi_patch.conf"
+        mkdir -p "$OUTPUT_DIR"
+        cat > "$temp_patch_file" <<EOF
+optimizer-pi:
+  dump-ir-folder: ${OUTPUT_DIR}/../dump_ir/
+EOF
+        # Merge the patch with base runtime configuration using merge_config
+        # Pass "false" for include_optimizer_pi since the patch file already contains it
+        PATCHED_CONF=$(merge_config "$temp_patch_file" "$OUTPUT_DIR" "optimizer_pi.conf" "optimizer-pi configuration" "false")
+        FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
+        # Clean up temporary patch file
+        rm -f "$temp_patch_file"
+    fi
+    if [[ $HANDOFF -eq 1 ]]; then
+        FLOW_ARGS+=(--handoff)
+    fi
+    if [[ -n "$TEST_TYPE" ]]; then
+        FLOW_ARGS+=(--test-type "$TEST_TYPE")
+    fi
+    if [[ -n "$GTEST_FORMAT" ]]; then
+        FLOW_ARGS+=(--gtest-format "$GTEST_FORMAT")
+    fi
+    if [[ $NO_SYSTEMD -eq 1 ]]; then
+        FLOW_ARGS+=(--no-systemd)
+    fi
+    if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
+        FLOW_ARGS+=(--cfg-logs)
+    fi
+}
+
+# Main function
+main() {
+    # Parse arguments
+    parse_args "$@"
+
+    # Export CLEAN_OUTPUT for child processes (run_flow.sh sources log_utils.sh)
+    export CLEAN_OUTPUT
+    
+    # Validate build directory
+    validate_build_dir
+
+    # Validate run_flow.sh
+    validate_run_flow
+
+    # Prepare output directory
+    prepare_output_dir
+    
+    # Discover tests
+    discover_tests
+    
+    # Deduplicate
+    deduplicate_tests
+    
+    # Build test cases
+    build_test_cases
+    
+    log_info "Using build dir: $BUILD_DIR_ABS"
+    log_info "Running test specs:"
+    printf '%s\n' "${FINAL_SPECS[@]}" ''
+    
+    # Build flow arguments
+    build_flow_args
+    
+    # Run tests
+    "$RUN_FLOW" "${FLOW_ARGS[@]}"
+    
+    log_info "Finished tests execution."
+}
+
+# Run main if script is executed directly
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

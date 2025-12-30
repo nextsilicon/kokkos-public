@@ -1,0 +1,415 @@
+#!/bin/bash
+
+# Strict mode: exit on error, unset var usage, and pipeline failure
+set -euo pipefail
+IFS=$'\n\t'
+
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+KOKKOS_ROOT="$(cd "$SCRIPTS_DIR/../../../../" && pwd)"
+NEXTQA_RUNNER="$SCRIPTS_DIR/nextqa_runner.sh"
+TEST_SUITES_CONFIG="$SCRIPTS_DIR/test_suites.json"
+
+# Source logging utilities
+source "$SCRIPTS_DIR/log_utils.sh"
+LOG_COMPONENT="TEST-SUITE"
+
+# ============================================================
+# TOP-LEVEL TEST SUITE RUNNER
+# ============================================================
+# Orchestrates predefined test suites from test_suites.json via nextqa_runner.sh.
+# Entry point for CI and bulk/manual test runs.
+#
+
+usage() {
+    cat <<'EOF'
+Usage: ./test.sh --suite <suite_name>
+
+Runs predefined test suites via nextqa_runner.sh.
+
+OPTIONS:
+    --suite <suite_name>    Run a specific test suite (nightly, pkg, PR)
+    -h, --help              Show this help and exit
+
+AVAILABLE SUITES:
+    nightly                 Nightly test suite with parallel and memory tests
+    pkg                     Package test suite with nextapi, app, and benchmark tests
+    PR                      Pull request test suite with specific gtest and handoff tests
+
+EXAMPLES:
+    ./test.sh --suite nightly
+    ./test.sh --suite pkg
+    ./test.sh --suite PR
+
+EXIT CODES:
+    0   Success (all tests in suite passed)
+    1   Failure (any test in suite failed)
+    2   CLI usage error
+    3   Suite not found
+    4   Configuration file not found
+    5   nextqa_runner.sh not found
+EOF
+}
+
+# Parse command line arguments
+parse_args() {
+    local suite_name=""
+    
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --suite)
+                [[ $# -lt 2 ]] && { log_error "--suite requires an argument"; exit 2; }
+                suite_name="$2"
+                shift 2
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                log_error "Unknown option: $1"
+                log_error "Try --help for usage."
+                exit 2
+                ;;
+        esac
+    done
+    
+    if [[ -z "$suite_name" ]]; then
+        log_error "--suite is required"
+        log_error "Try --help for usage."
+        exit 2
+    fi
+    
+    echo "$suite_name"
+}
+
+# Validate dependencies
+validate_dependencies() {
+    if [[ ! -f "$TEST_SUITES_CONFIG" ]]; then
+        log_error "Test suites configuration file not found: $TEST_SUITES_CONFIG"
+        exit 4
+    fi
+    
+    if [[ ! -x "$NEXTQA_RUNNER" ]]; then
+        log_error "nextqa_runner.sh not found or not executable: $NEXTQA_RUNNER"
+        exit 5
+    fi
+}
+
+# Load test suite from JSON configuration
+# Returns name:command pairs, one per line
+load_test_suite() {
+    local suite_name="$1"
+    local config_file="$2"
+    
+    # Check if jq is available for JSON parsing
+    if command -v jq >/dev/null 2>&1; then
+        # Use jq to extract the suite entries as [name, command] arrays
+        local entries
+        if entries=$(jq -r ".$suite_name[]? | if type == \"array\" then \"\(.[0]):\(.[1])\" else . end" "$config_file" 2>/dev/null); then
+            if [[ -n "$entries" && "$entries" != "null" ]]; then
+                echo "$entries"
+                return 0
+            fi
+        fi
+    else
+        # Fallback: parse JSON manually
+        log_warn "jq not available, using fallback JSON parsing"
+        local in_suite=false
+        local entries=()
+        local brace_count=0
+        local bracket_count=0
+        local in_array=false
+        local current_name=""
+        local current_command=""
+        local collecting_name=true
+        
+        while IFS= read -r line; do
+            # Check if we're entering the target suite
+            if [[ "$line" =~ \"$suite_name\"[[:space:]]*:[[:space:]]*\[ ]]; then
+                in_suite=true
+                continue
+            fi
+            
+            # If we're in the suite, collect entries
+            if [[ "$in_suite" == true ]]; then
+                # Track bracket nesting for arrays
+                if [[ "$line" =~ \[ ]]; then
+                    ((bracket_count++))
+                    in_array=true
+                    collecting_name=true
+                    current_name=""
+                    current_command=""
+                elif [[ "$line" =~ \] ]]; then
+                    ((bracket_count--))
+                    if [[ $bracket_count -eq 0 ]]; then
+                        in_array=false
+                        # Save the entry if we have both name and command
+                        if [[ -n "$current_name" && -n "$current_command" ]]; then
+                            entries+=("$current_name:$current_command")
+                        fi
+                    fi
+                fi
+                
+                # Extract name (first quoted string in array)
+                if [[ "$in_array" == true && "$collecting_name" == true && "$line" =~ \"([^\"]+)\" ]]; then
+                    current_name="${BASH_REMATCH[1]}"
+                    collecting_name=false
+                # Extract command (second quoted string in array, containing nextqa_runner.sh)
+                elif [[ "$in_array" == true && "$collecting_name" == false && "$line" =~ \"([^\"]*nextqa_runner\.sh[^\"]*)\" ]]; then
+                    current_command="${BASH_REMATCH[1]}"
+                fi
+                
+                # Count braces to know when we exit the suite array
+                if [[ "$line" =~ \{ ]]; then
+                    ((brace_count++))
+                elif [[ "$line" =~ \} ]]; then
+                    ((brace_count--))
+                    if [[ $brace_count -lt 0 ]]; then
+                        break
+                    fi
+                fi
+            fi
+        done < "$config_file"
+        
+        if [[ ${#entries[@]} -gt 0 ]]; then
+            printf '%s\n' "${entries[@]}"
+            return 0
+        fi
+    fi
+    
+    return 1
+}
+
+# Execute a single command from the test suite
+# Sets TEST_TOTAL and TEST_FAILED global variables for aggregation
+execute_command() {
+    local test_name="$1"
+    local command="$2"
+    local command_num="$3"
+    local total_commands="$4"
+    
+    log_info "Running test $command_num/$total_commands: $test_name"
+    log_info "Command: $command"
+    
+    # Change to kokkos root directory to ensure relative paths work correctly
+    cd "$KOKKOS_ROOT"
+    
+    # Add output directory based on test name
+    # nextqa_runner.sh will prepend $ROOT_DIR/test_results/ to relative paths
+    # So we just pass the test name as a subdirectory
+    local output_dir="$test_name"
+    
+    # Check if command already has --output-dir or -o
+    if [[ "$command" =~ --output-dir[[:space:]]+[^[:space:]]+ ]] || [[ "$command" =~ -o[[:space:]]+[^[:space:]]+ ]]; then
+        # Replace existing output-dir
+        command=$(echo "$command" | sed -E 's/(--output-dir|-o)[[:space:]]+[^[:space:]]+/--output-dir '"$output_dir"'/')
+    else
+        # Add output-dir before the command ends
+        command="$command --output-dir $output_dir"
+    fi
+    
+    # Initialize statistics
+    TEST_TOTAL=0
+    TEST_FAILED=0
+    
+    # Use a temporary file to capture output while still showing it in real-time
+    local temp_output=$(mktemp)
+    trap "rm -f '$temp_output'" EXIT
+    
+    # Execute command with tee to both display and capture output
+    local exit_code=0
+    eval "$command" 2>&1 | tee "$temp_output" || exit_code=$?
+    
+    # Parse test summary from captured output
+    if [[ -f "$temp_output" ]]; then
+        # Extract "Total tests: X" and "Failed tests: Y" from the summary
+        if grep -q "Total tests:" "$temp_output"; then
+            local total_line=$(grep "Total tests:" "$temp_output" | head -1)
+            if [[ "$total_line" =~ Total[[:space:]]+tests:[[:space:]]+([0-9]+) ]]; then
+                TEST_TOTAL="${BASH_REMATCH[1]}"
+            fi
+        fi
+        if grep -q "Failed tests:" "$temp_output"; then
+            local failed_line=$(grep "Failed tests:" "$temp_output" | head -1)
+            if [[ "$failed_line" =~ Failed[[:space:]]+tests:[[:space:]]+([0-9]+) ]]; then
+                TEST_FAILED="${BASH_REMATCH[1]}"
+            fi
+        fi
+    fi
+    
+    # Clean up temp file
+    rm -f "$temp_output"
+    
+    if [[ $exit_code -eq 0 ]]; then
+        log_success "Test $command_num/$total_commands ($test_name) completed successfully"
+        return 0
+    else
+        log_error "Test $command_num/$total_commands ($test_name) failed"
+        return 1
+    fi
+}
+
+# Format duration in seconds to human-readable format
+format_duration() {
+    local total_seconds=$1
+    local hours=$((total_seconds / 3600))
+    local minutes=$(((total_seconds % 3600) / 60))
+    local seconds=$((total_seconds % 60))
+    
+    if [[ $hours -gt 0 ]]; then
+        printf "%dh %dm %ds" "$hours" "$minutes" "$seconds"
+    elif [[ $minutes -gt 0 ]]; then
+        printf "%dm %ds" "$minutes" "$seconds"
+    else
+        printf "%ds" "$seconds"
+    fi
+}
+
+# Run the test suite
+run_test_suite() {
+    local suite_name="$1"
+    local config_file="$2"
+    
+    log_info "Starting test suite: $suite_name"
+    section_separator "Test Suite: $suite_name"
+    
+    # Record start time
+    local suite_start_time=$(date +%s)
+    
+    # Load the test suite entries (name:command pairs)
+    local entries
+    if ! entries=$(load_test_suite "$suite_name" "$config_file"); then
+        log_error "Test suite '$suite_name' not found in configuration"
+        log_error "Available suites: nightly, pkg, PR"
+        exit 3
+    fi
+    
+    # Convert entries to arrays
+    local -a test_names=()
+    local -a commands=()
+    while IFS= read -r line; do
+        if [[ -n "$line" ]]; then
+            # Split name:command
+            local test_name="${line%%:*}"
+            local command="${line#*:}"
+            test_names+=("$test_name")
+            commands+=("$command")
+        fi
+    done <<< "$entries"
+    
+    local total_commands=${#commands[@]}
+    local failed_commands=0
+    
+    if [[ $total_commands -eq 0 ]]; then
+        log_warn "No commands found in suite '$suite_name'"
+        return 0
+    fi
+    
+    log_info "Found $total_commands test(s) in suite '$suite_name'"
+    
+    # Track statistics and failing tests
+    local suite_total_tests=0
+    local suite_failed_tests=0
+    local suite_failed_test_names=()
+    local command_num=1
+    
+    # Execute each test
+    for i in "${!commands[@]}"; do
+        # Execute and capture statistics (TEST_TOTAL and TEST_FAILED are set by execute_command)
+        if ! execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands"; then
+            ((failed_commands++))
+            suite_failed_test_names+=("${test_names[$i]}")
+        fi
+        
+        # Aggregate test statistics
+        suite_total_tests=$((suite_total_tests + TEST_TOTAL))
+        suite_failed_tests=$((suite_failed_tests + TEST_FAILED))
+        
+        ((command_num++))
+    done
+    
+    # Record end time and calculate duration
+    local suite_end_time=$(date +%s)
+    local suite_duration=$((suite_end_time - suite_start_time))
+    local formatted_duration=$(format_duration $suite_duration)
+    
+    # Determine summary log file path
+    local summary_log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_summary.log"
+    
+    # Print comprehensive suite summary (both to terminal and log file)
+    # Redirect stderr to stdout to capture log_error output as well
+    {
+        section_separator "Suite Summary: $suite_name"
+        echo ""
+        echo "Suite Test Summary:"
+        echo "==================="
+        echo "Total test groups: $total_commands"
+        echo "Failed test groups: $failed_commands"
+        echo "Total execution time: $formatted_duration"
+        echo ""
+        echo "Aggregated Test Results:"
+        echo "Total individual tests: $suite_total_tests"
+        echo "Failed individual tests: $suite_failed_tests"
+        
+        if [[ $suite_total_tests -gt 0 ]]; then
+            local success_rate=$(( (suite_total_tests - suite_failed_tests) * 100 / suite_total_tests ))
+            echo "Success rate: ${success_rate}%"
+        fi
+        echo ""
+        
+        # List failing tests if any
+        if [[ ${#suite_failed_test_names[@]} -gt 0 ]]; then
+            echo "Failed test groups:"
+            for failed_test in "${suite_failed_test_names[@]}"; do
+                echo "  ❌ $failed_test"
+            done
+            echo ""
+        fi
+    } 2>&1 | tee -a "$summary_log_file"
+    
+    # Final status (also append to log file)
+    {
+        if [[ $failed_commands -eq 0 && $suite_failed_tests -eq 0 ]]; then
+            log_success "All test groups and individual tests in suite '$suite_name' completed successfully"
+        elif [[ $failed_commands -eq 0 ]]; then
+            log_warn "All test groups completed, but $suite_failed_tests individual test(s) failed"
+        else
+            log_error "$failed_commands test group(s) failed in suite '$suite_name'"
+        fi
+    } 2>&1 | tee -a "$summary_log_file"
+    
+    # Return appropriate exit code
+    if [[ $failed_commands -eq 0 && $suite_failed_tests -eq 0 ]]; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+# Main function
+main() {
+    # Check for help first
+    if [[ $# -gt 0 && ("$1" == "-h" || "$1" == "--help") ]]; then
+        usage
+        exit 0
+    fi
+    
+    # Parse arguments
+    local suite_name
+    suite_name=$(parse_args "$@")
+    
+    # Validate dependencies
+    validate_dependencies
+    
+    # Run the test suite
+    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG"; then
+        exit 0
+    else
+        exit 1
+    fi
+}
+
+# Run main if script is executed directly
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
