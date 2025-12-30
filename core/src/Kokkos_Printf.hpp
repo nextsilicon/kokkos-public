@@ -25,6 +25,8 @@ KOKKOS_FORCEINLINE_FUNCTION void printf(const char* format, Args... args) {
     sycl::ext::oneapi::experimental::printf("%s", format);
   else
     sycl::ext::oneapi::experimental::printf(format, args...);
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Add nsapi to printf from device
 #else
   if constexpr (sizeof...(Args) == 0)
     ::printf("%s", format);
