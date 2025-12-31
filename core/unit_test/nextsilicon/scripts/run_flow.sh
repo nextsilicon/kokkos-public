@@ -100,7 +100,9 @@ run_test() {
     local handoff="$3"  # handoff flag (true/false)
     local test_type="$4"  # test type: test, app, application, bench
     local gtest_format="$5"  # gtest output format (xml or json)
-    shift 5
+    local no_hardware="$6"  # no-hardware flag (true/false)
+    local load_state="$7"  # load-state flag (true/false)
+    shift 7
     local -a forwarded=("$@")
 
     local base_bin
@@ -171,9 +173,36 @@ run_test() {
         info "Non-gtest binary; running without gtest flags"
     fi
     
-    # Execute first run
-    if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "forwarded" "false" "$test_name"; then
-        return 1
+    # Execute first run or load state
+    if [[ "$load_state" == "true" ]]; then
+        # If --load-state is set, load saved state instead of running the test
+        section_separator "Loading state for ${test_name}"
+        # OUTPUT_DIR is already set to the test results directory for this test
+        # Construct path: core/unit_test/nextsilicon/test_results/{test_name}/saved_state
+        local saved_state_dir="${OUTPUT_DIR}/saved_state"
+        log "INFO" "LOAD-STATE" "📂 Loading application state from: $saved_state_dir"
+        if [[ ! -d "$saved_state_dir" ]]; then
+            error "❌ Saved state directory not found: $saved_state_dir"
+            return 1
+        fi
+        
+        # Record start time for state loading
+        local load_start_time=$(date +%s)
+        if nextcli application load "$saved_state_dir"; then
+            local load_end_time=$(date +%s)
+            local load_duration=$((load_end_time - load_start_time))
+            log "SUCCESS" "LOAD-STATE" "✅ $test_name state loaded successfully (took ${load_duration}s)"
+        else
+            local load_end_time=$(date +%s)
+            local load_duration=$((load_end_time - load_start_time))
+            error "❌ $test_name state load failed (took ${load_duration}s)"
+            return 1
+        fi
+    else
+        # Normal execution: run the test
+        if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "forwarded" "false" "$test_name"; then
+            return 1
+        fi
     fi
     
     # Run second time if handoff flag is enabled
@@ -183,12 +212,30 @@ run_test() {
             error "Failed to wait for handoff. Cannot proceed with test."
             return 1
         fi
-        log "INFO" "HANDOFF" "🔄 Running handoff execution (second run for optimization)..."
-        if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "handoff_forwarded" "true" "$test_name"; then
-            error "❌ $test_name handoff execution failed"
-            return 1
+        
+        if [[ "$no_hardware" == "true" ]]; then
+            # If --no-hardware is set, save state instead of running handoff execution
+            log "INFO" "SAVE-STATE" "💾 Saving application state (skipping handoff execution)..."
+            # OUTPUT_DIR is already set to the test results directory for this test
+            # Construct path: core/unit_test/nextsilicon/test_results/{test_name}/saved_state
+            local saved_state_dir="${OUTPUT_DIR}/saved_state"
+            mkdir -p "$saved_state_dir"
+            log "INFO" "SAVE-STATE" "Saving to: $saved_state_dir"
+            if nextcli application save "$saved_state_dir"; then
+                log "SUCCESS" "SAVE-STATE" "✅ $test_name state saved successfully"
+            else
+                error "❌ $test_name state save failed"
+                return 1
+            fi
+        else
+            # Normal handoff execution
+            log "INFO" "HANDOFF" "🔄 Running handoff execution (second run for optimization)..."
+            if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "handoff_forwarded" "true" "$test_name"; then
+                error "❌ $test_name handoff execution failed"
+                return 1
+            fi
+            log "SUCCESS" "HANDOFF" "✅ $test_name handoff execution completed successfully"
         fi
-        log "SUCCESS" "HANDOFF" "✅ $test_name handoff execution completed successfully"
     fi
     
     return 0
@@ -250,7 +297,9 @@ run_all_tests() {
     local handoff="$3"
     local test_type="$4"
     local gtest_format="$5"
-    shift 5
+    local no_hardware="$6"
+    local load_state="$7"
+    shift 7
     
     # Parse forwarded arguments
     local -a forwarded_args=()
@@ -270,7 +319,7 @@ run_all_tests() {
         # Split test_case into executable name and test filter (format: "binary:filter")
         local test_exe="${test_case%%:*}"
         local test_name="${test_case#*:}"
-        if ! run_test "$build_dir/$test_exe" "$test_name" "$handoff" "$test_type" "$gtest_format" "${forwarded_args[@]}"; then
+        if ! run_test "$build_dir/$test_exe" "$test_name" "$handoff" "$test_type" "$gtest_format" "$no_hardware" "$load_state" "${forwarded_args[@]}"; then
             ((failed++))
         fi
         
@@ -298,7 +347,9 @@ parse_arguments() {
     local -n no_systemd_ref=$6
     local -n test_type_ref=$7
     local -n gtest_format_ref=$8
-    shift 8
+    local -n no_hardware_ref=$9
+    local -n load_state_ref=${10}
+    shift 10
     
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -328,6 +379,14 @@ parse_arguments() {
                 ;;
             --no-systemd)
                 no_systemd_ref="true"
+                shift
+                ;;
+            --no-hardware)
+                no_hardware_ref="true"
+                shift
+                ;;
+            --load-state)
+                load_state_ref="true"
                 shift
                 ;;
             --test-type)
@@ -448,11 +507,13 @@ main() {
     local -a extra_args=()
     local handoff="false"
     local no_systemd="false"
+    local no_hardware="false"
+    local load_state="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
     
     # Parse arguments
-    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format "$@"
+    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state "$@"
     
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"
@@ -474,7 +535,7 @@ main() {
     info "Starting test execution..."
 
     # Run all tests using the run_all_tests function with fixed absolute paths
-    run_all_tests "$build_dir" "$output_dir" "$handoff" "$test_type" "$gtest_format" __FORWARDED_ARGS_START__ "${extra_args[@]}" __FORWARDED_ARGS_END__ "${test_cases[@]}"
+    run_all_tests "$build_dir" "$output_dir" "$handoff" "$test_type" "$gtest_format" "$no_hardware" "$load_state" __FORWARDED_ARGS_START__ "${extra_args[@]}" __FORWARDED_ARGS_END__ "${test_cases[@]}"
     failed_tests=$?  # Get actual number of failed tests
     total_tests=${#test_cases[@]}  # Dynamic number of tests
     

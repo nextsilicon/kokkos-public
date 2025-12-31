@@ -75,6 +75,8 @@ TELEMLESS_CONF=""
 HANDOFF=0
 HANDOFF_CONF=""
 NO_SYSTEMD=0
+NO_HARDWARE=0
+LOAD_STATE=0
 CLEAN_OUTPUT=0       # Flag to track if --clean-output was specified
 OUTPUT_DIR="test_results"
 BUILD_DIR="build/core/unit_test"
@@ -145,6 +147,10 @@ parse_args() {
                 CLEAN_OUTPUT=1; shift ;;
             --no-systemd)
                 NO_SYSTEMD=1; shift ;;
+            --no-hardware)
+                NO_HARDWARE=1; shift ;;
+            --load-state)
+                LOAD_STATE=1; shift ;;
             --log-systemd)
                 export SYSTEMD_TERMINAL_OUTPUT=1; shift ;;
             -o|--output-dir)
@@ -528,6 +534,12 @@ EOF
     fi
     if [[ $NO_SYSTEMD -eq 1 ]]; then
         FLOW_ARGS+=(--no-systemd)
+    fi
+    if [[ $NO_HARDWARE -eq 1 ]]; then
+        FLOW_ARGS+=(--no-hardware)
+    fi
+    if [[ $LOAD_STATE -eq 1 ]]; then
+        FLOW_ARGS+=(--load-state)
     fi
     if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
         FLOW_ARGS+=(--cfg-logs)

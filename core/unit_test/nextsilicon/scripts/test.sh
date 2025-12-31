@@ -22,12 +22,14 @@ LOG_COMPONENT="TEST-SUITE"
 
 usage() {
     cat <<'EOF'
-Usage: ./test.sh --suite <suite_name>
+Usage: ./test.sh --suite <suite_name> [OPTIONS]
 
 Runs predefined test suites via nextqa_runner.sh.
 
 OPTIONS:
     --suite <suite_name>    Run a specific test suite (nightly, pkg, PR)
+    --no-hardware           Skip handoff execution and save application state instead
+    --load-state            Skip initial test run and load saved state instead
     -h, --help              Show this help and exit
 
 AVAILABLE SUITES:
@@ -39,6 +41,8 @@ EXAMPLES:
     ./test.sh --suite nightly
     ./test.sh --suite pkg
     ./test.sh --suite PR
+    ./test.sh --suite smoke --no-hardware
+    ./test.sh --suite smoke --load-state
 
 EXIT CODES:
     0   Success (all tests in suite passed)
@@ -53,6 +57,8 @@ EOF
 # Parse command line arguments
 parse_args() {
     local suite_name=""
+    local no_hardware=""
+    local load_state=""
     
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -60,6 +66,14 @@ parse_args() {
                 [[ $# -lt 2 ]] && { log_error "--suite requires an argument"; exit 2; }
                 suite_name="$2"
                 shift 2
+                ;;
+            --no-hardware)
+                no_hardware="--no-hardware"
+                shift
+                ;;
+            --load-state)
+                load_state="--load-state"
+                shift
                 ;;
             -h|--help)
                 usage
@@ -79,7 +93,9 @@ parse_args() {
         exit 2
     fi
     
-    echo "$suite_name"
+    # Output suite name, no_hardware flag, and load_state flag (separated by newline for parsing)
+    # Use printf to ensure consistent output even with empty strings
+    printf '%s\n' "$suite_name" "$no_hardware" "$load_state"
 }
 
 # Validate dependencies
@@ -187,6 +203,8 @@ execute_command() {
     local command="$2"
     local command_num="$3"
     local total_commands="$4"
+    local no_hardware="$5"  # Optional --no-hardware flag
+    local load_state="$6"  # Optional --load-state flag
     
     log_info "Running test $command_num/$total_commands: $test_name"
     log_info "Command: $command"
@@ -206,6 +224,16 @@ execute_command() {
     else
         # Add output-dir before the command ends
         command="$command --output-dir $output_dir"
+    fi
+    
+    # Add --no-hardware flag if provided
+    if [[ -n "$no_hardware" ]]; then
+        command="$command $no_hardware"
+    fi
+    
+    # Add --load-state flag if provided
+    if [[ -n "$load_state" ]]; then
+        command="$command $load_state"
     fi
     
     # Initialize statistics
@@ -269,6 +297,8 @@ format_duration() {
 run_test_suite() {
     local suite_name="$1"
     local config_file="$2"
+    local no_hardware="$3"  # Optional --no-hardware flag
+    local load_state="$4"  # Optional --load-state flag
     
     log_info "Starting test suite: $suite_name"
     section_separator "Test Suite: $suite_name"
@@ -316,7 +346,7 @@ run_test_suite() {
     # Execute each test
     for i in "${!commands[@]}"; do
         # Execute and capture statistics (TEST_TOTAL and TEST_FAILED are set by execute_command)
-        if ! execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands"; then
+        if ! execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state"; then
             ((failed_commands++))
             suite_failed_test_names+=("${test_names[$i]}")
         fi
@@ -395,14 +425,21 @@ main() {
     fi
     
     # Parse arguments
-    local suite_name
-    suite_name=$(parse_args "$@")
+    local parse_result
+    parse_result=$(parse_args "$@")
+    # Parse the three lines: suite_name, no_hardware, load_state
+    # Use mapfile to read lines into an array for more reliable parsing
+    local -a parsed_values
+    mapfile -t parsed_values <<< "$parse_result"
+    local suite_name="${parsed_values[0]}"
+    local no_hardware="${parsed_values[1]:-}"
+    local load_state="${parsed_values[2]:-}"
     
     # Validate dependencies
     validate_dependencies
     
     # Run the test suite
-    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG"; then
+    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state"; then
         exit 0
     else
         exit 1

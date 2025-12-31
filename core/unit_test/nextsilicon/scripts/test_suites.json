@@ -300,7 +300,11 @@
   "smoke": [
     ["mathematical_functions_absolute_value", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_absolute_value --handoff"],
     ["mathematical_functions_fma", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_fma --handoff"],
-    ["atomics_tpetra_max_abs", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics_tpetra_max_abs --handoff"]
+    ["atomics_tpetra_max_abs", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics_tpetra_max_abs --handoff"],
+    ["view_subview_memory_traits_construction", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_memory_traits_construction"]
+  ],
+  "smoke2": [
+    ["bit_manip_popcount", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_popcount --handoff"]
   ],
   "pkg": [
 
