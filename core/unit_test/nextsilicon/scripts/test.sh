@@ -197,7 +197,7 @@ load_test_suite() {
 }
 
 # Execute a single command from the test suite
-# Sets TEST_TOTAL and TEST_FAILED global variables for aggregation
+# Sets TEST_TOTAL, TEST_FAILED, and TEST_DURATION global variables for aggregation
 execute_command() {
     local test_name="$1"
     local command="$2"
@@ -239,6 +239,10 @@ execute_command() {
     # Initialize statistics
     TEST_TOTAL=0
     TEST_FAILED=0
+    TEST_DURATION=0
+    
+    # Record start time for this test (use integer seconds for portability)
+    local test_start_time=$(date +%s)
     
     # Use a temporary file to capture output while still showing it in real-time
     local temp_output=$(mktemp)
@@ -247,6 +251,10 @@ execute_command() {
     # Execute command with tee to both display and capture output
     local exit_code=0
     eval "$command" 2>&1 | tee "$temp_output" || exit_code=$?
+    
+    # Record end time and calculate duration
+    local test_end_time=$(date +%s)
+    TEST_DURATION=$((test_end_time - test_start_time))
     
     # Parse test summary from captured output
     if [[ -f "$temp_output" ]]; then
@@ -269,10 +277,10 @@ execute_command() {
     rm -f "$temp_output"
     
     if [[ $exit_code -eq 0 ]]; then
-        log_success "Test $command_num/$total_commands ($test_name) completed successfully"
+        log_success "Test $command_num/$total_commands ($test_name) completed successfully (took ${TEST_DURATION}s)"
         return 0
     else
-        log_error "Test $command_num/$total_commands ($test_name) failed"
+        log_error "Test $command_num/$total_commands ($test_name) failed (took ${TEST_DURATION}s)"
         return 1
     fi
 }
@@ -291,6 +299,78 @@ format_duration() {
     else
         printf "%ds" "$seconds"
     fi
+}
+
+# Generate JUnit XML for the test suite
+# Uses a temporary file to pass arrays between functions
+generate_junit_xml() {
+    local suite_name="$1"
+    local suite_duration="$2"
+    local total_commands="$3"
+    local failed_commands="$4"
+    local suite_total_tests="$5"
+    local suite_failed_tests="$6"
+    local results_file="$7"
+    
+    local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
+    local timestamp=$(date -u +"%Y-%m-%dT%H:%M:%S")
+    
+    # Ensure test_results directory exists
+    mkdir -p "$(dirname "$xml_file")"
+    
+    # Calculate total tests and failures
+    local total_tests=$suite_total_tests
+    local total_failures=$suite_failed_tests
+    local total_errors=0
+    local total_disabled=0
+    
+    # Write XML header
+    cat > "$xml_file" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="$total_tests" failures="$total_failures" disabled="$total_disabled" errors="$total_errors" time="$suite_duration" timestamp="$timestamp" name="$suite_name">
+  <testsuite name="$suite_name" tests="$total_commands" failures="$failed_commands" disabled="0" skipped="0" errors="0" time="$suite_duration" timestamp="$timestamp">
+EOF
+    
+    # Read test results from file and write test cases
+    while IFS='|' read -r name duration result test_total test_failed; do
+        # Escape XML special characters in test name
+        local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
+        
+        if [[ "$result" == "0" ]]; then
+            # Test passed
+            cat >> "$xml_file" <<EOF
+    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">
+EOF
+            if [[ $test_failed -gt 0 ]]; then
+                # Some individual tests failed within this test group
+                cat >> "$xml_file" <<EOF
+      <failure message="Test group passed but $test_failed out of $test_total individual test(s) failed" type="test_failure">
+        Test group '$escaped_name' completed but $test_failed out of $test_total individual test(s) failed
+      </failure>
+EOF
+            fi
+            cat >> "$xml_file" <<EOF
+    </testcase>
+EOF
+        else
+            # Test failed
+            cat >> "$xml_file" <<EOF
+    <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name">
+      <failure message="Test group failed" type="test_failure">
+        Test group '$escaped_name' failed with exit code $result
+      </failure>
+    </testcase>
+EOF
+        fi
+    done < "$results_file"
+    
+    # Write XML footer
+    cat >> "$xml_file" <<EOF
+  </testsuite>
+</testsuites>
+EOF
+    
+    log_info "JUnit XML report generated: $xml_file"
 }
 
 # Run the test suite
@@ -343,13 +423,22 @@ run_test_suite() {
     local suite_failed_test_names=()
     local command_num=1
     
+    # Temporary file to store test results for JUnit XML generation
+    local results_file=$(mktemp)
+    trap "rm -f '$results_file'" EXIT
+    
     # Execute each test
     for i in "${!commands[@]}"; do
-        # Execute and capture statistics (TEST_TOTAL and TEST_FAILED are set by execute_command)
-        if ! execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state"; then
+        # Execute and capture statistics (TEST_TOTAL, TEST_FAILED, and TEST_DURATION are set by execute_command)
+        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state"
+        local test_exit_code=$?
+        if [[ $test_exit_code -ne 0 ]]; then
             ((failed_commands++))
             suite_failed_test_names+=("${test_names[$i]}")
         fi
+        
+        # Store test results in temporary file (format: name|duration|exit_code|total|failed)
+        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}" >> "$results_file"
         
         # Aggregate test statistics
         suite_total_tests=$((suite_total_tests + TEST_TOTAL))
@@ -362,6 +451,10 @@ run_test_suite() {
     local suite_end_time=$(date +%s)
     local suite_duration=$((suite_end_time - suite_start_time))
     local formatted_duration=$(format_duration $suite_duration)
+    
+    # Generate JUnit XML report
+    generate_junit_xml "$suite_name" "$suite_duration" "$total_commands" "$failed_commands" \
+                       "$suite_total_tests" "$suite_failed_tests" "$results_file"
     
     # Determine summary log file path
     local summary_log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_summary.log"
@@ -387,14 +480,20 @@ run_test_suite() {
         fi
         echo ""
         
-        # List failing tests if any
-        if [[ ${#suite_failed_test_names[@]} -gt 0 ]]; then
-            echo "Failed test groups:"
-            for failed_test in "${suite_failed_test_names[@]}"; do
-                echo "  ❌ $failed_test"
-            done
-            echo ""
-        fi
+        # List all test groups with their individual execution times
+        echo "Test Groups:"
+        echo "------------"
+        while IFS='|' read -r name duration result test_total test_failed; do
+            # Convert duration to integer (remove any decimal part)
+            local duration_int=${duration%.*}
+            local test_duration_formatted=$(format_duration ${duration_int:-0})
+            if [[ "$result" == "0" ]]; then
+                echo "  ✅ $name (${test_duration_formatted})"
+            else
+                echo "  ❌ $name (${test_duration_formatted})"
+            fi
+        done < "$results_file"
+        echo ""
     } 2>&1 | tee -a "$summary_log_file"
     
     # Final status (also append to log file)
