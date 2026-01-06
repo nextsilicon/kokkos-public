@@ -77,7 +77,7 @@ multibranchPipelineJob('kokkos') {
               triggeredBranchesRegex('^PR-\\d+$')
             }
             triggerPRCommentBranchProperty {
-              commentBody('ci-pr-head')
+              commentBody('(?<!`)\\[ci-.*\\](?!`)')
               addReaction(true)
             }
             triggerPRLabelBranchProperty {

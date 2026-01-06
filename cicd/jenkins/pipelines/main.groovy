@@ -1,9 +1,6 @@
-@Library('nextci@master') _
+@Library('nextci@multiplyrun') _
 
 import groovy.transform.Field
-import org.nextsilicon.Builder
-
-@Field String NEXT_HOME = '/opt/nextsilicon/'
 
 // This string will be in every comment written by Jenkins.
 // Jenkins will also delete any comments written by it before adding.
@@ -14,28 +11,37 @@ import org.nextsilicon.Builder
 // so people may trigger next run by adding it back.
 @Field String GITHUB_LABEL_REGEX = 'ci-pr-head'
 
+@Field String JOB_TYPE = ""
 
-def doStages(String PLATFORM, String BUILD_TYPE) {
+@Field def ALL_TEST_SUITES = [
+    // suite_name to is_maverick_needed mapping
+    prhead:   false,
+    smoke:    true,
+    smoke2:   true,
+    nightly1: true,
+    nightly2: true,
+    nightly3: true,
+    nightly4: true,
+    nightly5: true,
+]
+
+@Field def TEST_SUITES_TO_RUN_NOW = []
+
+def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean withMaverick) {
+    String permissionCommand = withMaverick ? 'sudo' : ''
     // This function does scripted pipeline.
     // It's a series of `stage` directives.
     stage('Checkout repo') {
-        sh script: "rm -rf ${NEXT_HOME}; mkdir -p ${NEXT_HOME}"
-        Builder builder = new Builder(ctx: this)
-        builder.checkoutRepo(env.BRANCH_NAME, env.BRANCH_NAME)
+        sh "rm -rf ${NEXT_HOME}"
+        sh "${permissionCommand} mkdir -p ${NEXT_HOME} || true"
+        def scm_object = checkout scm
     }
     println "After 'Checkout repo' stage"
 
-    String toolchain_version = ''
+    // String toolchain_version = ''
     String runtime_version = ''
 
     stage('Get versions') {
-        String toolchain_version_file = './TOOLCHAIN_VERSION'
-        if (fileExists(toolchain_version_file)) {
-            toolchain_version = readFile file: toolchain_version_file
-            toolchain_version = toolchain_version.trim()
-        } else {
-            error "${toolchain_version_file} does not exist"
-        }
         String runtime_version_file = './RUNTIME_VERSION'
         if (fileExists(runtime_version_file)) {
             runtime_version = readFile file: runtime_version_file
@@ -43,73 +49,102 @@ def doStages(String PLATFORM, String BUILD_TYPE) {
         } else {
             error "${runtime_version_file} does not exist"
         }
-        println "toolchain_version is ${toolchain_version}, runtime_version is ${runtime_version}"
+        //println "toolchain_version is ${toolchain_version}"
+        println "runtime_version is ${runtime_version}"
     }
 
-    stage('Download toolchain') {
-        sh label: "Downloading nextllvm-project package for ${PLATFORM}",
+    stage('Download and Install sw-kit') {
+        sh label: "Downloading stable sw-kit for ${PLATFORM}, version ${runtime_version}",
            script: """
-        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/nextllvm/${PLATFORM}/*nextllvm-${toolchain_version}*rpm' -latest -download
+        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/rc/${PLATFORM}/${runtime_version}/stable-next-sw-kit*${runtime_version}*.sh' -latest -download
         """
-    }
-    println "After 'Download toolchain' stage"
 
-    stage('Install toolchain') {
-        sh label: "Installing nextllvm-project package for ${PLATFORM}",
-           script: "rpm -Uvh nextllvm-${toolchain_version}*.rpm"
+        sh label: "Installing sw-kit for ${PLATFORM}",
+           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh"
     }
-    println "After 'Install toolchain' stage"
-
-    stage('Download runtime') {
-        sh label: "Downloading runtime package for ${PLATFORM}",
-           script: """
-        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/nextutils/${PLATFORM}/master/nextruntime-RelWithDebInfo-${runtime_version}*rpm' -latest -download
-        """
-    }
-    println "After 'Download runtime' stage"
-
-    stage('Install runtime') {
-        sh label: "Installing runtime package for ${PLATFORM}",
-           script: "rpm -Uvh nextruntime-RelWithDebInfo-${runtime_version}*.rpm"
-    }
-    println "After 'Install runtime' stage"
+    println "After 'Download and Install sw-kit' stage"
 
     stage('Build') {
-        withEnv(["NEXT_HOME=${NEXT_HOME}"]) {
-            sh label: "Running build", script: "./build.sh --uvm --benchmarks --tests "
-        }
+        def debug_or_release = ''
+        if (BUILD_TYPE == 'Debug') { debug_or_release = '--debug'}
+        sh label: "Running build", script: "./build.sh --uvm --benchmarks --tests ${debug_or_release}"
     }
     println "After 'Build' stage"
 
-    stage('Test') {
-        withEnv(["NEXT_HOME=${NEXT_HOME}"]) {
+    if(!withMaverick) {
+        stage('Test without Maverick') {
             try {                
                 sh label: "Running tests", script: "./test.sh"
-                junit '**/test-results.xml'
-            } catch (Exception e) {
+            } finally {
                 junit '**/test-results.xml'
             }
         }
     }
-    
+
+    if (withMaverick) {
+        stage('Test on Maverick') {
+            try {
+                sh label: "Running tests",
+                    script: "./core/unit_test/nextsilicon/scripts/test.sh --suite ${TEST_SUITE}"
+            } catch (Exception e) {
+                unstable "Some tests failed"
+            } finally {
+                junit testResults: 'core/unit_test/nextsilicon/test_results/*results.xml',
+                    allowEmptyResults: true, 
+                    stdioRetention: 'ALL'
+            }
+            String artifactsDir = "${env.WORKSPACE}/core/unit_test/nextsilicon/test_results/"
+            String artifactsFile = "artifacts-${TEST_SUITE}.tar.gz"
+            if (fileExists(artifactsDir)) {
+                sh "ls -lR ${artifactsDir}"
+
+                sh label: "Create artifacts file",
+                    script: """tar -czvf ${artifactsFile} ${artifactsDir}"""
+
+            } else {
+               error "${artifactsDir} does not exists"
+            }
+
+            if (fileExists(artifactsFile)) {
+                try {
+                    sh label: "Cing exec artifactory upload",
+                        script: """
+                        cing-artifactory upload \
+                        -src-artifact ${artifactsFile} \
+                        -dst-artifact generic-repo/file-server/jenkins/build-archives/${env.JOB_NAME}/${env.BUILD_ID}/${artifactsFile}
+                    """
+                } catch (Exception e) {
+                   error "Caught ${e.toString()}"
+                }
+            }
+            sh "cat core/unit_test/nextsilicon/test_results/*results.xml"
+        }
+    }
     println "After 'Test' stage"
 }
 
-def doOnePathWork(String PLATFORM, String BUILD_TYPE) {
-    // this funtion does all the work for a given PLATFORM/BUILD_TYPE combo
-    stage("${BUILD_TYPE} on ${PLATFORM}") {
-        doStages(PLATFORM, BUILD_TYPE)
+def runWithMaverick(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, String idx) {
+    def slurmName = "slurm-client01.il.nextsilicon.com"
+    def slurmPartition = "cloud"
+    def slurmReservation = ""
+    def customWorkspace = '/local/users/jenext/JENKINS/'
+
+    println "==================== SETUP FROM HERE ON ===================="
+    nextK8s.kubeWrapperSingleContainer("${BUILD_TAG}-helper") {
+        println "==================== SETUP FINISHED ===================="
+        slurmWrapper(slurmName, slurmPartition, "1", "8:00:00",
+                true, "", false, false, true, "jenext",
+                customWorkspace, slurmReservation, false, "", idx) {
+            doStages(PLATFORM, BUILD_TYPE, TEST_SUITE, true) // withMaverick = true
+        }
     }
 }
 
-def prepareStage(String PLATFORM, String BUILD_TYPE) {
-    // this function will return a functor that you can put inside
-    // a Map and then pass to `parallel` directive.
+def runWithoutMaverick(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, String idx) {
     def osImage = "${env.JFROG_CONTAINER_REGISTRY}/nextbuilder-${PLATFORM}:${env.NEXTBUILDER_IMAGE_TAG}"
     def jobPrefix = "${BUILD_TAG}-${PLATFORM}"
     def label = "${BUILD_TAG}-${PLATFORM}-${UUID.randomUUID().toString()}"
-    // def cloud = "k8s-prod"
-    // def namespace = "jenkins"
+
     def customWorkspace = "/home/jenkins/agent/workspace/nextutils"
     String cpuRequest = BUILD_TYPE == 'Debug' ? "36" : "8"
     String cpuLimit = BUILD_TYPE == 'Debug' ? "36" : "8"
@@ -118,12 +153,31 @@ def prepareStage(String PLATFORM, String BUILD_TYPE) {
     String memLimit = BUILD_TYPE == 'Debug' ? "240" : "80"
     String cingVersion = 'main'
 
-    def stage = {
-        println "==================== SETUP FROM HERE ON ===================="
-        nextK8s.kubeWrapperSingleContainer(jobPrefix, osImage, cpuRequest, memRequest,
+    println "==================== SETUP FROM HERE ON ===================="
+    nextK8s.kubeWrapperSingleContainer(jobPrefix, osImage, cpuRequest, memRequest,
             cpuLimit, memLimit, cingVersion) {
-            println "==================== SETUP FINISHED ===================="
-            doOnePathWork(PLATFORM, BUILD_TYPE)
+        println "==================== SETUP FINISHED ===================="
+        doStages(PLATFORM, BUILD_TYPE, TEST_SUITE, false) // withMaverick = false
+    }
+}
+
+def prepareStage(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, String idx) {
+    // this function will return a functor that you can put inside
+    // a Map and then pass to `parallel` directive.
+
+    def stage = {
+        def with_maverick = ALL_TEST_SUITES[TEST_SUITE]
+        println "prepareStage: with_maverick is ${with_maverick}"
+        if (with_maverick) {
+            // Run with Maverick: Build + Test
+            stage("${BUILD_TYPE} on ${PLATFORM} with Maverick") {
+                runWithMaverick(PLATFORM, BUILD_TYPE, TEST_SUITE, idx)
+            }
+        } else {
+            // Run without Maverick: Build only
+            stage("${BUILD_TYPE} on ${PLATFORM} without Maverick") {
+                runWithoutMaverick(PLATFORM, BUILD_TYPE, TEST_SUITE, idx)
+            }
         }
     }
     return stage
@@ -144,8 +198,118 @@ def setPrHeadStartComment() {
     pullRequest.comment(body)
 }
 
+def setJobType() {
+    trigger.checkForTrigger()
+    println "STARTED_BY is ${env.STARTED_BY}"
+
+    def description = []
+    if (env.STARTED_BY == 'timer') {
+        JOB_TYPE = 'cyclic'
+        description += "kokkos nightly"
+    }
+
+    if (env.CHANGE_ID && env.STARTED_BY == 'scm') {
+        JOB_TYPE = 'pr-head'
+        description += "PR-${env.CHANGE_ID}"
+    }
+    if (env.CHANGE_ID && env.STARTED_BY == 'user') {
+        JOB_TYPE = 'pr-head'
+        description += "Started by: `${env.STARTED_BY_USER}`"
+    }
+
+    if (env.STARTED_BY == 'comment') {
+        JOB_TYPE = 'comment-tests'
+        description += "Started with: `${env.STARTED_BY_COMMENT}`"
+    }
+    currentBuild.description = description.join(', ')
+}
+
+def prepareSpec() {
+    if (JOB_TYPE == "cyclic") {
+        specForCyclic()
+        return
+    } else if (JOB_TYPE == "comment-tests") {
+        specForComments()
+        return
+    } else if (JOB_TYPE == "pr-head") {
+        specForPRHead()
+        return
+    }
+
+    error "The spec of what to run hasn't been defined yet for this job type (`${JOB_TYPE}`)"
+}
+
+def specForPRHead() {
+    TEST_SUITES_TO_RUN_NOW = [
+        'prhead'
+    ]
+}
+
+def specForCyclic() {
+    // only one nightly run with all "nightly*" for now
+    TEST_SUITES_TO_RUN_NOW = [
+        "nightly1",
+        "nightly2",
+        "nightly3",
+        "nightly4",
+        "nightly5",
+    ]
+}
+
+def specForComments() {
+    if (JOB_TYPE != "comment-tests") { return }
+    def report_lines = []
+    def this_build_comments_set = getSpecFromComment(env.STARTED_BY_COMMENT) as Set
+
+    for (def one_command in this_build_comments_set) {
+        println "processing ${one_command}"
+        if (ALL_TEST_SUITES.keySet().contains(one_command)) {
+            println "adding ${one_command}"
+            TEST_SUITES_TO_RUN_NOW += one_command
+        }
+    }
+}
+
+
+def getSpecFromComment(String commentBody) {
+    def report_lines = []
+    report_lines += "Processing comment: ```${commentBody}```"
+    def ret_value = []
+
+    def regex = /(?i)\[ci-tests-([ A-Za-z0-9_-]+)\]/
+    def matcher = ( commentBody =~ regex )
+    if (matcher.find()) {
+        matcher.each { this_match ->
+            def test_spec = this_match[1].toLowerCase()
+            report_lines += "Discovered `${test_spec}` inside `${this_match[0]}`"
+            ret_value += test_spec
+        }
+    }
+    matcher = null
+    if (report_lines) { println report_lines.join("\n") }
+    return ret_value
+}
+
+
+@Field
+String nightly_cron = ''
+if (env.BRANCH_NAME == 'ns_develop') {
+    nightly_cron = 'H 2 * * * % '
+} else if (env.BRANCH_NAME =~ /release-.*/) {
+    nightly_cron = ''
+}
+
+@Field
+def THE_STAGES = [:].asSynchronized()
+
 pipeline {
     agent none
+
+    environment {
+        NEXT_HOME = "/opt/nextsilicon"
+        PIP_QUIET = 'true' // makes any pip invocation as if --quiet passed
+    }
+
     options {
         timestamps()
         ansiColor('xterm')
@@ -154,28 +318,44 @@ pipeline {
             daysToKeepStr: '30',
             numToKeepStr: '60'))
 
-        disableConcurrentBuilds(abortPrevious: true)
-        timeout(time: 3, unit: 'HOURS')
+        disableConcurrentBuilds(abortPrevious: env.CHANGE_ID ? true : false)
+        // timeout(time: env.CHANGE_ID ? 3 : 10, unit: 'HOURS')
+        timeout(time: env.CHANGE_ID ? 10 : 10, unit: 'HOURS') // DONOTMERGE
+        
     }
+
     stages {
-        stage('Build & Test') {
+        stage('Prepare') {
             steps {
                 script {
+                    setJobType()
+                    prepareSpec()
+
+                    println "TEST_SUITES_TO_RUN_NOW is ${TEST_SUITES_TO_RUN_NOW}"
+
                     if (env.CHANGE_ID) { setPrHeadStartComment() }
 
                     def axes = [
-                        PLATFORM : ['rocky-9'], // or use getCurrentPlatforms() that can be created in a shared library
-                        BUILD_TYPE: ['Debug',] // 'Release']
+                        PLATFORM : ['rocky-9'],
+                        BUILD_TYPE: ['Release',],
+                        TEST_SUITE: TEST_SUITES_TO_RUN_NOW,
                     ]
+                    println "axes: ${axes}"
 
-                    def stages = [:].asSynchronized()
-
-                    axes.values().combinations().each {
-                        def PLATFORM = it[0], BUILD_TYPE = it[1]
-                        println "`it` is ${it}, and here we go build ${it[1]} on ${it[0]} platform"
-                        stages["${BUILD_TYPE} on ${PLATFORM}"] = prepareStage(PLATFORM, BUILD_TYPE)
+                    axes.values().combinations().eachWithIndex { combo, idx ->
+                        def PLATFORM = combo[0]
+                        def BUILD_TYPE = combo[1]
+                        def TEST_SUITE = combo[2]
+                        println "`combo`=${combo}, idx=${idx}, building ${BUILD_TYPE} on ${PLATFORM} platform with ${TEST_SUITE}"
+                        THE_STAGES["${BUILD_TYPE}/${PLATFORM}/${TEST_SUITE}"] = prepareStage(PLATFORM, BUILD_TYPE, TEST_SUITE, idx.toString())
                     }
-                    parallel stages
+                }
+            }
+        }
+        stage('Build & Test') {
+            steps {
+                script {
+                    parallel THE_STAGES
                 }
             }
         }
@@ -187,6 +367,11 @@ pipeline {
                 if (env.CHANGE_ID) { setPrHeadOutcomeComment() }
             }
         }
+        success {
+            println "kokkos build and test completed successfully"
+        }
+        failure {
+            println "kokkos build or test failed"
+        }
     }
 }
-
