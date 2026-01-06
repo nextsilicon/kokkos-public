@@ -53,4 +53,3 @@ section_separator() {
     
     printf "\n%s %s %s\n\n" "$left_pad" "$text" "$right_pad"
 }
-

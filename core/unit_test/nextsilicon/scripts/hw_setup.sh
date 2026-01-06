@@ -141,7 +141,14 @@ start_systemd() {
     
     info_systemd "Starting systemd..."
 
-    local log_file="${OUTPUT_DIR:-.}/nextsystemd.log"
+    # Determine log file name based on flags
+    local log_suffix=".log"
+    if [[ "${NO_HARDWARE:-false}" == "true" ]]; then
+        log_suffix="_no_hw.log"
+    elif [[ "${LOAD_STATE:-false}" == "true" ]]; then
+        log_suffix="_load_state.log"
+    fi
+    local log_file="${OUTPUT_DIR:-.}/nextsystemd${log_suffix}"
     info_systemd "Running command: ${cmd[*]}"
     print_systemd_separator start
     # Use tee to print to terminal only if SYSTEMD_TERMINAL_OUTPUT is set to 1

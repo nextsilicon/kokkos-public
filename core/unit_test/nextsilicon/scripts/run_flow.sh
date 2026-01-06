@@ -468,6 +468,308 @@ shutdown_systemd() {
 # REPORTING FUNCTIONS
 # ============================================================
 
+# Parse timestamp from log line and convert to seconds since epoch
+parse_timestamp() {
+    local line="$1"
+    # Extract timestamp in format [2026-01-06 12:09:38.474]
+    if [[ "$line" =~ \[([0-9]{4}-[0-9]{2}-[0-9]{2})\ ([0-9]{2}):([0-9]{2}):([0-9]{2})\.([0-9]{3})\] ]]; then
+        local date_str="${BASH_REMATCH[1]}"
+        local hour="${BASH_REMATCH[2]}"
+        local minute="${BASH_REMATCH[3]}"
+        local second="${BASH_REMATCH[4]}"
+        local millisecond="${BASH_REMATCH[5]}"
+        # Convert to seconds since epoch (using date command)
+        local datetime_str="${date_str} ${hour}:${minute}:${second}"
+        # Try different date command formats for different systems
+        local epoch=$(date -d "$datetime_str" +%s 2>/dev/null || \
+                     date -j -f "%Y-%m-%d %H:%M:%S" "$datetime_str" +%s 2>/dev/null || \
+                     gdate -d "$datetime_str" +%s 2>/dev/null)
+        if [[ -n "$epoch" && "$epoch" =~ ^[0-9]+$ ]]; then
+            # Add milliseconds as decimal
+            echo "${epoch}.${millisecond}"
+        fi
+    fi
+}
+
+# Format duration in seconds to human-readable format
+format_duration_seconds() {
+    local total_seconds=$1
+    local hours=$((total_seconds / 3600))
+    local minutes=$(((total_seconds % 3600) / 60))
+    local seconds=$((total_seconds % 60))
+    local ms=$(echo "$1" | awk -F. '{print int($2/100)}')
+    
+    if [[ $hours -gt 0 ]]; then
+        printf "%dh %dm %ds" "$hours" "$minutes" "$seconds"
+    elif [[ $minutes -gt 0 ]]; then
+        printf "%dm %ds" "$minutes" "$seconds"
+    else
+        printf "%ds" "$seconds"
+    fi
+}
+
+# Calculate time difference in seconds
+time_diff() {
+    local start="$1"
+    local end="$2"
+    # Use awk for floating point arithmetic
+    echo "$start $end" | awk '{printf "%.3f", $2 - $1}'
+}
+
+# Generate timing breakdown from nextsystemd.log
+generate_timing_breakdown() {
+    local output_dir="${OUTPUT_DIR:-.}"
+    
+    # Determine log file name based on flags (same logic as in hw_setup.sh)
+    local log_suffix=".log"
+    local breakdown_suffix=".log"
+    if [[ "${NO_HARDWARE:-false}" == "true" ]]; then
+        log_suffix="_no_hw.log"
+        breakdown_suffix="_no_hw.log"
+    elif [[ "${LOAD_STATE:-false}" == "true" ]]; then
+        log_suffix="_load_state.log"
+        breakdown_suffix="_load_state.log"
+    fi
+    
+    local log_file="${output_dir}/nextsystemd${log_suffix}"
+    local breakdown_file="${output_dir}/timing_breakdown${breakdown_suffix}"
+    
+    if [[ ! -f "$log_file" ]]; then
+        info "Log file not found: $log_file, skipping timing breakdown"
+        return 0
+    fi
+    
+    info "Analyzing $(basename "$log_file") for timing breakdown..."
+    
+    # Initialize phase timestamps
+    local startup_start=""
+    local startup_end=""
+    local ir_start=""
+    local ir_end=""
+    local optimizer_start=""
+    local optimizer_end=""
+    local projection_start=""
+    local projection_end=""
+    local handoff_start=""
+    local handoff_end=""
+    local shutdown_start=""
+    local shutdown_end=""
+    
+    # Initialize additional metadata
+    local num_slots=""
+    local saved_state_size=""
+
+    # Read log file and find phase boundaries
+    while IFS= read -r line; do
+        local timestamp=$(parse_timestamp "$line")
+        if [[ -z "$timestamp" ]]; then
+            continue
+        fi
+        
+        # Startup phase: from first line to "Applied system config successfully (region init only)"
+        if [[ -z "$startup_start" ]]; then
+            startup_start="$timestamp"
+        fi
+        
+        if [[ "$line" =~ "Applied system config successfully" ]] && [[ "$line" =~ "region init only" ]]; then
+            startup_end="$timestamp"
+        fi
+        
+        # IR extraction phase
+        if [[ "$line" =~ "Started IR extraction" ]]; then
+            ir_start="$timestamp"
+        fi
+        if [[ "$line" =~ "Finished IR extraction" ]]; then
+            ir_end="$timestamp"
+        fi
+        
+        # Optimizer phase: from "Started the DeviceCodeScheduler" to "Started projection"
+        if [[ "$line" =~ "Started the DeviceCodeScheduler" ]]; then
+            optimizer_start="$timestamp"
+        fi
+
+        # Projection phase: from "Started projection" to "Applied system config successfully" (second occurrence, not region init only)
+        if [[ "$line" =~ "Started projection" ]]; then
+            optimizer_end="$timestamp"
+            projection_start="$timestamp"
+        fi
+        
+        # Extract number of slots from "Starting projection for X slots in parallel"
+        if [[ -z "$num_slots" && "$line" == *"Starting projection for"*"slots in parallel"* ]]; then
+            # Simple extraction: get the number between "for " and " slots"
+            # Example: "Starting projection for 5 slots in parallel" -> extract "5"
+            local prefix="Starting projection for "
+            local suffix=" slots"
+            if [[ "$line" == *"$prefix"*"$suffix"* ]]; then
+                local temp="${line#*$prefix}"  # Remove everything before "for "
+                temp="${temp%%$suffix*}"       # Remove everything after " slots"
+                # Use the extracted value if not empty
+                if [[ -n "$temp" ]]; then
+                    num_slots="$temp"
+                fi
+            fi
+        fi
+        
+        # Check for "Applied system config successfully" without "(region init only)" - this is the projection end and handoff start
+        if [[ "$line" =~ "Applied system config successfully" ]] && [[ ! "$line" =~ "region init only" ]]; then
+            projection_end="$timestamp"
+            # Also set handoff_start at the same time (marks start of handoff phase)
+            handoff_start="$timestamp"
+        fi
+
+        # Handoff phase: from "Applied system config successfully" to "SIGTERM received; nextsystemd stopping"
+        if [[ "$line" =~ "nextsystemd stopping" ]]; then
+            handoff_end="$timestamp"
+            shutdown_start="$timestamp"
+        fi
+        
+        # Shutdown phase: from "SIGTERM received; nextsystemd stopping" to end
+        shutdown_end="$timestamp"
+        
+    done < "$log_file"
+    
+    # Calculate saved_state folder size if it exists
+    local saved_state_dir="${output_dir}/saved_state"
+    if [[ -d "$saved_state_dir" ]]; then
+        # Use du to get size in human-readable format, then extract just the size
+        saved_state_size=$(du -sbh "$saved_state_dir" 2>/dev/null | cut -f1)
+    fi
+    
+    # Write timing breakdown
+    {
+        echo "Timing Breakdown Analysis"
+        echo "========================"
+        echo ""
+        echo "Generated from: $(basename "$log_file")"
+        
+        # Display metadata
+        if [[ -n "$num_slots" ]]; then
+            echo "Number of slots: $num_slots"
+        fi
+        
+        if [[ -n "$saved_state_size" ]]; then
+            echo "Saved state folder size: $saved_state_size"
+        fi
+
+        echo ""
+        
+        # Calculate and display each phase
+        if [[ -n "$startup_start" && -n "$startup_end" ]]; then
+            local duration=$(time_diff "$startup_start" "$startup_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            echo "1. nextsystemd Startup"
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${startup_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${startup_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${startup_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${startup_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+        
+        # Phase 2: IR Extraction (normal mode) or Load State (--load-state mode)
+        if [[ "${LOAD_STATE:-false}" == "true" ]]; then
+            # Load State: from startup_end to handoff_start
+            if [[ -n "$startup_end" && -n "$handoff_start" ]]; then
+                local duration=$(time_diff "$startup_end" "$handoff_start")
+                local duration_int=${duration%.*}
+                local formatted=$(format_duration_seconds "$duration_int")
+                echo "2. Load State"
+                echo "   Duration: ${formatted} (${duration}s)"
+                local start_date=$(date -d "@${startup_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${startup_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+                local end_date=$(date -d "@${handoff_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${handoff_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+                echo "   From: $start_date"
+                echo "   To:   $end_date"
+                echo ""
+            fi
+        elif [[ -n "$ir_start" && -n "$ir_end" ]]; then
+            # Normal mode: IR Extraction
+            local duration=$(time_diff "$ir_start" "$ir_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            echo "2. IR Extraction"
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${ir_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${ir_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${ir_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${ir_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+        
+        if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
+            local duration=$(time_diff "$optimizer_start" "$optimizer_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            echo "3. Optimizer"
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${optimizer_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${optimizer_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${optimizer_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${optimizer_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+        
+        if [[ -n "$projection_start" && -n "$projection_end" ]]; then
+            local duration=$(time_diff "$projection_start" "$projection_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            echo "4. Projection"
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${projection_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${projection_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${projection_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${projection_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+
+        if [[ -n "$handoff_start" && -n "$handoff_end" ]]; then
+            local duration=$(time_diff "$handoff_start" "$handoff_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            # Phase 5: Handoff (normal mode) or Save State (--no-hardware mode)
+            if [[ "${NO_HARDWARE:-false}" == "true" ]]; then
+                echo "5. Save State"
+            else
+                echo "5. Handoff"
+            fi
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${handoff_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${handoff_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${handoff_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${handoff_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+        
+        if [[ -n "$shutdown_start" && -n "$shutdown_end" ]]; then
+            local duration=$(time_diff "$shutdown_start" "$shutdown_end")
+            local duration_int=${duration%.*}
+            local formatted=$(format_duration_seconds "$duration_int")
+            echo "6. System Shutdown"
+            echo "   Duration: ${formatted} (${duration}s)"
+            local start_date=$(date -d "@${shutdown_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${shutdown_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${shutdown_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${shutdown_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+            echo ""
+        fi
+        
+        # Total time
+        if [[ -n "$startup_start" && -n "$shutdown_end" ]]; then
+            local total_duration=$(time_diff "$startup_start" "$shutdown_end")
+            local total_duration_int=${total_duration%.*}
+            local total_formatted=$(format_duration_seconds "$total_duration_int")
+            echo "Total Execution Time"
+            echo "   Duration: ${total_formatted} (${total_duration}s)"
+            local start_date=$(date -d "@${startup_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${startup_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            local end_date=$(date -d "@${shutdown_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${shutdown_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
+            echo "   From: $start_date"
+            echo "   To:   $end_date"
+        fi
+    } > "$breakdown_file"
+    
+    info "Timing breakdown generated: $breakdown_file"
+}
+
 # Print test summary
 print_test_summary() {
     local total_tests="$1"
@@ -521,6 +823,10 @@ main() {
     # Export output directory for nextsystemd log
     export OUTPUT_DIR="$output_dir"
     
+    # Export flags for log file naming
+    export NO_HARDWARE="$no_hardware"
+    export LOAD_STATE="$load_state"
+    
     # Determine if nextsilicon logs config should be used (default: false, can be set by --cfg-logs or environment variable)
     local nextsilicon_logs_config="${NEXTSILICON_LOGS_CONFIG:-false}"
     
@@ -545,6 +851,11 @@ main() {
     
     # Cleanup
     shutdown_systemd "$no_systemd"
+    
+    # Generate timing breakdown from nextsystemd log after shutdown completes
+    # This ensures the log file is fully written before analysis
+    # Log file name depends on flags: nextsystemd.log, nextsystemd_no_hw.log, or nextsystemd_load_state.log
+    generate_timing_breakdown
     
     # Report final status and exit
     if print_test_summary "$total_tests" "$failed_tests" "$output_dir"; then
