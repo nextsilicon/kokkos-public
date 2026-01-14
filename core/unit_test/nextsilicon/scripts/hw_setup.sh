@@ -280,6 +280,9 @@ wait_for_handoff() {
             elif [ "$cleaned_output" = "IDLE" ]; then
                 error_systemd "wait_for_handoff: Handoff is IDLE (probably because No slots were provided)"
                 return 1
+            elif [ "$cleaned_output" = "FAILED" ]; then
+                error_systemd "wait_for_handoff: Optimization or projection failed"
+                return 1
             else
                 debug_nextcli "wait_for_handoff: Current Optimization state: '$cleaned_output'"
             fi
