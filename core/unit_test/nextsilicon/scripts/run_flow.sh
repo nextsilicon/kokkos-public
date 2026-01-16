@@ -768,6 +768,54 @@ generate_timing_breakdown() {
     } > "$breakdown_file"
     
     info "Timing breakdown generated: $breakdown_file"
+    
+    # Write machine-readable timing data for JUnit XML
+    local timing_data_file="${output_dir}/timing_data.txt"
+    {
+        # Calculate durations and write in key=value format
+        if [[ -n "$startup_start" && -n "$startup_end" ]]; then
+            local duration=$(time_diff "$startup_start" "$startup_end")
+            echo "nextsystemd_startup_time=${duration}"
+        fi
+        
+        if [[ "${LOAD_STATE:-false}" == "true" ]]; then
+            # Load State: from startup_end to handoff_start
+            if [[ -n "$startup_end" && -n "$handoff_start" ]]; then
+                local duration=$(time_diff "$startup_end" "$handoff_start")
+                echo "ir_extraction_time=${duration}"
+            fi
+        elif [[ -n "$ir_start" && -n "$ir_end" ]]; then
+            # Normal mode: IR Extraction
+            local duration=$(time_diff "$ir_start" "$ir_end")
+            echo "ir_extraction_time=${duration}"
+        fi
+        
+        if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
+            local duration=$(time_diff "$optimizer_start" "$optimizer_end")
+            echo "optimizer_time=${duration}"
+        fi
+        
+        if [[ -n "$projection_start" && -n "$projection_end" ]]; then
+            local duration=$(time_diff "$projection_start" "$projection_end")
+            echo "projection_time=${duration}"
+        fi
+        
+        if [[ -n "$handoff_start" && -n "$handoff_end" ]]; then
+            local duration=$(time_diff "$handoff_start" "$handoff_end")
+            echo "handoff_time=${duration}"
+        fi
+        
+        if [[ -n "$shutdown_start" && -n "$shutdown_end" ]]; then
+            local duration=$(time_diff "$shutdown_start" "$shutdown_end")
+            echo "system_shutdown_time=${duration}"
+        fi
+        
+        if [[ -n "$num_slots" ]]; then
+            echo "number_of_slots=${num_slots}"
+        fi
+    } > "$timing_data_file"
+    
+    info "Timing data file generated: $timing_data_file"
 }
 
 # Print test summary

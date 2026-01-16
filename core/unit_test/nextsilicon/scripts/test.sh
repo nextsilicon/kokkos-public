@@ -336,10 +336,24 @@ EOF
         # Escape XML special characters in test name
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
         
+        # Read timing data for this test
+        local timing_data_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${name}/timing_data.txt"
+        local timing_attrs=""
+        if [[ -f "$timing_data_file" ]]; then
+            # Read timing data and build attribute string
+            while IFS='=' read -r key value; do
+                # Skip empty lines and comments
+                [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
+                # Escape XML special characters in value
+                local escaped_value=$(echo "$value" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
+                timing_attrs="${timing_attrs} ${key}=\"${escaped_value}\""
+            done < "$timing_data_file"
+        fi
+        
         if [[ "$result" == "0" ]]; then
             # Test passed
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">
+    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name"${timing_attrs}>
 EOF
             if [[ $test_failed -gt 0 ]]; then
                 # Some individual tests failed within this test group
@@ -355,7 +369,7 @@ EOF
         else
             # Test failed
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name">
+    <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name"${timing_attrs}>
       <failure message="Test group failed" type="test_failure">
         Test group '$escaped_name' failed with exit code $result
       </failure>
@@ -371,6 +385,73 @@ EOF
 EOF
     
     log_info "JUnit XML report generated: $xml_file"
+}
+
+# Convert JUnit XML to CSV format
+generate_csv_from_xml() {
+    local suite_name="$1"
+    local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
+    local csv_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.csv"
+    
+    if [[ ! -f "$xml_file" ]]; then
+        log_warn "XML file not found: $xml_file, skipping CSV generation"
+        return 0
+    fi
+    
+    # Use Python for reliable XML parsing
+    if command -v python3 >/dev/null 2>&1; then
+        python3 <<EOF
+import xml.etree.ElementTree as ET
+import csv
+import sys
+
+try:
+    tree = ET.parse("$xml_file")
+    root = tree.getroot()
+    
+    with open("$csv_file", 'w', newline='') as csvfile:
+        fieldnames = [
+            'name', 'status', 'result', 'time', 'timestamp', 'classname',
+            'nextsystemd_startup_time', 'ir_extraction_time', 'optimizer_time',
+            'projection_time', 'handoff_time', 'system_shutdown_time',
+            'number_of_slots', 'failure_message'
+        ]
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+        writer.writeheader()
+        
+        for testsuite in root.findall('.//testsuite'):
+            for testcase in testsuite.findall('.//testcase'):
+                row = {
+                    'name': testcase.get('name', ''),
+                    'status': testcase.get('status', ''),
+                    'result': testcase.get('result', ''),
+                    'time': testcase.get('time', ''),
+                    'timestamp': testcase.get('timestamp', ''),
+                    'classname': testcase.get('classname', ''),
+                    'nextsystemd_startup_time': testcase.get('nextsystemd_startup_time', ''),
+                    'ir_extraction_time': testcase.get('ir_extraction_time', ''),
+                    'optimizer_time': testcase.get('optimizer_time', ''),
+                    'projection_time': testcase.get('projection_time', ''),
+                    'handoff_time': testcase.get('handoff_time', ''),
+                    'system_shutdown_time': testcase.get('system_shutdown_time', ''),
+                    'number_of_slots': testcase.get('number_of_slots', ''),
+                    'failure_message': ''
+                }
+                
+                # Extract failure message if present
+                failure = testcase.find('failure')
+                if failure is not None:
+                    row['failure_message'] = failure.get('message', '')
+                
+                writer.writerow(row)
+except Exception as e:
+    print(f"Error converting XML to CSV: {e}", file=sys.stderr)
+    sys.exit(1)
+EOF
+        log_info "CSV report generated: $csv_file"
+    else
+        log_warn "Python3 not available, skipping CSV generation"
+    fi
 }
 
 # Run the test suite
@@ -455,6 +536,9 @@ run_test_suite() {
     # Generate JUnit XML report
     generate_junit_xml "$suite_name" "$suite_duration" "$total_commands" "$failed_commands" \
                        "$suite_total_tests" "$suite_failed_tests" "$results_file"
+    
+    # Generate CSV report from XML
+    generate_csv_from_xml "$suite_name"
     
     # Determine summary log file path
     local summary_log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_summary.log"
