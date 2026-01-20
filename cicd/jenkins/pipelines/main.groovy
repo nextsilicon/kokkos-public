@@ -294,10 +294,11 @@ def getSpecFromComment(String commentBody) {
 @Field
 String nightly_cron = ''
 if (env.BRANCH_NAME == 'ns_develop') {
-    nightly_cron = 'H 2 * * * % '
+    nightly_cron = 'H 2 * * *'
 } else if (env.BRANCH_NAME =~ /release-.*/) {
     nightly_cron = ''
 }
+println "nightly_cron: ${nightly_cron}"
 
 @Field
 def THE_STAGES = [:].asSynchronized()
@@ -311,7 +312,7 @@ pipeline {
     }
 
     triggers {
-        parameterizedCron(nightly_cron)
+        cron(nightly_cron)
     }
 
     options {
