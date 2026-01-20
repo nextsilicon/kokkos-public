@@ -310,6 +310,10 @@ pipeline {
         PIP_QUIET = 'true' // makes any pip invocation as if --quiet passed
     }
 
+    triggers {
+        parameterizedCron(nightly_cron)
+    }
+
     options {
         timestamps()
         ansiColor('xterm')
