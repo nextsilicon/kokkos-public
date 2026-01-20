@@ -146,11 +146,11 @@ def runWithoutMaverick(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, St
     def label = "${BUILD_TAG}-${PLATFORM}-${UUID.randomUUID().toString()}"
 
     def customWorkspace = "/home/jenkins/agent/workspace/nextutils"
-    String cpuRequest = BUILD_TYPE == 'Debug' ? "36" : "8"
-    String cpuLimit = BUILD_TYPE == 'Debug' ? "36" : "8"
+    String cpuRequest = BUILD_TYPE == 'Debug' ? "36" : "24"
+    String cpuLimit = BUILD_TYPE == 'Debug' ? "36" : "24"
     // Debug builds get a much higher memory limit because they run clang-tidy, to avoid OOM [DO-2119]
-    String memRequest = BUILD_TYPE == 'Debug' ? "240" : "80"
-    String memLimit = BUILD_TYPE == 'Debug' ? "240" : "80"
+    String memRequest = BUILD_TYPE == 'Debug' ? "240" : "180"
+    String memLimit = BUILD_TYPE == 'Debug' ? "240" : "180"
     String cingVersion = 'main'
 
     println "==================== SETUP FROM HERE ON ===================="
