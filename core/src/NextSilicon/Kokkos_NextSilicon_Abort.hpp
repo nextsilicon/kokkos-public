@@ -5,7 +5,7 @@ namespace Kokkos {
 namespace Impl {
 
 [[noreturn]] inline void nextsilicon_abort(char const* msg) {
-  // FIXME_NEXTSILICON Add nsapi to abort application from device
+  // FIXME_NEXTSILICON Add nextapi to abort application from device
   while (true)
     ;
 }

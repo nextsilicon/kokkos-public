@@ -20,9 +20,7 @@
 #include <type_traits>
 #include <cstdint>
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.hpp>
-
+#include <nextapi/parallelism.hpp>
 #include <Kokkos_Parallel.hpp>
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
@@ -150,7 +148,7 @@ struct NextSiliconParallelReduceImpl {
                                                   Traits...>();
 
     // TODO: Fence if !result_ptr_on_device - not needed for now as
-    // nsapi_team_spawn is always sync.
+    // nextapi::parallel_for is always sync. 
   }
 
   __attribute__((noinline)) void execute_internal(uint32_t team_size,
@@ -162,7 +160,7 @@ struct NextSiliconParallelReduceImpl {
     IndexType end        = team_size;
     IndexType chunk_size = 1;
 
-    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
+    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
         &reducer, &m_policy, result_arr);
 

@@ -706,7 +706,7 @@ endif()
 
 if(KOKKOS_ENABLE_NEXTSILICON)
   kokkos_add_executable_and_test(
-    CoreUnitTest_NextSiliconNsapi SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Nsapi_Link.cpp
+    CoreUnitTest_NextSiliconNextapi SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Nextapi_Link.cpp
   )
   kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconTeamScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_TeamScan.cpp

@@ -1,4 +1,4 @@
-# NSapi shared object and header both reside under NEXT_HOME directory
+# Nextapi shared object and header both reside under NEXT_HOME directory
 # Library under ${NEXT_HOME}/lib
 # Headers under ${NEXT_HOME}/include
 
@@ -9,8 +9,8 @@ else()
     set(NEXT_HOME_PATH /opt/nextsilicon)
 endif()
 
-KOKKOS_FIND_IMPORTED(NSAPI 
-LIBRARY nsapi
+KOKKOS_FIND_IMPORTED(NEXTAPI 
+LIBRARY nextapi
 LIBRARY_PATHS ${NEXT_HOME_PATH}
 HEADER_PATHS ${NEXT_HOME_PATH}
 )

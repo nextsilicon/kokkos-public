@@ -17,10 +17,6 @@
 #ifndef KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 #define KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.hpp>
-#include <nsapi/memory.h>
-
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <Kokkos_Parallel.hpp>
@@ -81,10 +77,10 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
     const IndexType chunk_size = m_policy.chunk_size();
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
-    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
+    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, {.chunk_size = chunk_size}, parallel_function, &m_functor);
 #else
-    nsapi::parallel_for(begin, end, {.chunk_size = chunk_size},
+    nextapi::parallel_for(begin, end, {.chunk_size = chunk_size},
                         parallel_function, &m_functor);
 #endif
   }

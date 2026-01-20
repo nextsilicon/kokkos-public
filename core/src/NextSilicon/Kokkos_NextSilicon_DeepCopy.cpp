@@ -16,8 +16,8 @@
 
 #define KOKKOS_IMPL_PUBLIC_INCLUDE
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/memory.h>
+#include <nextapi/intrinsics.h>
+#include <nextapi/memory.h>
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
@@ -30,11 +30,11 @@ namespace Kokkos {
 namespace Impl {
 void DeepCopySharedNextSilicon(void* dst, const void* src, size_t n) {
   // Let NextSilicon runtime select the correct implementation.
-  nsapi_memory_copy(dst, src, n);
+  nextapi_memory_copy(dst, src, n);
 }
 
 void DeepCopyDeviceNextSilicon(void* dst, const void* src, size_t n) {
-  nsapi_memory_copy(dst, src, n);
+  nextapi_memory_copy(dst, src, n);
 }
 
 }  // namespace Impl

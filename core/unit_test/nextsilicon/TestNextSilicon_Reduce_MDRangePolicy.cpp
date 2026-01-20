@@ -15,9 +15,7 @@
 //@HEADER
 
 #include <TestNextSilicon_Category.hpp>
-
 #include <Kokkos_Core.hpp>
-#include <nsapi/memory.h>
 
 /*! \brief Test if Kokkos::parallel_reduce works with MDRange policy*/
 

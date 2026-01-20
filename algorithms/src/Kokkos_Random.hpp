@@ -751,7 +751,7 @@ struct Random_UniqueIndex<
   KOKKOS_FUNCTION
   static int get_state_idx(const locks_view_type& locks) {
     int i =
-        nsapi::get_thread_index();  // unique tid in a given parallel region
+        nextapi::get_thread_index();  // unique tid in a given parallel region
     const int lock_size = locks.extent_int(0);
 
     while (Kokkos::atomic_compare_exchange(&locks(i, 0), 0, 1)) {

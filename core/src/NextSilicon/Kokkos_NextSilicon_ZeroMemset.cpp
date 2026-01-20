@@ -16,8 +16,8 @@
 
 #define KOKKOS_IMPL_PUBLIC_INCLUDE
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/memory.h>
+#include <nextapi/intrinsics.h>
+#include <nextapi/memory.h>
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
@@ -30,7 +30,7 @@ namespace Kokkos {
 namespace Impl {
 void ZeroMemsetNextSilicon(void* buffer, size_t buffer_size) {
   uint8_t pattern = 0;
-  nsapi_memory_fill(buffer, &pattern, sizeof(pattern), buffer_size);
+  nextapi_memory_fill(buffer, &pattern, sizeof(pattern), buffer_size);
 }
 
 }  // namespace Impl

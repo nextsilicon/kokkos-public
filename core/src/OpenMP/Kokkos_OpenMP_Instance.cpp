@@ -140,7 +140,7 @@ int OpenMPInternal::get_current_max_threads() noexcept {
 
   int count = 0;
 #ifdef __NEXTSILICON__
-#pragma ns location(host)
+#pragma next location(host)
 #endif
 #pragma omp parallel
   {

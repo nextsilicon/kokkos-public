@@ -530,14 +530,14 @@ static_assert(
 #endif
 
 #ifdef KOKKOS_ENABLE_NEXTSILICON
-// FIXME_NEXTSILICON __nsapi_is_on_cg is not constexpr causing compile warnings
-#include <nsapi/intrinsics.h>
+// FIXME_NEXTSILICON __next_is_in_handed_off_code is not constexpr causing compile warnings
+#include <nextapi/intrinsics.h>
 #define KOKKOS_IF_ON_DEVICE(CODE) \
-  if (__nsapi_is_on_cg()) {   \
+  if (__next_is_in_handed_off_code()) {   \
     KOKKOS_IMPL_STRIP_PARENS(CODE) \
   }
 #define KOKKOS_IF_ON_HOST(CODE) \
-  if (!__nsapi_is_on_cg()) {   \
+  if (!__next_is_in_handed_off_code()) {   \
     KOKKOS_IMPL_STRIP_PARENS(CODE) \
   }
 #endif

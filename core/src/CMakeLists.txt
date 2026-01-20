@@ -193,7 +193,7 @@ if(NOT KOKKOS_ENABLE_COMPILE_AS_CMAKE_LANGUAGE)
 endif()
 kokkos_link_tpl(kokkoscore PUBLIC LIBQUADMATH)
 
-kokkos_link_tpl(kokkoscore PUBLIC NSAPI)
+kokkos_link_tpl(kokkoscore PUBLIC NEXTAPI)
 
 if(desul_FOUND)
   target_link_libraries(kokkoscore PUBLIC desul_atomics)

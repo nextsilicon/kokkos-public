@@ -21,9 +21,6 @@
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <Kokkos_Parallel.hpp>
-#include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.hpp>
-#include <nsapi/memory.h>
 #include <type_traits>
 #include <iostream>
 
@@ -141,22 +138,22 @@ class ParallelScanNextSilicon {
 
     // typename Analysis::Reducer final_reducer1(m_functor);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
-    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
+    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, microtask_initial_run, team_size, &m_functor,
         &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::parallel_for(begin, end, microtask_initial_run, team_size,
+    nextapi::parallel_for(begin, end, microtask_initial_run, team_size,
                         &m_functor, &m_final_reducer, &m_policy, tmp_values);
 #endif
 
     scan_tmp_values(m_final_reducer, tmp_values, team_size);
 
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
-    nsapi::parallel_for<nsapi::work_distribution::STATIC>(
+    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, microtask_final_run, team_size, &m_functor,
         &m_final_reducer, &m_policy, tmp_values);
 #else
-    nsapi::parallel_for(begin, end, microtask_final_run, team_size, &m_functor,
+    nextapi::parallel_for(begin, end, microtask_final_run, team_size, &m_functor,
                         &m_final_reducer, &m_policy, tmp_values);
 #endif
 

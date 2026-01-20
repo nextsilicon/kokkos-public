@@ -18,7 +18,6 @@
 #include <cstdio>
 #include <cmath>
 
-#include <nsapi/memory.h>
 #include <sys/time.h>
 
 int run_benchmark_reduce() {

@@ -80,7 +80,7 @@ class ParallelScan<FunctorType, Kokkos::RangePolicy<Traits...>,
     }
 
 #ifdef __NEXTSILICON__
-#pragma ns location(host)
+#pragma next location(host)
 #endif
 #pragma omp parallel num_threads(m_instance->thread_pool_size())
     {
@@ -211,7 +211,7 @@ class ParallelScanWithTotal<FunctorType, Kokkos::RangePolicy<Traits...>,
     }
 
 #ifdef __NEXTSILICON__
-#pragma ns location(host)
+#pragma next location(host)
 #endif
 #pragma omp parallel num_threads(m_instance->thread_pool_size())
     {

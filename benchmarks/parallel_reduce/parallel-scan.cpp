@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <cmath>
 
-#include <nsapi/memory.h>
+#include <nextapi/memory.h>
 #include <sys/time.h>
 
 template <typename ValueType, typename Space>
@@ -107,8 +107,8 @@ int run_benchmark_scan() {
   DeviceView::host_mirror_type data_ns_result("data_ns_result", ARRAY_SIZE);
   Kokkos::deep_copy(data_ns_result, data_ns);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
-  nsapi_mem_migrate(data_ns_result.data(), ARRAY_SIZE * sizeof(data_type),
-                    NSAPI_PAGE_LOC_HOST, false);
+  nextapi_mem_migrate(data_ns_result.data(), ARRAY_SIZE * sizeof(data_type),
+                    NEXTAPI_PAGE_LOC_HOST, false);
 #endif
   printf("deep_copy data back         %11.2f ms\n", timer.seconds() * 1000);
   timer.reset();

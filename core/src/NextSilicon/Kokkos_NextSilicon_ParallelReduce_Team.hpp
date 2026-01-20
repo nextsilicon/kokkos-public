@@ -22,9 +22,6 @@
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.hpp>
-
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
   const Functor functor_;

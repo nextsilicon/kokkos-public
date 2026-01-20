@@ -16,7 +16,7 @@
 
 #define KOKKOS_IMPL_PUBLIC_INCLUDE
 
-#include <nsapi/memory.h>
+#include <nextapi/memory.h>
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
@@ -53,7 +53,7 @@ void *NextSiliconSpace::impl_allocate(
 
 #if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
   ptr = std::aligned_alloc(arg_alloc_size, arg_alloc_size);
-  nsapi_mem_migrate_distributed(ptr, arg_alloc_size, NSAPI_PAGE_LOC_DEVICE,
+  nextapi_mem_migrate_distributed(ptr, arg_alloc_size, NEXTAPI_PAGE_LOC_DEVICE,
                                 false);
 #else
   ptr = llns_memory_device_allocate(

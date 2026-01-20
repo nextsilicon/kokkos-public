@@ -39,7 +39,7 @@ class ParallelFor<FunctorType, Kokkos::WorkGraphPolicy<Traits...>,
     OpenMP exec;
     [[maybe_unused]] int pool_size = exec.impl_thread_pool_size();
 #ifdef __NEXTSILICON__
-#pragma ns location(host)
+#pragma next location(host)
 #endif
 #pragma omp parallel num_threads(pool_size)
     {

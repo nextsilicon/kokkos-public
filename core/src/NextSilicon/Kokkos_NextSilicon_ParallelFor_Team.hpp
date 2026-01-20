@@ -35,9 +35,6 @@ The vector rank of a hardware thread is T % N
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 
-#include <nsapi/intrinsics.h>
-#include <nsapi/parallelism.hpp>
-
 template <typename Member, typename LeagueIndexType, typename Functor>
 class NextSiliconParallelForTeamPolicyFunctor {
  public:

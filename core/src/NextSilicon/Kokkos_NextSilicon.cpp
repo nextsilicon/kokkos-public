@@ -21,7 +21,7 @@
 #include <impl/Kokkos_Profiling.hpp>
 #include <impl/Kokkos_ExecSpaceManager.hpp>
 
-#include <nsapi/parallelism.hpp>
+#include <nextapi/parallelism.hpp>
 #include <ostream>
 
 Kokkos::Experimental::NextSilicon::NextSilicon()
@@ -46,8 +46,8 @@ void Kokkos::Experimental::NextSilicon::print_configuration(
   os << "  KOKKOS_ENABLE_NEXTSILICON: yes\n";
 
   os << "NextSilicon Options:\n";
-  os << "  KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS: ";
-#ifdef KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS
+  os << "  KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS: ";
+#ifdef KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS
   os << "yes\n";
 #else
   os << "no\n";
@@ -90,7 +90,7 @@ void Kokkos::Experimental::NextSilicon::impl_static_fence(
 }
 
 int Kokkos::Experimental::NextSilicon::impl_hardware_thread_id() noexcept {
-  return nsapi::get_thread_index();
+  return nextapi::get_thread_index();
 }
 
 uint32_t Kokkos::Experimental::NextSilicon::impl_instance_id() const noexcept {

@@ -15,9 +15,7 @@
 //@HEADER
 
 #include <TestNextSilicon_Category.hpp>
-
 #include <Kokkos_Core.hpp>
-#include <nsapi/memory.h>
 
 /*! \brief Test if team_scan works as atomic_fetch_add for team_size = 1*/
 

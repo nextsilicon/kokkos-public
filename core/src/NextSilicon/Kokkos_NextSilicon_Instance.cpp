@@ -24,8 +24,8 @@
 #include <ostream>
 #include <cstdint>
 
-#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
-#include <nsapi/telem.h>
+#if defined(KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS)
+#include <nextapi/telem.h>
 #endif
 
 namespace Kokkos::Experimental::Impl {
@@ -36,19 +36,19 @@ NextSiliconInternal *NextSiliconInternal::singleton() {
 }
 
 void NextSiliconInternal::initialize() {
-#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
-  /* Wrap the entire program with a nsapi telem region.
+#if defined(KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS)
+  /* Wrap the entire program with a nextapi telem region.
    * Required for performance estimation to take into account all kernel
    * invocations.
    */
-  nsapi_telem_region_enter();
+  nextapi_telem_region_enter();
 #endif
   m_is_initialized = true;
 }
 
 void NextSiliconInternal::finalize() {
-#if defined(KOKKOS_ENABLE_IMPL_NSAPI_ADD_TELEM_REGIONS)
-  nsapi_telem_region_exit();
+#if defined(KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS)
+  nextapi_telem_region_exit();
 #endif
   nextsilicon_global_unique_token_locks(true);
   m_is_initialized = false;
@@ -61,7 +61,7 @@ void NextSiliconInternal::print_configuration(std::ostream &os) const {
   os << "macro  KOKKOS_ENABLE_NEXTSILICON      : defined\n";
 #endif
   // FIXME_NEXTSILICON print_configuration doesn't do anything useful, fix
-  // once device properties nsapi is available
+  // once device properties nextapi is available
 }
 
 void NextSiliconInternal::fence(std::string const &name) const {

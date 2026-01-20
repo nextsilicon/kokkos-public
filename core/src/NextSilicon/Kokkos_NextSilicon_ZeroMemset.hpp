@@ -17,8 +17,6 @@
 #ifndef KOKKOS_NEXTSILICONSPACE_ZEROMEMSET_HPP
 #define KOKKOS_NEXTSILICONSPACE_ZEROMEMSET_HPP
 
-#include <nsapi/memory.h>
-
 #include <Kokkos_Macros.hpp>
 #include "Kokkos_NextSiliconSpace.hpp"
 #include <impl/Kokkos_ZeroMemset_fwd.hpp>

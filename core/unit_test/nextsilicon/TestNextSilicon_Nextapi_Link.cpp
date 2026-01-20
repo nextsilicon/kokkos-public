@@ -16,13 +16,13 @@
 
 #include <TestNextSilicon_Category.hpp>
 
-#include <nsapi/memory.h>
+#include <nextapi/memory.h>
 
-/*! \brief Make sure some symbol from libnsapi can be linked */
+/*! \brief Make sure some symbol from libnextapi can be linked */
 
 namespace Test {
-TEST(nextsilicon, nsapi_link) {
+TEST(nextsilicon, nextapi_link) {
   // doesn't really do anything and don't care if it does
-  nsapi_mem_migrate(nullptr, 0, NSAPI_PAGE_LOC_HOST, false);
+  nextapi_mem_migrate(nullptr, 0, NEXTAPI_PAGE_LOC_HOST, false);
 }
 }  // namespace Test

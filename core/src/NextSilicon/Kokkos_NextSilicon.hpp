@@ -17,7 +17,7 @@
 #ifndef KOKKOS_NEXTSILICON_HPP
 #define KOKKOS_NEXTSILICON_HPP
 
-#include <nsapi/intrinsics.h>
+#include <nextapi/intrinsics.h>
 
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
 #include <Kokkos_Concepts.hpp>
@@ -79,12 +79,11 @@ class NextSilicon {
   static void impl_static_fence(std::string const& name);
 
   static char const* name() { return "NextSilicon"; }
-  static int concurrency() { return 64 * 1024; /* FIXME_NEXTSILICON - move to nsapi call */ }
+  static int concurrency() { return 64 * 1024; /* FIXME_NEXTSILICON - move to nextapi call */ }
   static int impl_hardware_thread_id() noexcept;
   static bool in_parallel() {
     // true if we're inside a handed-off function, false otherwise
-    // FIXME_NEXTSILICON in_parallel unimplemented
-    return __nsapi_is_on_cg();
+    return __next_is_in_handed_off_code();
   }
   uint32_t impl_instance_id() const noexcept;
   Impl::NextSiliconInternal* impl_internal_space_instance() const {
