@@ -53,7 +53,6 @@ struct NextSiliconParallelReduceImpl {
   // get_optimal_team_size() always returns 1 when running on host.
   constexpr static uint32_t TEAM_SIZE          = 16 * 1024;  // 16K
   constexpr static uint32_t SMALL_TEAM_SIZE    = 100;
-  constexpr static uint32_t NUM_ITER_THRESHOLD = 100000000;
 
   constexpr static uint32_t MIN_SCRATCH_SIZE        = 4 * 1024 * 1024;  // 4 MB
   constexpr static uint32_t SCRATCH_ALLOC_ALIGNMENT = 64;
