@@ -102,22 +102,21 @@ class NextSiliconTeamMember {
     team_broadcast(value, thread_id);
   }
 
-  // FIXME_NEXTSILICON: team_reduce() is not implemented.
-  template <class ValueType, class JoinOp>
-  KOKKOS_FUNCTION ValueType team_reduce(const ValueType& /*value*/,
-                                        const JoinOp& /*op_in*/) const {
-    static_assert(!Kokkos::Impl::always_true<ValueType>::value,
-                  "Kokkos Error: team_reduce() is not implemented for the "
-                  "NextSilicon backend");
-    // TODO: Implement team_reduce for team size > 1
-    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
-    // if (m_team_size != DEFAULT_TEAM_SIZE) {
-    //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
-    // }
+  template <typename ReducerType>
+  KOKKOS_INLINE_FUNCTION std::enable_if_t<is_reducer_v<ReducerType>>
+  team_reduce(ReducerType const& reducer) const noexcept {
+    team_reduce(reducer, reducer.reference());
+  }
 
+  template <typename ReducerType>
+  KOKKOS_INLINE_FUNCTION std::enable_if_t<is_reducer_v<ReducerType>>
+  team_reduce(ReducerType const& reducer,
+              typename ReducerType::value_type& value) const noexcept {
+    // FIXME_NEXTSILICON: implement team_reduce for team size > 1
     assert(m_team_size == DEFAULT_TEAM_SIZE);
-    return ValueType();
+    
+    (void)reducer;
+    (void)value;
   }
 
   template <typename ArgType>
