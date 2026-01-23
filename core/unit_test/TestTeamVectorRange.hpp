@@ -367,6 +367,9 @@ bool Test(int test) {
 // With SYCL 33*8 exceeds the maximum work group size
 #ifdef KOKKOS_ENABLE_SYCL
   int team_size = 31;
+#elif defined KOKKOS_ENABLE_NEXTSILICON
+  // FIXME_NEXTSILICON: Allow support for larger team sizes
+  int team_size = 1;
 #else
   int team_size = 33;
 #endif
