@@ -541,18 +541,10 @@ endif()
 if(KOKKOS_ENABLE_NEXTSILICON)
   list(
     REMOVE_ITEM
-    NextSilicon_SOURCES1
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_Concepts.cpp # FIXME_NEXTSILICON: team_reduce needs to be properly implemented
-  )
-  list(
-    REMOVE_ITEM
     NextSilicon_SOURCES2
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamCombinedReducers.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamReductionScan.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamMDRange.cpp # FIXME_NEXTSILICON: needs MDRange team policy
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamScan.cpp # FIXME_NEXTSILICON: needs parallel_scan TeamThreadRange
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamTeamSize.cpp # FIXME_NEXTSILICON: missing TeamPolicy::scratch_size_max
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamVectorRange.cpp # FIXME_NEXTSILICON: missing .reference() on wrapped reducer?
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_WorkGraph.cpp # FIXME_NEXTSILICON: needs WorkGraphPolicy parallel_for
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_UniqueToken.cpp # FIXME_NEXTSILICON: needs UniqueToken implementation
   )
