@@ -27,6 +27,27 @@
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
+  const Functor functor_;
+  int leagueSize_;
+  int teamSize_;
+  void* globalScratchBuffer_;
+  size_t L0size_;
+  size_t L1size_;
+
+  Kokkos::Impl::NextSiliconTeamMember worker_id_to_member(int workerId) const noexcept {
+    int league_rank = workerId / teamSize_;
+    int team_rank   = workerId % teamSize_;
+
+    char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
+                              league_rank * (L0size_ + L1size_);
+
+    return Kokkos::Impl::NextSiliconTeamMember(
+      league_rank, leagueSize_, team_rank, teamSize_,
+      Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
+          teamScratchBuffer, L0size_, teamScratchBuffer + L0size_,
+          L1size_));
+  }
+
  public:
   NextSiliconParallelReduceTeamPolicyFunctor(Functor const& functor,
                                              int leagueSize, int teamSize,
@@ -45,27 +66,13 @@ class NextSiliconParallelReduceTeamPolicyFunctor {
 
   KOKKOS_INLINE_FUNCTION void operator()(int workerId,
                                          ReducerValueType& update) const {
-    int league_rank = workerId / teamSize_;
-    int team_rank   = workerId % teamSize_;
-
-    char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
-                              league_rank * (L0size_ + L1size_);
-
-    functor_(Kokkos::Impl::NextSiliconTeamMember(
-                 league_rank, leagueSize_, team_rank, teamSize_,
-                 Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
-                     teamScratchBuffer, L0size_, teamScratchBuffer + L0size_,
-                     L1size_)),
-             update);
+    functor_(worker_id_to_member(workerId), update);
   }
 
- private:
-  const Functor functor_;
-  int leagueSize_;
-  int teamSize_;
-  void* globalScratchBuffer_;
-  size_t L0size_;
-  size_t L1size_;
+  KOKKOS_INLINE_FUNCTION void operator()(int workerId,
+                                         ReducerValueType* update_ptr) const {
+    functor_(worker_id_to_member(workerId), update_ptr);
+  }
 };
 
 template <class CombinedFunctorReducerType, class... Properties>
@@ -164,7 +171,7 @@ parallel_reduce(const Impl::TeamThreadRangeBoundariesStruct<
     for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
       lambda(i, val);
     wrappedReducer.final(&val);
-    reducer.reference() = val;  // wrappedReducer.reference() = val;
+    reducer.reference() = val;
   }
 }
 template <typename iType, class Lambda, typename ValueType>
@@ -211,7 +218,7 @@ parallel_reduce(const Impl::ThreadVectorRangeBoundariesStruct<
     for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
       lambda(i, val);
     wrappedReducer.final(&val);
-    reducer.reference() = val;  // wrappedReducer.reference() = val;
+    reducer.reference() = val;
   }
 }
 template <typename iType, class Lambda, typename ValueType>
@@ -258,7 +265,7 @@ parallel_reduce(const Impl::TeamVectorRangeBoundariesStruct<
     for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
       lambda(i, val);
     wrappedReducer.final(&val);
-    wrappedReducer.reference() = val;
+    reducer.reference() = val;
   }
 }
 template <typename iType, class Lambda, typename ValueType>
