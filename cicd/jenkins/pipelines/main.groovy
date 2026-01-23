@@ -32,7 +32,7 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     // This function does scripted pipeline.
     // It's a series of `stage` directives.
     stage('Checkout repo') {
-        sh "rm -rf ${NEXT_HOME}"
+        sh "${permissionCommand} rm -rf ${NEXT_HOME}"
         sh "${permissionCommand} mkdir -p ${NEXT_HOME} || true"
         def scm_object = checkout scm
     }
