@@ -215,6 +215,12 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
   }
 
+  static int scratch_size_max(int level) {
+    return level == 0 ? 1024 * 64
+                      :           // FIXME_NEXTSILICON: arbitrarily setting this
+               20 * 1024 * 1024;  // mimicking all other backends
+  }
+
   //----------------------------------------
 
  private:
