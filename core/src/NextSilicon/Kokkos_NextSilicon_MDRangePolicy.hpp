@@ -20,16 +20,40 @@
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <KokkosExp_MDRangePolicy.hpp>
 
+namespace Kokkos {
+
 template <>
-struct Kokkos::default_outer_direction<Kokkos::Experimental::NextSilicon> {
+struct default_outer_direction<Experimental::NextSilicon> {
   using type                     = Iterate;
   static constexpr Iterate value = Iterate::Left;
 };
 
 template <>
-struct Kokkos::default_inner_direction<Kokkos::Experimental::NextSilicon> {
+struct default_inner_direction<Experimental::NextSilicon> {
   using type                     = Iterate;
   static constexpr Iterate value = Iterate::Left;
 };
 
+namespace Impl {
+
+// Settings for MDRangePolicy
+// FIXME_NEXTSILICON: this is a placeholder for the actual tile size properties
+template <>
+inline TileSizeProperties get_tile_size_properties<Experimental::NextSilicon>(
+    const Experimental::NextSilicon& space) {
+  TileSizeProperties properties;
+  properties.max_threads = space.concurrency();
+  properties.default_largest_tile_size = 32;
+  properties.default_tile_size         = 2;
+  properties.max_total_tile_size       = 256;
+  return properties;
+}
+
+// Settings for TeamMDRangePolicy
+template <typename Rank, TeamMDRangeThreadAndVector ThreadAndVector>
+struct ThreadAndVectorNestLevel<Rank, Experimental::NextSilicon, ThreadAndVector>
+    : AcceleratorBasedNestLevel<Rank, ThreadAndVector> {};
+
+}  // Namespace Impl
+} // namespace Kokkos
 #endif
