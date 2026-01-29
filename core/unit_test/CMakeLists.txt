@@ -542,7 +542,6 @@ if(KOKKOS_ENABLE_NEXTSILICON)
   list(
     REMOVE_ITEM
     NextSilicon_SOURCES2
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamScan.cpp # FIXME_NEXTSILICON: needs parallel_scan TeamThreadRange
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_WorkGraph.cpp # FIXME_NEXTSILICON: needs WorkGraphPolicy parallel_for
     ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_UniqueToken.cpp # FIXME_NEXTSILICON: needs UniqueToken implementation
   )
