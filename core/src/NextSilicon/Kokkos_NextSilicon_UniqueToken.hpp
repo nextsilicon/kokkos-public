@@ -23,53 +23,49 @@ nextsilicon_global_unique_token_locks(bool deallocate = false);
 }
 
 namespace Experimental {
-// both global and instance Unique Tokens are implemented in the same way
-// the global version has one shared static lock array underneath
-// but it can't be a static member variable since we need to access it on device
-// and we share the implementation with the instance version
+// Implementation of UniqueToken for NextSilicon:
+// NextSilicon provides a straightforward unique token mechanism based on hardware thread IDs.
+// Each token is simply the hardware thread id, obtained via NextSilicon::impl_hardware_thread_id().
+// The token is unique per thread, and the implementation is "static" in the sense that no 
+// additional synchronization is required. The number of available tokens 
+// is always equal to NextSilicon::concurrency(), the implementation enforces that max_size
+// matches the concurrency. Any mismatch results in aborting the application.
+// Check this video to better understand motivation behind this implementation:
+// https://www.youtube.com/watch?v=s9ecpeWRePs&feature=youtu.be&t=5615
 template <>
 class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
- protected:
-  Kokkos::View<uint32_t*, NextSilicon::memory_space> m_locks;
-
  public:
   using execution_space = NextSilicon;
   using size_type       = int32_t;
 
-  explicit UniqueToken(execution_space const& = NextSilicon())
-      : m_locks(Impl::nextsilicon_global_unique_token_locks()) {}
+  explicit UniqueToken(execution_space const& = NextSilicon()) {}
 
  protected:
   // constructors for the Instance version
   UniqueToken(size_type max_size) {
-    m_locks = Kokkos::View<uint32_t*, Experimental::NextSiliconSpace>(
-        "Kokkos::UniqueToken::m_locks", max_size);
+    // FIXME_NEXTSILICON: add support for max_size != NextSilicon::concurrency()
+    if (max_size != NextSilicon::concurrency()) {
+      ::Kokkos::abort("UniqueToken::size() must be equal to NextSilicon::concurrency()");
+    }
   }
   UniqueToken(size_type max_size, execution_space const& exec) {
-    m_locks = Kokkos::View<uint32_t*, Experimental::NextSiliconSpace>(
-        Kokkos::view_alloc(exec, "Kokkos::UniqueToken::m_locks"), max_size);
+    // FIXME_NEXTSILICON: add support for max_size != NextSilicon::concurrency()
+    if (max_size != NextSilicon::concurrency()) {
+      ::Kokkos::abort("UniqueToken::size() must be equal to NextSilicon::concurrency()");
+    }
   }
 
  public:
   KOKKOS_INLINE_FUNCTION
-  size_type size() const noexcept { return m_locks.extent(0); }
+  size_type size() const noexcept { return NextSilicon::concurrency(); }
 
- private:
-  size_type acquireImpl() const {
-    ::Kokkos::abort("UniqueToken::acquireImpl not implemented for NextSilicon");
-    return 0;
-  }
-
- public:
   KOKKOS_INLINE_FUNCTION
   size_type acquire() const {
-    KOKKOS_IF_ON_DEVICE(return acquireImpl();)
-    KOKKOS_IF_ON_HOST(return 0;)
+    return NextSilicon::impl_hardware_thread_id();
   }
 
   KOKKOS_INLINE_FUNCTION
   void release(size_type idx) const noexcept {
-    ::Kokkos::abort("UniqueToken::release not implemented for NextSilicon");
   }
 };
 
