@@ -319,7 +319,7 @@ pipeline {
         timestamps()
         ansiColor('xterm')
         buildDiscarder(logRotator(artifactDaysToKeepStr: '7',
-            artifactNumToKeepStr: '1',
+            artifactNumToKeepStr: '',
             daysToKeepStr: '30',
             numToKeepStr: '60'))
 
