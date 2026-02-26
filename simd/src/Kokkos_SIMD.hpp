@@ -183,6 +183,17 @@ struct ForSpace<Kokkos::SYCL> {
 };
 #endif
 
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+template <>
+struct ForSpace<Kokkos::Experimental::NextSilicon> {
+  template <class T>
+  using type = scalar;
+
+  template <typename T, Experimental::Impl::simd_size_t N>
+  using simd_abi = scalar;
+};
+#endif
+
 template <class T, class Space = Kokkos::DefaultExecutionSpace>
 using native_fixed_abi = typename ForSpace<Space>::template type<T>;
 
