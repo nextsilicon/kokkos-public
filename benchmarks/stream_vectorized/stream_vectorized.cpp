@@ -30,7 +30,7 @@ typedef double __attribute__((__vector_size__((sizeof(double) * 8))))
 __attribute__((aligned(8))) vector_t;
 using StreamDeviceArray =
     Kokkos::View<double*, Kokkos::MemoryTraits<Kokkos::Restrict>>;
-using StreamHostArray = typename StreamDeviceArray::HostMirror;
+using StreamHostArray = typename StreamDeviceArray::host_mirror_type;
 
 using StreamIndex = int64_t;
 using Policy      = Kokkos::RangePolicy<Kokkos::IndexType<StreamIndex>>;
