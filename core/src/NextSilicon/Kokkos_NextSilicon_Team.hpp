@@ -378,6 +378,11 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
         m_chunk_size(0) {
     init(league_size_request, team_size_request, 1);
   }
+  TeamPolicyInternal(const PolicyUpdate, const TeamPolicyInternal& other,
+                     typename traits::execution_space)
+      : TeamPolicyInternal(other) {
+    // FIXME_NEXTSILICON: implement PolicyUpdate for NextSilicon
+  }
   static int vector_length_max() {
     // Vector length is never used in the NextSilicon backend, so we return the
     // default value.
