@@ -149,8 +149,12 @@ using SharedSpace = HIPManagedSpace;
 using SharedSpace               = SYCLSharedUSMSpace;
 #define KOKKOS_HAS_SHARED_SPACE
 #elif defined(KOKKOS_ENABLE_NEXTSILICON)
+#if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY)
 using SharedSpace = Experimental::NextSiliconSharedSpace;
 #define KOKKOS_HAS_SHARED_SPACE
+#else
+using SharedSpace = HostSpace;
+#endif
 // if only host compile point to HostSpace
 #elif !defined(KOKKOS_ENABLE_OPENACC)
 using SharedSpace               = HostSpace;
@@ -173,7 +177,7 @@ using SharedHostPinnedSpace = HIPHostPinnedSpace;
 #elif defined(KOKKOS_ENABLE_SYCL)
     using SharedHostPinnedSpace = SYCLHostUSMSpace;
 #define KOKKOS_HAS_SHARED_HOST_PINNED_SPACE
-#elif !defined(KOKKOS_ENABLE_OPENACC)
+#elif !defined(KOKKOS_ENABLE_OPENACC) && !defined(KOKKOS_ENABLE_NEXTSILICON)
     using SharedHostPinnedSpace = HostSpace;
 #define KOKKOS_HAS_SHARED_HOST_PINNED_SPACE
 #endif
