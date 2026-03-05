@@ -266,7 +266,7 @@ get_status() {
 }
 
 wait_for_handoff() {
-    local max_attempts=1500  # 75 minutes total timeout
+    local max_attempts=750  # 45 minutes total timeout
     local attempt=0
     
     while ((attempt < max_attempts)); do  

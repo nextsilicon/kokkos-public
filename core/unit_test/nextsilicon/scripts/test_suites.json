@@ -18,7 +18,6 @@
     ["atomic_operations_unsignedlong", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomic_operations_unsignedlong --handoff"],
     ["atomic_shared", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomic_shared --handoff"],
     ["atomics", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics --handoff"],
-    ["atomics_tpetra_max_abs", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics_tpetra_max_abs --handoff"],
     ["atomic_views", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomic_views_* --handoff"],
     ["bit_manip", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_* --handoff"],
     ["test_block_deduction_bug_pr_3103", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.test_block_deduction_bug_pr_3103 --handoff"],
@@ -62,7 +61,14 @@
     ["mathematical_functions_isinf", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_isinf --handoff"],
     ["mathematical_functions_isnan", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_isnan --handoff"],
     ["mathematical_functions_impl_half_fallback", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_impl_half_fallback --handoff"],
-    ["mathspecialfunc", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_* --handoff"]
+    ["mathspecialfunc_expint1", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_expint1 --handoff"],
+    ["mathspecialfunc_errorfunc", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_errorfunc --handoff"],
+    ["mathspecialfunc_cbesselj0y0", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselj0y0 --handoff"],
+    ["mathspecialfunc_cbesselj1y1", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselj1y1 --handoff"],
+    ["mathspecialfunc_cbesseli0k0", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesseli0k0 --handoff"],
+    ["mathspecialfunc_cbesseli1k1", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesseli1k1 --handoff"],
+    ["mathspecialfunc_cbesselh1stkind", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh1stkind --handoff"],
+    ["mathspecialfunc_cbesselh2ndkind", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh2ndkind --handoff"]
   ],
   "nightly2": [
     ["mdrange_5d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_5d --handoff"],
@@ -344,7 +350,8 @@
     ["view_bad_alloc", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.view_bad_alloc --handoff"],
     ["view_mapping", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.view_mapping --handoff"],
     ["view_nested_view", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.view_nested_view --handoff"],
-    ["team_double_array_reduce", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_double_array_reduce --handoff"]
+    ["team_double_array_reduce", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_double_array_reduce --handoff"],
+    ["atomics_tpetra_max_abs", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics_tpetra_max_abs --handoff"]
   ],
   "smoke": [
     ["mathematical_functions_absolute_value", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_absolute_value --handoff"],
