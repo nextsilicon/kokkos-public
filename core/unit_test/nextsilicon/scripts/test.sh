@@ -301,6 +301,19 @@ format_duration() {
     fi
 }
 
+# Check for inline call warnings in nextsystemd.log
+check_inline_warnings() {
+    local test_name="$1"
+    local log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}/nextsystemd.log"
+    
+    # Check if log file exists and contains inline warnings
+    if [[ -f "$log_file" ]] && grep -q "warning: cannot inline call" "$log_file" 2>/dev/null; then
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
 # Generate JUnit XML for the test suite
 # Uses a temporary file to pass arrays between functions
 generate_junit_xml() {
@@ -332,28 +345,46 @@ generate_junit_xml() {
 EOF
     
     # Read test results from file and write test cases
-    while IFS='|' read -r name duration result test_total test_failed; do
+    # Format: name|duration|exit_code|total|failed|has_inline_warnings
+    while IFS='|' read -r name duration result test_total test_failed has_inline_warnings; do
         # Escape XML special characters in test name
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
         
-        # Read timing data for this test
+        # Read timing data for this test and build properties section
         local timing_data_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${name}/timing_data.txt"
-        local timing_attrs=""
-        if [[ -f "$timing_data_file" ]]; then
-            # Read timing data and build attribute string
-            while IFS='=' read -r key value; do
-                # Skip empty lines and comments
-                [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
-                # Escape XML special characters in value
-                local escaped_value=$(echo "$value" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
-                timing_attrs="${timing_attrs} ${key}=\"${escaped_value}\""
-            done < "$timing_data_file"
+        local properties_section=""
+        
+        # Check if we have timing data or inline warnings
+        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]]; then
+            properties_section="
+      <properties>"
+            
+            # Add inline warning property if present
+            if [[ "${has_inline_warnings:-0}" == "1" ]]; then
+                properties_section="${properties_section}
+        <property name=\"warning\" value=\"cannot inline some calls\" />"
+            fi
+            
+            # Add timing data properties
+            if [[ -f "$timing_data_file" ]]; then
+                while IFS='=' read -r key value; do
+                    # Skip empty lines and comments
+                    [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
+                    # Escape XML special characters in value
+                    local escaped_value=$(echo "$value" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
+                    properties_section="${properties_section}
+        <property name=\"${key}\" value=\"${escaped_value}\" />"
+                done < "$timing_data_file"
+            fi
+            
+            properties_section="${properties_section}
+      </properties>"
         fi
         
         if [[ "$result" == "0" ]]; then
             # Test passed
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name"${timing_attrs}>
+    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
 EOF
             if [[ $test_failed -gt 0 ]]; then
                 # Some individual tests failed within this test group
@@ -369,7 +400,7 @@ EOF
         else
             # Test failed
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name"${timing_attrs}>
+    <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
       <failure message="Test group failed" type="test_failure">
         Test group '$escaped_name' failed with exit code $result
       </failure>
@@ -518,8 +549,11 @@ run_test_suite() {
             suite_failed_test_names+=("${test_names[$i]}")
         fi
         
-        # Store test results in temporary file (format: name|duration|exit_code|total|failed)
-        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}" >> "$results_file"
+        # Check for inline warnings in nextsystemd.log
+        local has_inline_warnings=$(check_inline_warnings "${test_names[$i]}")
+        
+        # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings)
+        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}" >> "$results_file"
         
         # Aggregate test statistics
         suite_total_tests=$((suite_total_tests + TEST_TOTAL))
@@ -567,15 +601,25 @@ run_test_suite() {
         # List all test groups with their individual execution times
         echo "Test Groups:"
         echo "------------"
-        while IFS='|' read -r name duration result test_total test_failed; do
+        while IFS='|' read -r name duration result test_total test_failed has_inline_warnings; do
             # Convert duration to integer (remove any decimal part)
             local duration_int=${duration%.*}
             local test_duration_formatted=$(format_duration ${duration_int:-0})
+            local status_icon=""
+            local inline_warning_text=""
+            
             if [[ "$result" == "0" ]]; then
-                echo "  ✅ $name (${test_duration_formatted})"
+                status_icon="✅"
             else
-                echo "  ❌ $name (${test_duration_formatted})"
+                status_icon="❌"
             fi
+            
+            # Add inline warning indicator if present
+            if [[ "${has_inline_warnings:-0}" == "1" ]]; then
+                inline_warning_text=" ⚠️  cannot inline some calls"
+            fi
+            
+            echo "  $status_icon $name (${test_duration_formatted})${inline_warning_text}"
         done < "$results_file"
         echo ""
     } 2>&1 | tee -a "$summary_log_file"
