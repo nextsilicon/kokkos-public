@@ -56,7 +56,7 @@ void *NextSiliconSpace::impl_allocate(
   nextapi_mem_migrate_distributed(ptr, arg_alloc_size, NEXTAPI_PAGE_LOC_DEVICE,
                                 false);
 #else
-  ptr = llns_memory_device_allocate(
+  ptr = nextapi_ll_memory_device_allocate(
       arg_alloc_size, /* loopref */ {}, /* cache_capacity */ {},
       /* hit_throughput */ {}, /* miss_throughput */ {});
 #endif
@@ -95,7 +95,7 @@ void NextSiliconSpace::impl_deallocate(
 #if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
     free(arg_alloc_ptr);
 #else
-    llns_memory_free(arg_alloc_ptr);
+    nextapi_ll_memory_free(arg_alloc_ptr);
 #endif
   }
 }
