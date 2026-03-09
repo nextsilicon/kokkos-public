@@ -309,6 +309,7 @@ pipeline {
     environment {
         NEXT_HOME = "/opt/nextsilicon"
         PIP_QUIET = 'true' // makes any pip invocation as if --quiet passed
+        PYTHONNOUSERSITE = "1" // fix for NFS getting stuck
     }
 
     triggers {
