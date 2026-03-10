@@ -8,6 +8,8 @@ SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KOKKOS_ROOT="$(cd "$SCRIPTS_DIR/../../../../" && pwd)"
 NEXTQA_RUNNER="$SCRIPTS_DIR/nextqa_runner.sh"
 TEST_SUITES_CONFIG="$SCRIPTS_DIR/test_suites.json"
+REQUIREMENTS_FILE="$(cd "$SCRIPTS_DIR/.." && pwd)/requirements.txt"
+VENV_DIR="$KOKKOS_ROOT/kokkos-venv"
 
 # Source logging utilities
 source "$SCRIPTS_DIR/log_utils.sh"
@@ -96,6 +98,47 @@ parse_args() {
     # Output suite name, no_hardware flag, and load_state flag (separated by newline for parsing)
     # Use printf to ensure consistent output even with empty strings
     printf '%s\n' "$suite_name" "$no_hardware" "$load_state"
+}
+
+# Setup Python virtual environment
+setup_python_venv() {
+    log_info "Setting up Python virtual environment..."
+    
+    # Check if python3 is available
+    if ! command -v python3 >/dev/null 2>&1; then
+        log_error "python3 not found. Please install Python 3."
+        exit 1
+    fi
+    
+    # Create virtual environment if it doesn't exist
+    if [[ ! -d "$VENV_DIR" ]]; then
+        log_info "Creating virtual environment at $VENV_DIR"
+        python3 -m venv "$VENV_DIR"
+    fi
+    
+    # Activate virtual environment
+    log_info "Activating virtual environment"
+    source "$VENV_DIR/bin/activate"
+    
+    # Configure pip to use the artifactory index if available
+    if python3 -m pip config list 2>/dev/null | grep -q "global.extra-index-url"; then
+        log_info "Using existing pip configuration"
+    else
+        log_info "Configuring pip to use NextSilicon artifactory"
+        python3 -m pip config --user set global.extra-index-url https://artifactory.k8s.nextsilicon.com/artifactory/api/pypi/virtual-pypi/simple || true
+    fi
+    
+    # Install requirements if requirements.txt exists
+    if [[ -f "$REQUIREMENTS_FILE" ]]; then
+        log_info "Installing requirements from $REQUIREMENTS_FILE"
+        python3 -m pip --quiet install -r "$REQUIREMENTS_FILE"
+    else
+        log_warn "requirements.txt not found at $REQUIREMENTS_FILE, skipping package installation"
+    fi
+    
+    # Export the venv python path for use in child scripts
+    export VENV_PYTHON="$VENV_DIR/bin/python3"
+    log_success "Python virtual environment ready"
 }
 
 # Validate dependencies
@@ -661,6 +704,9 @@ main() {
     local suite_name="${parsed_values[0]}"
     local no_hardware="${parsed_values[1]:-}"
     local load_state="${parsed_values[2]:-}"
+    
+    # Setup Python virtual environment (needed for merge_runtime_conf.py)
+    setup_python_venv
     
     # Validate dependencies
     validate_dependencies

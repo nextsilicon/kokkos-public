@@ -467,7 +467,12 @@ EOF
     fi
     
     # Run the merge with the processed patch file
-    python "$merge_script" "$temp_patch_file" "$patched_conf" >&2
+    # Use venv python if available, otherwise fall back to python3
+    local python_cmd="${VENV_PYTHON:-python3}"
+    if ! command -v "$python_cmd" >/dev/null 2>&1; then
+        python_cmd="python3"
+    fi
+    "$python_cmd" "$merge_script" "$temp_patch_file" "$patched_conf" >&2
     
     # Clean up temporary file
     rm -f "$temp_patch_file"
