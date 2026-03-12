@@ -68,13 +68,13 @@
     ["mathspecialfunc_cbesseli0k0", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesseli0k0 --handoff"],
     ["mathspecialfunc_cbesseli1k1", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesseli1k1 --handoff"],
     ["mathspecialfunc_cbesselh1stkind", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh1stkind --handoff"],
-    ["mathspecialfunc_cbesselh2ndkind", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh2ndkind --handoff"]
-  ],
-  "nightly2": [
+    ["mathspecialfunc_cbesselh2ndkind", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh2ndkind --handoff"],
     ["mdrange_5d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_5d --handoff"],
     ["mdrange_6d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_6d --handoff"],
     ["mdrange_2d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_2d --handoff"],
-    ["mdrange_3d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_3d --handoff"],
+    ["mdrange_3d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_3d --handoff"]
+  ],
+  "nightly2": [
     ["mdrange_neg_idx", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_neg_idx --handoff"],
     ["mdrange_4d", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_4d --handoff"],
     ["mdrange_scalar", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_scalar --handoff"],
@@ -141,24 +141,25 @@
     ["reduction_deduction", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduction_deduction --handoff"],
     ["reduce_device_view_range_policy", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduce_device_view_range_policy --handoff"],
     ["reduce_device_view_mdrange_policy", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduce_device_view_mdrange_policy --handoff"],
-    ["reduce_device_view_team_policy", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduce_device_view_team_policy --handoff"]
-  ],
-  "nightly3": [
+    ["reduce_device_view_team_policy", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduce_device_view_team_policy --handoff"],
     ["mdspan_space_aware_accessor", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdspan_space_aware_accessor --handoff"],
     ["kokkos_swap", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.kokkos_swap --handoff"],
     ["graph_submit_once", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.submit_once --handoff"],
     ["graph_submit_once_rvalue", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.submit_once_rvalue --handoff"],
     ["graph_instantiate_and_submit_once", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.instantiate_and_submit_once --handoff"],
     ["graph_submit_onto_another_execution_space_instancee", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.submit_onto_another_execution_space_instance --handoff"],
-    ["graph_create_graph_no_closure_with_exec", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.create_graph_no_closure_with_exec --handoff"],
-    ["graph_create_graph_no_arg", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.create_graph_no_arg --handoff"],
+    ["graph_create_graph_no_closure_with_device_handle", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.create_graph_no_closure_with_device_handle --handoff"],
+    ["graph_create_graph_no_arg", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.create_graph_no_arg --handoff"]
+  ],
+  "nightly3": [
     ["graph_when_all_cycle", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.when_all_cycle --handoff"],
     ["graph_zero_work_reduce", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.zero_work_reduce --handoff"],
     ["graph_empty_graph", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.empty_graph"],
     ["graph_sized_functor_launch", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.sized_functor_launch --handoff"],
-    ["graph_empty_graph_default_host_exec", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.empty_graph_default_host_exec"],
+    ["graph_empty_graph_default_host_device_handle", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.empty_graph_default_host_device_handle"],
     ["graph_diamond", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.diamond --handoff"],
     ["graph_end_of_submit_control_flow", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.end_of_submit_control_flow --handoff"],
+    ["graph_aggregate_is_awaitable", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.aggregate_is_awaitable --handoff"],
     ["view_construction_with_wrong_params_dyn", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_dyn"],
     ["view_construction_with_wrong_params_stat", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_stat"],
     ["view_construction_with_wrong_params_mix", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_mix"],
@@ -222,13 +223,13 @@
     ["view_allocation_large_rank", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_allocation_large_rank --handoff"],
     ["view_shmem_size_on_device", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_shmem_size_on_device --handoff"],
     ["view_is_assignable", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_is_assignable"],
-    ["view_copy_tests", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_copy_tests --handoff"],
+    ["view_copy_tests", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_copy_tests --handoff"]
+  ],
+  "nightly4": [
     ["view_copy_tests_rank_0", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_copy_tests_rank_0 --handoff"],
     ["view_copy_degenerated", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_copy_degenerated"],
     ["view_fill_tests_layout_right", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_fill_tests_layout_right --handoff"],
-    ["view_fill_tests_layout_left", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_fill_tests_layout_left --handoff"]
-  ],
-  "nightly4": [
+    ["view_fill_tests_layout_left", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_fill_tests_layout_left --handoff"],
     ["vcp_empty_traits", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.vcp_empty_traits"],
     ["is_view_label", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.is_view_label"],
     ["vcp_label_base_traits", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.vcp_label_base_traits"],
