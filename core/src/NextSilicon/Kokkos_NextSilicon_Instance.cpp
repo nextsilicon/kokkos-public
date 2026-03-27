@@ -15,19 +15,15 @@
 
 namespace Kokkos::Experimental::Impl {
 
-NextSiliconInternal *NextSiliconInternal::singleton() {
-  static NextSiliconInternal self;
-  return &self;
+Kokkos::Impl::HostSharedPtr<Kokkos::Experimental::Impl::NextSiliconInternal>
+    Kokkos::Experimental::Impl::NextSiliconInternal::default_instance;
+
+NextSiliconInternal::NextSiliconInternal() {}
+
+NextSiliconInternal::~NextSiliconInternal() {
+  fence(
+      "Kokkos::Experimental::Impl::NextSiliconInternal: fence on destruction");
 }
-
-void NextSiliconInternal::initialize() { m_is_initialized = true; }
-
-void NextSiliconInternal::finalize() {
-  nextsilicon_global_unique_token_locks(true);
-  m_is_initialized = false;
-}
-
-bool NextSiliconInternal::is_initialized() const { return m_is_initialized; }
 
 void NextSiliconInternal::print_configuration(std::ostream &os) const {
   os << "macro  KOKKOS_ENABLE_NEXTSILICON      : defined\n";

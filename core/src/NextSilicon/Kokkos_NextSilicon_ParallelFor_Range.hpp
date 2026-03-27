@@ -48,7 +48,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
     uint8_t* scratch_data = static_cast<uint8_t*>(
-        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+
+        Kokkos::Experimental::Impl::NextSiliconInternal::default_instance
             ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     auto* cloned_driver = new (scratch_data)

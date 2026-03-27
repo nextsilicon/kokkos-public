@@ -24,24 +24,19 @@ class NextSilicon;
 namespace Kokkos::Experimental::Impl {
 
 class NextSiliconInternal {
-  bool m_is_initialized = false;
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer> scratch_buffer_;
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer>
       reduce_scratch_buffer_;
   ::Kokkos::Impl::PageAlignedData<std::recursive_mutex, true> device_mutex_;
 
-  NextSiliconInternal()                                      = default;
   NextSiliconInternal(const NextSiliconInternal&)            = delete;
   NextSiliconInternal& operator=(const NextSiliconInternal&) = delete;
 
-  ~NextSiliconInternal() = default;
-
  public:
-  static NextSiliconInternal* singleton();
+  static Kokkos::Impl::HostSharedPtr<NextSiliconInternal> default_instance;
 
-  void initialize();
-  void finalize();
-  bool is_initialized() const;
+  NextSiliconInternal();
+  ~NextSiliconInternal();
 
   void print_configuration(std::ostream& os) const;
 

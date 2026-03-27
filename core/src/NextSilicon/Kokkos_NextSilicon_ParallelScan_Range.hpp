@@ -93,7 +93,8 @@ class ParallelScanNextSilicon {
 
     // Retrieve the scratch buffer.
     uint8_t* scratch_data = static_cast<uint8_t*>(
-        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+
+        Kokkos::Experimental::Impl::NextSiliconInternal::default_instance
             ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     void* tmp_values = (void*)scratch_data;

@@ -106,7 +106,8 @@ struct NextSiliconParallelReduceImpl {
 
     // Retrieve the scratch buffer.
     uint8_t* scratch_data = static_cast<uint8_t*>(
-        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+
+        Kokkos::Experimental::Impl::NextSiliconInternal::default_instance
             ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     ValueType* const result_arr = reinterpret_cast<ValueType*>(scratch_data);
