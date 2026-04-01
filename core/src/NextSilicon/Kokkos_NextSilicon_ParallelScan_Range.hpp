@@ -20,6 +20,7 @@
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <type_traits>
 #include <iostream>
@@ -83,6 +84,11 @@ class ParallelScanNextSilicon {
         m_result_ptr(arg_result_ptr) {}
 
   void execute() const {
+    // Set the flag to true to indicate that we are in a parallel region.
+    // This is in RAII context to set the flag to true when the object is created
+    // and to false when the object is destroyed.
+    NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+
     size_t tmp_values_size =
         2 * TEAM_SIZE * sizeof(ValueType) * m_final_reducer.value_count();
 

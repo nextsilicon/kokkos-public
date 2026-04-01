@@ -19,6 +19,7 @@
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
 #include <Kokkos_Parallel.hpp>
 
 template <class Functor, class... Traits>
@@ -43,6 +44,11 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
       : m_functor(functor), m_policy(policy) {}
 
   void execute() const {
+    // Set the flag to true to indicate that we are in a parallel region.
+    // This is in RAII context to set the flag to true when the object is created
+    // and to false when the object is destroyed.
+    Kokkos::Impl::NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+
     // Clone the driver before going into the handoff function.
     // This prevents the stack from getting migrated into device.
     size_t scratch_memory_byte_size =

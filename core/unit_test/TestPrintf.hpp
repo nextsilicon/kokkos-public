@@ -12,15 +12,6 @@ import kokkos.core;
 
 template <class ExecutionSpace>
 void test_kokkos_printf() {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: kokkos_printf is not implemented in NextSilicon backend.
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial> ||
-      std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "FIXME_NEXTSILICON: kokkos_printf is not implemented in NextSilicon backend "
-                    "NextSilicon backend";
-  }
-#endif
-
   ::testing::internal::CaptureStdout();
   Kokkos::parallel_for(
       Kokkos::RangePolicy<ExecutionSpace>(0, 1),

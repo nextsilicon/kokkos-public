@@ -530,15 +530,38 @@ static_assert(
 #endif
 
 #ifdef KOKKOS_ENABLE_NEXTSILICON
-// FIXME_NEXTSILICON __next_is_in_handed_off_code is not constexpr causing compile warnings
 #include <nextapi/intrinsics.h>
-#define KOKKOS_IF_ON_DEVICE(CODE) \
-  if (__next_is_in_handed_off_code()) {   \
-    KOKKOS_IMPL_STRIP_PARENS(CODE) \
+#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
+
+// For grid execution, the optimizer knows __next_is_in_handed_of_code() is
+// always true, in_parallel_region() will not actually be called 
+// and the underlying flag will never be migrated to the device.
+//
+// During host execution the macro will check if we are in a parallel region by
+// checking the flag and execute CODE only if we are IN a parallel region
+// - hense we are on device!
+#define KOKKOS_IF_ON_DEVICE(CODE)                                \
+  if (__next_is_in_handed_off_code()) {                          \
+    KOKKOS_IMPL_STRIP_PARENS(CODE)                               \
+  } else if (Kokkos::Impl::NextSiliconParallelRegionScopeGuard:: \
+                 in_parallel_region()) {                         \
+    KOKKOS_IMPL_STRIP_PARENS(CODE)                               \
   }
-#define KOKKOS_IF_ON_HOST(CODE) \
-  if (!__next_is_in_handed_off_code()) {   \
-    KOKKOS_IMPL_STRIP_PARENS(CODE) \
+
+// For grid execution, the optimizer knows __next_is_in_handed_of_code() is
+// always true. Hence all code in KOKKOS_IF_ON_HOST will be dead code and
+// optimized out. This is important to avoid unnecessary enlargening of
+// the projection.
+//
+// For hosts execution macro will check if we are in a parallel region by
+// checking the flag and execute CODE only if we are NOT IN a parallel
+// region - we are on host!
+#define KOKKOS_IF_ON_HOST(CODE)                              \
+  if (!__next_is_in_handed_off_code()) {                     \
+    if (!Kokkos::Impl::NextSiliconParallelRegionScopeGuard:: \
+            in_parallel_region()) {                          \
+      KOKKOS_IMPL_STRIP_PARENS(CODE)                         \
+    }                                                        \
   }
 #endif
 

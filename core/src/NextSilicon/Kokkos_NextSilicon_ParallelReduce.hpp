@@ -29,6 +29,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ScheduleType.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
 
 namespace Kokkos::Impl {
 
@@ -69,6 +70,11 @@ struct NextSiliconParallelReduceImpl {
         m_result_ptr_on_device(result_ptr_on_device) {}
 
   void execute() const {
+    // Set the flag to true to indicate that we are in a parallel region.
+    // This is in RAII context to set the flag to true when the object is created
+    // and to false when the object is destroyed.
+    NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+
     IndexType begin = m_policy.begin();
     IndexType end   = m_policy.end();
 
