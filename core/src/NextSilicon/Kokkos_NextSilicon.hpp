@@ -16,7 +16,8 @@
 #include <optional>
 #include <mutex>
 
-namespace Kokkos::Experimental::Impl {
+namespace Kokkos {
+namespace Experimental::Impl {
 class NextSiliconInternal;
 /// An internal-use-only intrinsic used to communicate from Kokkos C++ code to
 /// the MLIR compiler stack that a struct at the address `parameter_struct` can
@@ -28,9 +29,9 @@ class NextSiliconInternal;
 /// and should not be used _anywhere_ outside of Kokkos.
 extern "C" void __ns_immutable_thread_invariant_parameter_struct(
     const void* parameter_struct);
-}  // namespace Kokkos::Experimental::Impl
+}  // namespace Experimental::Impl
 
-namespace Kokkos::Experimental {
+namespace Experimental {
 
 class NextSilicon {
   Kokkos::Impl::HostSharedPtr<Impl::NextSiliconInternal> m_space_instance;
@@ -98,7 +99,25 @@ constexpr size_t align_to_multiple(size_t n, size_t multiple) {
   return ((n + multiple - 1) / multiple) * multiple;
 }
 
-}  // namespace Kokkos::Experimental
+}  // namespace Experimental
+
+namespace Impl {
+template <>
+struct MemorySpaceAccess<Experimental::NextSiliconSpace,
+                         Experimental::NextSilicon::scratch_memory_space> {
+  enum : bool { assignable = false };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+template <>
+struct MemorySpaceAccess<Experimental::NextSiliconSharedSpace,
+                         Experimental::NextSilicon::scratch_memory_space> {
+  enum : bool { assignable = false };
+  enum : bool { accessible = true };
+  enum : bool { deepcopy = true };
+};
+}  // namespace Impl
+}  // namespace Kokkos
 
 template <>
 struct Kokkos::Tools::Experimental::DeviceTypeTraits<
