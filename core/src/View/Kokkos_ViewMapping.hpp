@@ -2396,11 +2396,14 @@ class ViewMapping<
                                  typename Traits::array_layout, void>;
 
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-using DataHandle = std::conditional_t<Traits::dimension::rank == 0,
-    Kokkos::Experimental::Impl::NextSiliconViewDataHandle<Traits>,
-    ViewDataHandle<Traits>>;
+  using DataHandle = std::conditional_t<
+      Traits::dimension::rank == 0 &&
+          std::is_same_v<typename Traits::memory_space::execution_space,
+                        Kokkos::Experimental::NextSilicon>,
+      Kokkos::Experimental::Impl::NextSiliconViewDataHandle<Traits>,
+      ViewDataHandle<Traits>>;
 #else
-using DataHandle = ViewDataHandle<Traits>;
+  using DataHandle = ViewDataHandle<Traits>;
 #endif // defined(KOKKOS_ENABLE_NEXTSILICON)
   using handle_type = typename DataHandle::handle_type;
 
@@ -2817,11 +2820,14 @@ class ViewMapping<
   using SrcType   = ViewMapping<SrcTraits, void>;
 
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-using DstDataHandle = std::conditional_t<DstTraits::dimension::rank == 0,
-    Kokkos::Experimental::Impl::NextSiliconViewDataHandle<DstTraits>,
-    ViewDataHandle<DstTraits>>;
+  using DstDataHandle = std::conditional_t<
+      DstTraits::dimension::rank == 0 &&
+          std::is_same_v<typename DstTraits::memory_space::execution_space,
+                         Kokkos::Experimental::NextSilicon>,
+      Kokkos::Experimental::Impl::NextSiliconViewDataHandle<DstTraits>,
+      ViewDataHandle<DstTraits>>;
 #else
-using DstDataHandle = ViewDataHandle<DstTraits>;
+  using DstDataHandle = ViewDataHandle<DstTraits>;
 #endif // defined(KOKKOS_ENABLE_NEXTSILICON)
 
   KOKKOS_INLINE_FUNCTION
@@ -2946,11 +2952,14 @@ class ViewMapping<
   using SrcType   = ViewMapping<SrcTraits, void>;
 
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-using DstDataHandle = std::conditional_t<DstTraits::dimension::rank == 0,
-    Kokkos::Experimental::Impl::NextSiliconViewDataHandle<DstTraits>,
-    ViewDataHandle<DstTraits>>;
+  using DstDataHandle = std::conditional_t<
+      DstTraits::dimension::rank == 0 &&
+          std::is_same_v<typename DstTraits::memory_space::execution_space,
+                         Kokkos::Experimental::NextSilicon>,
+      Kokkos::Experimental::Impl::NextSiliconViewDataHandle<DstTraits>,
+      ViewDataHandle<DstTraits>>;
 #else
-using DstDataHandle = ViewDataHandle<DstTraits>;
+  using DstDataHandle = ViewDataHandle<DstTraits>;
 #endif // defined(KOKKOS_ENABLE_NEXTSILICON)
 
   KOKKOS_INLINE_FUNCTION
@@ -3221,9 +3230,13 @@ class ViewMapping<
     const SubviewExtents<SrcTraits::rank, rank> extents(src.m_impl_offset.m_dim,
                                                         args...);
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-    using DstDataHandle = std::conditional_t<DstTraits::dimension::rank == 0,
-      Kokkos::Experimental::Impl::NextSiliconViewDataHandle<traits_type_wo_align>,
-      ViewDataHandle<traits_type_wo_align>>;
+    using DstDataHandle = std::conditional_t<
+        DstTraits::dimension::rank == 0 &&
+            std::is_same_v<typename DstTraits::memory_space::execution_space,
+                            Kokkos::Experimental::NextSilicon>,
+        Kokkos::Experimental::Impl::NextSiliconViewDataHandle<
+            traits_type_wo_align>,
+        ViewDataHandle<traits_type_wo_align>>;
 #else
     using DstDataHandle = ViewDataHandle<traits_type_wo_align>;
 #endif // defined(KOKKOS_ENABLE_NEXTSILICON)
