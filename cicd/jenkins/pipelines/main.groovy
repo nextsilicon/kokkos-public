@@ -54,13 +54,13 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     }
 
     stage('Download and Install sw-kit') {
-        sh label: "Downloading unstable sw-kit for ${PLATFORM}, version ${runtime_version}",
+        sh label: "Downloading stable sw-kit for ${PLATFORM}, version ${runtime_version}",
            script: """
-        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/rc/${PLATFORM}/${runtime_version}/unstable-next-sw-kit*${runtime_version}*.sh' -latest -download
+        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/rc/${PLATFORM}/${runtime_version}/stable-next-sw-kit*${runtime_version}*.sh' -latest -download
         """
 
         sh label: "Installing sw-kit for ${PLATFORM}",
-           script: "${permissionCommand} bash ./unstable-next-sw-kit*${runtime_version}*.sh"
+           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh"
     }
     println "After 'Download and Install sw-kit' stage"
 
