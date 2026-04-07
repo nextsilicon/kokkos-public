@@ -298,7 +298,12 @@ execute_command() {
     # Record end time and calculate duration
     local test_end_time=$(date +%s)
     TEST_DURATION=$((test_end_time - test_start_time))
-    
+
+    # Capture dmesg output for this test
+    local test_results_dir="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}"
+    mkdir -p "$test_results_dir"
+    dmesg > "$test_results_dir/dmesg.log" 2>/dev/null || log_warn "Failed to capture dmesg output"
+
     # Parse test summary from captured output
     if [[ -f "$temp_output" ]]; then
         # Extract "Total tests: X" and "Failed tests: Y" from the summary
