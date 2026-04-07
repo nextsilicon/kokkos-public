@@ -348,9 +348,22 @@ format_duration() {
 check_inline_warnings() {
     local test_name="$1"
     local log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}/nextsystemd.log"
-    
+
     # Check if log file exists and contains inline warnings
     if [[ -f "$log_file" ]] && grep -q "warning: cannot inline call" "$log_file" 2>/dev/null; then
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
+# Check for zero tests ran in test.log
+check_zero_tests_warning() {
+    local test_name="$1"
+    local log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}/test.log"
+
+    # Check if log file exists and reports 0 tests ran
+    if [[ -f "$log_file" ]] && grep -qF "[==========] 0 tests from 0 test suites ran." "$log_file" 2>/dev/null; then
         echo "1"
     else
         echo "0"
@@ -388,8 +401,8 @@ generate_junit_xml() {
 EOF
     
     # Read test results from file and write test cases
-    # Format: name|duration|exit_code|total|failed|has_inline_warnings
-    while IFS='|' read -r name duration result test_total test_failed has_inline_warnings; do
+    # Format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests
+    while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests; do
         # Escape XML special characters in test name
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
         
@@ -397,15 +410,21 @@ EOF
         local timing_data_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${name}/timing_data.txt"
         local properties_section=""
         
-        # Check if we have timing data or inline warnings
-        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]]; then
+        # Check if we have timing data or inline warnings or zero tests warning
+        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${has_zero_tests:-0}" == "1" ]]; then
             properties_section="
       <properties>"
-            
+
             # Add inline warning property if present
             if [[ "${has_inline_warnings:-0}" == "1" ]]; then
                 properties_section="${properties_section}
         <property name=\"warning\" value=\"cannot inline some calls\" />"
+            fi
+
+            # Add zero tests warning property if present
+            if [[ "${has_zero_tests:-0}" == "1" ]]; then
+                properties_section="${properties_section}
+        <property name=\"warning\" value=\"0 tests from 0 test suites ran\" />"
             fi
             
             # Add timing data properties
@@ -594,9 +613,12 @@ run_test_suite() {
         
         # Check for inline warnings in nextsystemd.log
         local has_inline_warnings=$(check_inline_warnings "${test_names[$i]}")
-        
-        # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings)
-        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}" >> "$results_file"
+
+        # Check for zero tests warning in test.log
+        local has_zero_tests=$(check_zero_tests_warning "${test_names[$i]}")
+
+        # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests)
+        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}|${has_zero_tests}" >> "$results_file"
         
         # Aggregate test statistics
         suite_total_tests=$((suite_total_tests + TEST_TOTAL))
@@ -644,25 +666,30 @@ run_test_suite() {
         # List all test groups with their individual execution times
         echo "Test Groups:"
         echo "------------"
-        while IFS='|' read -r name duration result test_total test_failed has_inline_warnings; do
+        while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests; do
             # Convert duration to integer (remove any decimal part)
             local duration_int=${duration%.*}
             local test_duration_formatted=$(format_duration ${duration_int:-0})
             local status_icon=""
-            local inline_warning_text=""
-            
+            local warning_text=""
+
             if [[ "$result" == "0" ]]; then
                 status_icon="✅"
             else
                 status_icon="❌"
             fi
-            
+
             # Add inline warning indicator if present
             if [[ "${has_inline_warnings:-0}" == "1" ]]; then
-                inline_warning_text=" ⚠️  cannot inline some calls"
+                warning_text="${warning_text} ⚠️  cannot inline some calls"
             fi
-            
-            echo "  $status_icon $name (${test_duration_formatted})${inline_warning_text}"
+
+            # Add zero tests warning indicator if present
+            if [[ "${has_zero_tests:-0}" == "1" ]]; then
+                warning_text="${warning_text} ⚠️  0 tests from 0 test suites ran"
+            fi
+
+            echo "  $status_icon $name (${test_duration_formatted})${warning_text}"
         done < "$results_file"
         echo ""
     } 2>&1 | tee -a "$summary_log_file"

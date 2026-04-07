@@ -204,7 +204,13 @@ run_test() {
             return 1
         fi
     fi
-    
+
+    # Fail and skip handoff if first run had zero tests
+    if grep -qF "[==========] 0 tests from 0 test suites ran." "${OUTPUT_DIR:-.}/test.log" 2>/dev/null; then
+        error "❌ $test_name: 0 tests from 0 test suites ran"
+        return 1
+    fi
+
     # Run second time if handoff flag is enabled
     if [[ "$handoff" == "true" ]]; then
         section_separator "Handoff ${test_name}"
