@@ -4,6 +4,9 @@
 #ifndef KOKKOS_NEXTSILICON_HPP
 #define KOKKOS_NEXTSILICON_HPP
 
+#include <nextapi/intrinsics.h>
+
+#include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
 #include <Kokkos_Concepts.hpp>
@@ -54,6 +57,13 @@ class NextSilicon {
 
   using scratch_memory_space = ScratchMemorySpace<NextSilicon>;
 
+  NextSilicon(const NextSilicon&) = default;
+  NextSilicon(NextSilicon&& other) noexcept
+      : NextSilicon(static_cast<const NextSilicon&>(other)) {}
+  NextSilicon& operator=(const NextSilicon&) = default;
+  NextSilicon& operator=(NextSilicon&& other) noexcept {
+    return *this = static_cast<const NextSilicon&>(other);
+  }
   NextSilicon();
 
   static void impl_initialize(InitializationSettings const& settings);
@@ -80,8 +90,6 @@ class NextSilicon {
     return m_space_instance;
   }
 
-  int ns_device_id() const noexcept;
-
   [[nodiscard]] std::optional<std::lock_guard<std::recursive_mutex>>
   impl_acquire_device() const noexcept;
 };
@@ -98,8 +106,10 @@ struct Kokkos::Tools::Experimental::DeviceTypeTraits<
   static constexpr DeviceType id =
       ::Kokkos::Profiling::Experimental::DeviceType::NextSilicon;
 
-  static int device_id(const Kokkos::Experimental::NextSilicon& exec) {
-    return exec.ns_device_id();
+  static int device_id(const Kokkos::Experimental::NextSilicon& /*exec*/) {
+    // FIXME_NEXTSILICON - return something meaningful here when supported by
+    // NextAPI -- see NextSilicon ticket CS-611
+    return 0;
   }
 };
 

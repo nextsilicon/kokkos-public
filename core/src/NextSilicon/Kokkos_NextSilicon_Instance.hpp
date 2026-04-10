@@ -4,6 +4,8 @@
 #ifndef KOKKOS_NEXTSILICON_INSTANCE_HPP
 #define KOKKOS_NEXTSILICON_INSTANCE_HPP
 
+#include <impl/Kokkos_HostSharedPtr.hpp>
+
 #include <cstdint>
 #include <iosfwd>
 #include <mutex>
@@ -35,7 +37,6 @@ class NextSiliconInternal {
   ~NextSiliconInternal() = default;
 
  public:
-  const static uint32_t m_ns_device_id = 0;
   static NextSiliconInternal* singleton();
 
   void initialize();

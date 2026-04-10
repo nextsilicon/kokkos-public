@@ -2,6 +2,8 @@
 # Library under ${NEXT_HOME}/lib
 # Headers under ${NEXT_HOME}/include
 
+# FIXME_NEXTSILICON: See NextSilicon ticket CS-682
+
 if(DEFINED ENV{NEXT_HOME})
   set(NEXT_HOME_PATH $ENV{NEXT_HOME})
 else()

@@ -33,12 +33,6 @@ void Kokkos::Experimental::NextSilicon::print_configuration(
   os << "  KOKKOS_ENABLE_NEXTSILICON: yes\n";
 
   os << "NextSilicon Options:\n";
-  os << "  KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS: ";
-#ifdef KOKKOS_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS
-  os << "yes\n";
-#else
-  os << "no\n";
-#endif
   os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY: ";
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
   os << "yes\n";
@@ -82,10 +76,6 @@ int Kokkos::Experimental::NextSilicon::impl_hardware_thread_id() noexcept {
 
 uint32_t Kokkos::Experimental::NextSilicon::impl_instance_id() const noexcept {
   return m_space_instance->instance_id();
-}
-
-int Kokkos::Experimental::NextSilicon::ns_device_id() const noexcept {
-  return Impl::NextSiliconInternal::m_ns_device_id;
 }
 
 std::optional<std::lock_guard<std::recursive_mutex>>

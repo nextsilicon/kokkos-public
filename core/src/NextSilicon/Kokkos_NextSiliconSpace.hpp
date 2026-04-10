@@ -98,8 +98,7 @@ class NextSiliconSharedSpace {
   using memory_space    = NextSiliconSharedSpace;
   using execution_space = NextSilicon;
   using device_type     = Kokkos::Device<execution_space, memory_space>;
-
-  using size_type = size_t;
+  using size_type       = size_t;
 
   NextSiliconSharedSpace() = default;
 

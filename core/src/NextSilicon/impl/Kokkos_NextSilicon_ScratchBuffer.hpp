@@ -4,6 +4,7 @@
 #ifndef KOKKOS_NEXTSILICON_TEAMDATA_HPP
 #define KOKKOS_NEXTSILICON_TEAMDATA_HPP
 
+#include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
 
 namespace Kokkos::Impl {

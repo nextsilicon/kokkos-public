@@ -12,6 +12,8 @@
 
 #ifdef KOKKOS_ENABLE_SYCL
 #include <sycl/sycl.hpp>
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+#include <NextSilicon/Kokkos_NextSilicon_Printf.hpp>
 #else
 #include <cstdio>
 #endif
@@ -30,13 +32,7 @@ KOKKOS_FORCEINLINE_FUNCTION void printf(const char* format, Args... args) {
   else
     sycl::ext::oneapi::experimental::printf(format, args...);
 #elif defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Add nextapi to printf from device
-  if (!__next_is_in_handed_off_code()) {
-    if constexpr (sizeof...(Args) == 0)
-      ::printf("%s", format);
-    else
-      ::printf(format, args...);
-  }
+  Impl::nextsilicon_printf(format, args...);
 #else
   if constexpr (sizeof...(Args) == 0)
     ::printf("%s", format);
