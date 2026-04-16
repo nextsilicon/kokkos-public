@@ -14,8 +14,8 @@
 //
 //@HEADER
 
-#ifndef KOKKOS_NEXTSILICON_IS_IN_PARALLEL_REGION_HPP
-#define KOKKOS_NEXTSILICON_IS_IN_PARALLEL_REGION_HPP
+#ifndef KOKKOS_NEXTSILICON_IN_PARALLEL_REGION_HPP
+#define KOKKOS_NEXTSILICON_IN_PARALLEL_REGION_HPP
 
 #include <nextapi/memory.h>
 #include <cassert> 
@@ -66,4 +66,4 @@ class NextSiliconParallelRegionScopeGuard {
 };
 }  // namespace Kokkos::Impl
 
-#endif  // KOKKOS_NEXTSILICON_IS_IN_PARALLEL_REGION_HPP
+#endif  // KOKKOS_NEXTSILICON_IN_PARALLEL_REGION_HPP

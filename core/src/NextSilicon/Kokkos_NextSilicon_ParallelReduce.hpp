@@ -29,7 +29,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ScheduleType.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
 
 namespace Kokkos::Impl {
 

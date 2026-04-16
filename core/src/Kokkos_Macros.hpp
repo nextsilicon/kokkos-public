@@ -531,7 +531,7 @@ static_assert(
 
 #ifdef KOKKOS_ENABLE_NEXTSILICON
 #include <nextapi/intrinsics.h>
-#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
 
 // For grid execution, the optimizer knows __next_is_in_handed_of_code() is
 // always true, in_parallel_region() will not actually be called 

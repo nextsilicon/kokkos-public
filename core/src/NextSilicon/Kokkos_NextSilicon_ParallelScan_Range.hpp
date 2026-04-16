@@ -20,7 +20,7 @@
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <type_traits>
 #include <iostream>

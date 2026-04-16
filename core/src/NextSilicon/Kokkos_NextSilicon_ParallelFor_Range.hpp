@@ -19,7 +19,7 @@
 
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_IsInParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
 #include <Kokkos_Parallel.hpp>
 
 template <class Functor, class... Traits>

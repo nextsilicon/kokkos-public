@@ -21,7 +21,7 @@
 #include <Kokkos_Core.hpp>
 
 #include "impl/Kokkos_Profiling.hpp"
-#include "Kokkos_NextSilicon_IsInParallelRegion.hpp"
+#include "Kokkos_NextSilicon_InParallelRegion.hpp"
 #include <ostream>
 #include <cstdint>
 
