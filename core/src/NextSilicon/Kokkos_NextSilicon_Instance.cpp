@@ -21,7 +21,6 @@
 #include <Kokkos_Core.hpp>
 
 #include "impl/Kokkos_Profiling.hpp"
-#include "Kokkos_NextSilicon_InParallelRegion.hpp"
 #include <ostream>
 #include <cstdint>
 
@@ -44,11 +43,6 @@ void NextSiliconInternal::initialize() {
    */
   nextapi_telem_region_enter();
 #endif
-
-  // Pin the in_parallel_region variable to host memory to prevent
-  // the NextSilicon stack from migrating it to device memory, which
-  // would cause problems when we try to access it from the host.
-  ::Kokkos::Impl::NextSiliconParallelRegionScopeGuard::pin_to_host_memory();
   m_is_initialized = true;
 }
 

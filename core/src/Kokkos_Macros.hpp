@@ -446,14 +446,14 @@ static_assert(
 // Determine the default execution space for parallel dispatch.
 // There is zero or one default execution space specified.
 
-#if 1 < ((defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_CUDA) ? 1 : 0) +    \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_HIP) ? 1 : 0) +     \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_SYCL) ? 1 : 0) +    \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_OPENACC) ? 1 : 0) + \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_NEXTSILICON) ? 1 : 0) +  \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_OPENMP) ? 1 : 0) +  \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_THREADS) ? 1 : 0) + \
-         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_HPX) ? 1 : 0) +     \
+#if 1 < ((defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_CUDA) ? 1 : 0) +        \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_HIP) ? 1 : 0) +         \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_SYCL) ? 1 : 0) +        \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_OPENACC) ? 1 : 0) +     \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_NEXTSILICON) ? 1 : 0) + \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_OPENMP) ? 1 : 0) +      \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_THREADS) ? 1 : 0) +     \
+         (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_HPX) ? 1 : 0) +         \
          (defined(KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_SERIAL) ? 1 : 0))
 #error "More than one KOKKOS_ENABLE_DEFAULT_DEVICE_TYPE_* specified."
 #endif
@@ -534,18 +534,17 @@ static_assert(
 #include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
 
 // For grid execution, the optimizer knows __next_is_in_handed_of_code() is
-// always true, in_parallel_region() will not actually be called 
+// always true, in_parallel_region() will not actually be called
 // and the underlying flag will never be migrated to the device.
 //
 // During host execution the macro will check if we are in a parallel region by
 // checking the flag and execute CODE only if we are IN a parallel region
-// - hence we are in device execution space!
-#define KOKKOS_IF_ON_DEVICE(CODE)                                \
-  if (__next_is_in_handed_off_code()) {                          \
-    KOKKOS_IMPL_STRIP_PARENS(CODE)                               \
-  } else if (Kokkos::Impl::NextSiliconParallelRegionScopeGuard:: \
-                 in_parallel_region()) {                         \
-    KOKKOS_IMPL_STRIP_PARENS(CODE)                               \
+// - hence we are on device!
+#define KOKKOS_IF_ON_DEVICE(CODE)                                       \
+  if (__next_is_in_handed_off_code()) {                                 \
+    KOKKOS_IMPL_STRIP_PARENS(CODE)                                      \
+  } else if (Kokkos::Impl::NextSiliconParallelRegionScopeGuard::in()) { \
+    KOKKOS_IMPL_STRIP_PARENS(CODE)                                      \
   }
 
 // For grid execution, the optimizer knows __next_is_in_handed_of_code() is
@@ -556,12 +555,11 @@ static_assert(
 // For hosts execution macro will check if we are in a parallel region by
 // checking the flag and execute CODE only if we are NOT IN a parallel
 // region - we are on host!
-#define KOKKOS_IF_ON_HOST(CODE)                              \
-  if (!__next_is_in_handed_off_code()) {                     \
-    if (!Kokkos::Impl::NextSiliconParallelRegionScopeGuard:: \
-            in_parallel_region()) {                          \
-      KOKKOS_IMPL_STRIP_PARENS(CODE)                         \
-    }                                                        \
+#define KOKKOS_IF_ON_HOST(CODE)                                     \
+  if (!__next_is_in_handed_off_code()) {                            \
+    if (!Kokkos::Impl::NextSiliconParallelRegionScopeGuard::in()) { \
+      KOKKOS_IMPL_STRIP_PARENS(CODE)                                \
+    }                                                               \
   }
 #endif
 
