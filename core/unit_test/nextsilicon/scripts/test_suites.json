@@ -478,7 +478,8 @@
     ["view_subview_memory_traits_construction", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_memory_traits_construction"]
   ],
   "smoke2": [
-    ["bit_manip_popcount", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_popcount --handoff"]
+    ["bit_manip_popcount", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_popcount --handoff"],
+    ["view_api_b", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_b --handoff"]
   ],
   "kernels": [
     ["axpby_mv_double", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_blas_nextsilicon:nextsilicon_test.axpby_mv_double --handoff"],
