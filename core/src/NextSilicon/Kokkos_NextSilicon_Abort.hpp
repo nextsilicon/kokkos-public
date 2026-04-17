@@ -18,8 +18,8 @@ namespace Impl {
   }
 
   // Since now we faithfully satisfy KOKKOS_IF_ON_DEVICE and KOKKOS_IF_ON_HOST
-  // macros nextsilicon_abort is called in training mode also (on host) - but
-  // from parralel region only. That makes it impossible to use infinite loop to
+  // macros, nextsilicon_abort is called in training mode also (on host) - but
+  // from parallel region only. That makes it impossible to use infinite loop to
   // abort the application. Reverting to __builtin_trap() to avoid infinite
   // loop. TODO: consider using ::abort();
   __builtin_trap();

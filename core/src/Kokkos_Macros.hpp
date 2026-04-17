@@ -539,7 +539,7 @@ static_assert(
 //
 // During host execution the macro will check if we are in a parallel region by
 // checking the flag and execute CODE only if we are IN a parallel region
-// - hense we are on device!
+// - hence we are in device execution space!
 #define KOKKOS_IF_ON_DEVICE(CODE)                                \
   if (__next_is_in_handed_off_code()) {                          \
     KOKKOS_IMPL_STRIP_PARENS(CODE)                               \
