@@ -222,13 +222,6 @@ void host_shared_ptr_test_reference_counting() {
 }  // namespace
 
 TEST(TEST_CATEGORY, host_shared_ptr_tracking) {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Fix host shared_ptr tracking for NextSilicon space.
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "TODO: Fix host shared_ptr tracking for NextSilicon space.";
-  }
-#endif
-
   host_shared_ptr_test_reference_counting<typename TEST_EXECSPACE::memory_space,
                                           Kokkos::HostSpace>();
 #ifdef KOKKOS_ENABLE_CUDA

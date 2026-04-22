@@ -197,16 +197,6 @@ void test_shared_alloc() {
 }
 
 TEST(TEST_CATEGORY, impl_shared_alloc) {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: impl_shared_alloc fails in Serial and NextSilicon
-  // space when NextSilicon backend is on.
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Serial> ||
-      std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "FIXME_NEXTSILICON: impl_shared_alloc fails in "
-                    "Serial and NextSilicon space when NextSilicon backend is on.";
-  }
-#endif
-
 #ifdef TEST_CATEGORY_NUMBER
 #if (TEST_CATEGORY_NUMBER < 4)  // serial threads openmp hpx
   test_shared_alloc<Kokkos::HostSpace, TEST_EXECSPACE>();
