@@ -30,6 +30,7 @@ Runs predefined test suites via nextqa_runner.sh.
 
 OPTIONS:
     --suite <suite_name>    Run a specific test suite (nightly, pkg, PR)
+    --output-dir <path>     Base output directory; each test writes to <path>/<test_name>
     --no-hardware           Skip handoff execution and save application state instead
     --load-state            Skip initial test run and load saved state instead
     -h, --help              Show this help and exit
@@ -61,12 +62,18 @@ parse_args() {
     local suite_name=""
     local no_hardware=""
     local load_state=""
+    local output_dir=""
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --suite)
                 [[ $# -lt 2 ]] && { log_error "--suite requires an argument"; exit 2; }
                 suite_name="$2"
+                shift 2
+                ;;
+            -o|--output-dir)
+                [[ $# -lt 2 ]] && { log_error "--output-dir requires an argument"; exit 2; }
+                output_dir="$2"
                 shift 2
                 ;;
             --no-hardware)
@@ -95,9 +102,9 @@ parse_args() {
         exit 2
     fi
 
-    # Output suite name, no_hardware flag, and load_state flag (separated by newline for parsing)
+    # Output parameters (separated by newline for parsing)
     # Use printf to ensure consistent output even with empty strings
-    printf '%s\n' "$suite_name" "$no_hardware" "$load_state"
+    printf '%s\n' "$suite_name" "$no_hardware" "$load_state" "$output_dir"
 }
 
 # Setup Python virtual environment
@@ -247,7 +254,8 @@ execute_command() {
     local command_num="$3"
     local total_commands="$4"
     local no_hardware="$5"  # Optional --no-hardware flag
-    local load_state="$6"  # Optional --load-state flag
+    local load_state="$6"   # Optional --load-state flag
+    local base_output_dir="${7:-}"  # Optional base output dir
 
     log_info "Running test $command_num/$total_commands: $test_name"
     log_info "Command: $command"
@@ -255,10 +263,15 @@ execute_command() {
     # Change to kokkos root directory to ensure relative paths work correctly
     cd "$KOKKOS_ROOT"
 
+    local output_dir
     # Add output directory based on test name
-    # nextqa_runner.sh will prepend $ROOT_DIR/test_results/ to relative paths
-    # So we just pass the test name as a subdirectory
-    local output_dir="$test_name"
+    # if --output-dir was used when this script was invoked concat the test name to the
+    # directory provided
+    if [[ -n "$base_output_dir" ]]; then
+        output_dir="${base_output_dir}/${test_name}"
+    else
+        output_dir="$test_name"
+    fi
 
     # Check if command already has --output-dir or -o
     if [[ "$command" =~ --output-dir[[:space:]]+[^[:space:]]+ ]] || [[ "$command" =~ -o[[:space:]]+[^[:space:]]+ ]]; then
@@ -557,7 +570,8 @@ run_test_suite() {
     local suite_name="$1"
     local config_file="$2"
     local no_hardware="$3"  # Optional --no-hardware flag
-    local load_state="$4"  # Optional --load-state flag
+    local load_state="$4"   # Optional --load-state flag
+    local output_dir="${5:-}"  # Optional base output dir
 
     log_info "Starting test suite: $suite_name"
     section_separator "Test Suite: $suite_name"
@@ -609,7 +623,7 @@ run_test_suite() {
     # Execute each test
     for i in "${!commands[@]}"; do
         # Execute and capture statistics (TEST_TOTAL, TEST_FAILED, and TEST_DURATION are set by execute_command)
-        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state"
+        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state" "$output_dir"
         local test_exit_code=$?
         if [[ $test_exit_code -ne 0 ]]; then
             ((failed_commands++))
@@ -736,6 +750,7 @@ main() {
     local suite_name="${parsed_values[0]}"
     local no_hardware="${parsed_values[1]:-}"
     local load_state="${parsed_values[2]:-}"
+    local output_dir="${parsed_values[3]:-}"
 
     # Setup Python virtual environment (needed for merge_runtime_conf.py)
     setup_python_venv
@@ -744,7 +759,7 @@ main() {
     validate_dependencies
 
     # Run the test suite
-    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state"; then
+    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state" "$output_dir"; then
         exit 0
     else
         exit 1
