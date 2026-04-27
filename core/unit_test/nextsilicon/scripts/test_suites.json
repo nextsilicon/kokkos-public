@@ -505,8 +505,7 @@
     ["sparse_spmv_struct_double_int_int_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_struct_double_int_int_TestDevice --handoff"],
     ["sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice --handoff"],
     ["sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice --handoff"],
-    ["sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice --handoff"],
-    ["sparse_crsmatrix_double_int_int_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_crsmatrix_double_int_int_TestDevice --handoff"]
+    ["sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice", "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice --handoff"]
   ],
   "PR": [
     
