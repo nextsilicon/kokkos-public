@@ -96,7 +96,7 @@ build_kokkos()
             return 0;
             ;;
         *)
-            echo "The parameter $1 is not allowed"
+            echo "The parameter '$key' is not allowed"
             usage_kokkos
             return 1 # error
             ;;
