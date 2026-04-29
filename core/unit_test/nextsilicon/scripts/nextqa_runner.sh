@@ -48,7 +48,7 @@ BEHAVIOR:
     • Non-gtest binaries ignore TEST_FILTER
     • Arguments after '--' pass directly to each test binary
 
-EXAMPLES: 
+EXAMPLES:
     ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSiliconTeamScan
     ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --telemless --name Kokkos_CoreUnitTest_NextSiliconTeamScan
     ./core/unit_test/nextsilicon/scripts/nextqa_runner.sh --handoff --name Kokkos_CoreUnitTest_NextSiliconReduceRangePolicy
@@ -203,7 +203,7 @@ prepare_output_dir() {
             # Use the first spec, remove filter part after colon
             dir_name="${REQUESTED_SPECS[0]%%:*}"
         fi
-        
+
         # If we found a name, add it to the output directory
         if [[ -n "$dir_name" ]]; then
             OUTPUT_DIR="$ROOT_DIR/test_results/$dir_name"
@@ -216,7 +216,7 @@ prepare_output_dir() {
             OUTPUT_DIR="$ROOT_DIR/test_results/$OUTPUT_DIR"
         fi
     fi
-    
+
     # Create directory first, then resolve to absolute path
     mkdir -p "$OUTPUT_DIR"
     mkdir -p "$OUTPUT_DIR/logs"
@@ -228,7 +228,7 @@ get_tests_by_label() {
     local label="$1"
     local build_dir="$2"
     local tests=()
-    
+
     # Run ctest from build directory and parse JSON output
     local json_output
     if json_output=$(cd "$build_dir" && ctest -L "$label" --show-only=json-v1 2>/dev/null); then
@@ -267,16 +267,16 @@ get_tests_by_multiple_labels() {
     local labels="$1"  # slash-separated labels like "correctness/memory"
     local build_dir="$2"
     local tests=()
-    
+
     # Split labels by slash
     IFS='/' read -ra LABEL_ARRAY <<< "$labels"
     local num_labels=${#LABEL_ARRAY[@]}
-    
+
     if [[ $num_labels -lt 2 ]]; then
         log_error "Multiple labels expected (e.g., correctness/memory), got: $labels"
         return 1
     fi
-    
+
     # Run ctest from build directory and parse JSON output
     local json_output
     if json_output=$(cd "$build_dir" && ctest --show-only=json-v1 2>/dev/null); then
@@ -287,7 +287,7 @@ get_tests_by_multiple_labels() {
             while IFS= read -r test_obj; do
                 local test_name=$(echo "$test_obj" | jq -r '.name')
                 local labels=$(echo "$test_obj" | jq -r '.properties[] | select(.name == "LABELS") | .value[]')
-                
+
                 # Check if all required labels are present
                 local found_all=true
                 for required_label in "${LABEL_ARRAY[@]}"; do
@@ -296,7 +296,7 @@ get_tests_by_multiple_labels() {
                         break
                     fi
                 done
-                
+
                 if [[ "$found_all" == true ]]; then
                     # Test names from CMake now match binary names directly
                     tests+=("$test_name")
@@ -308,7 +308,7 @@ get_tests_by_multiple_labels() {
             local test_name=""
             local in_test=false
             local labels_found=0
-            
+
             while IFS= read -r line; do
                 # Check for test name
                 if [[ "$line" =~ \"name\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then
@@ -322,7 +322,7 @@ get_tests_by_multiple_labels() {
                             ((labels_found++))
                         fi
                     done
-                    
+
                     # If we found all labels, add this test
                     if [[ $labels_found -eq $num_labels ]]; then
                         # Test names from CMake now match binary names directly
@@ -331,7 +331,7 @@ get_tests_by_multiple_labels() {
                     in_test=false
                 fi
             done < <(echo "$json_output")
-            
+
             tests=("${found_tests[@]}")
         fi
     fi
@@ -375,7 +375,7 @@ discover_tests() {
         done
         # Add explicit specs (bin or bin:filter)
         SELECTED+=("${REQUESTED_SPECS[@]}")
-        
+
         # Exit only if no tests were selected at all
         if [[ ${#SELECTED[@]} -eq 0 ]]; then
             log_error "No tests found matching the specified criteria"
@@ -434,7 +434,7 @@ merge_config() {
     local output_filename="${3:-patched_next_runtime.conf}"
     local config_type="${4:-configuration}"
     local include_optimizer_pi="${5:-false}"
-    
+
     log_info "Merging ${config_type} patch..." >&2
 
     local patched_conf="$output_dir/$output_filename"
@@ -449,13 +449,13 @@ merge_config() {
         log_error "Patch file not found: $patch_file"
         exit 1
     fi
-    
+
     # Create temporary patch file
     local temp_patch_file="${patch_file}.tmp"
-    
+
     # Copy the base config file
     cp "$patch_file" "$temp_patch_file"
-    
+
     # If --cfg-logs was specified, add optimizer-pi section
     if [[ "$include_optimizer_pi" == "true" ]]; then
         # Append optimizer-pi section to the temp file (ensure newline before)
@@ -465,7 +465,7 @@ optimizer-pi:
   dump-ir-folder: ${output_dir}/../dump_ir/
 EOF
     fi
-    
+
     # Run the merge with the processed patch file
     # Use venv python if available, otherwise fall back to python3
     local python_cmd="${VENV_PYTHON:-python3}"
@@ -473,7 +473,7 @@ EOF
         python_cmd="python3"
     fi
     "$python_cmd" "$merge_script" "$temp_patch_file" "$patched_conf" >&2
-    
+
     # Clean up temporary file
     rm -f "$temp_patch_file"
 
@@ -481,7 +481,7 @@ EOF
         log_error "Failed to generate patched configuration: $patched_conf"
         exit 1
     fi
-    
+
     # Return the path to the patched configuration
     echo "$patched_conf"
 }
@@ -558,7 +558,7 @@ main() {
 
     # Export CLEAN_OUTPUT for child processes (run_flow.sh sources log_utils.sh)
     export CLEAN_OUTPUT
-    
+
     # Validate build directory
     validate_build_dir
 
@@ -567,26 +567,26 @@ main() {
 
     # Prepare output directory
     prepare_output_dir
-    
+
     # Discover tests
     discover_tests
-    
+
     # Deduplicate
     deduplicate_tests
-    
+
     # Build test cases
     build_test_cases
-    
+
     log_info "Using build dir: $BUILD_DIR_ABS"
     log_info "Running test specs:"
     printf '%s\n' "${FINAL_SPECS[@]}" ''
-    
+
     # Build flow arguments
     build_flow_args
-    
+
     # Run tests
     "$RUN_FLOW" "${FLOW_ARGS[@]}"
-    
+
     log_info "Finished tests execution."
 }
 

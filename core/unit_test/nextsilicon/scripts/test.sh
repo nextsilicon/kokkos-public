@@ -61,7 +61,7 @@ parse_args() {
     local suite_name=""
     local no_hardware=""
     local load_state=""
-    
+
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --suite)
@@ -88,13 +88,13 @@ parse_args() {
                 ;;
         esac
     done
-    
+
     if [[ -z "$suite_name" ]]; then
         log_error "--suite is required"
         log_error "Try --help for usage."
         exit 2
     fi
-    
+
     # Output suite name, no_hardware flag, and load_state flag (separated by newline for parsing)
     # Use printf to ensure consistent output even with empty strings
     printf '%s\n' "$suite_name" "$no_hardware" "$load_state"
@@ -103,23 +103,23 @@ parse_args() {
 # Setup Python virtual environment
 setup_python_venv() {
     log_info "Setting up Python virtual environment..."
-    
+
     # Check if python3 is available
     if ! command -v python3 >/dev/null 2>&1; then
         log_error "python3 not found. Please install Python 3."
         exit 1
     fi
-    
+
     # Create virtual environment if it doesn't exist
     if [[ ! -d "$VENV_DIR" ]]; then
         log_info "Creating virtual environment at $VENV_DIR"
         python3 -m venv "$VENV_DIR"
     fi
-    
+
     # Activate virtual environment
     log_info "Activating virtual environment"
     source "$VENV_DIR/bin/activate"
-    
+
     # Configure pip to use the artifactory index if available
     if python3 -m pip config list 2>/dev/null | grep -q "global.extra-index-url"; then
         log_info "Using existing pip configuration"
@@ -127,7 +127,7 @@ setup_python_venv() {
         log_info "Configuring pip to use NextSilicon artifactory"
         python3 -m pip config --user set global.extra-index-url https://artifactory.k8s.nextsilicon.com/artifactory/api/pypi/virtual-pypi/simple || true
     fi
-    
+
     # Install requirements if requirements.txt exists
     if [[ -f "$REQUIREMENTS_FILE" ]]; then
         log_info "Installing requirements from $REQUIREMENTS_FILE"
@@ -135,7 +135,7 @@ setup_python_venv() {
     else
         log_warn "requirements.txt not found at $REQUIREMENTS_FILE, skipping package installation"
     fi
-    
+
     # Export the venv python path for use in child scripts
     export VENV_PYTHON="$VENV_DIR/bin/python3"
     log_success "Python virtual environment ready"
@@ -147,7 +147,7 @@ validate_dependencies() {
         log_error "Test suites configuration file not found: $TEST_SUITES_CONFIG"
         exit 4
     fi
-    
+
     if [[ ! -x "$NEXTQA_RUNNER" ]]; then
         log_error "nextqa_runner.sh not found or not executable: $NEXTQA_RUNNER"
         exit 5
@@ -159,7 +159,7 @@ validate_dependencies() {
 load_test_suite() {
     local suite_name="$1"
     local config_file="$2"
-    
+
     # Check if jq is available for JSON parsing
     if command -v jq >/dev/null 2>&1; then
         # Use jq to extract the suite entries as [name, command] arrays
@@ -181,14 +181,14 @@ load_test_suite() {
         local current_name=""
         local current_command=""
         local collecting_name=true
-        
+
         while IFS= read -r line; do
             # Check if we're entering the target suite
             if [[ "$line" =~ \"$suite_name\"[[:space:]]*:[[:space:]]*\[ ]]; then
                 in_suite=true
                 continue
             fi
-            
+
             # If we're in the suite, collect entries
             if [[ "$in_suite" == true ]]; then
                 # Track bracket nesting for arrays
@@ -208,7 +208,7 @@ load_test_suite() {
                         fi
                     fi
                 fi
-                
+
                 # Extract name (first quoted string in array)
                 if [[ "$in_array" == true && "$collecting_name" == true && "$line" =~ \"([^\"]+)\" ]]; then
                     current_name="${BASH_REMATCH[1]}"
@@ -217,7 +217,7 @@ load_test_suite() {
                 elif [[ "$in_array" == true && "$collecting_name" == false && "$line" =~ \"([^\"]*nextqa_runner\.sh[^\"]*)\" ]]; then
                     current_command="${BASH_REMATCH[1]}"
                 fi
-                
+
                 # Count braces to know when we exit the suite array
                 if [[ "$line" =~ \{ ]]; then
                     ((brace_count++))
@@ -229,13 +229,13 @@ load_test_suite() {
                 fi
             fi
         done < "$config_file"
-        
+
         if [[ ${#entries[@]} -gt 0 ]]; then
             printf '%s\n' "${entries[@]}"
             return 0
         fi
     fi
-    
+
     return 1
 }
 
@@ -248,18 +248,18 @@ execute_command() {
     local total_commands="$4"
     local no_hardware="$5"  # Optional --no-hardware flag
     local load_state="$6"  # Optional --load-state flag
-    
+
     log_info "Running test $command_num/$total_commands: $test_name"
     log_info "Command: $command"
-    
+
     # Change to kokkos root directory to ensure relative paths work correctly
     cd "$KOKKOS_ROOT"
-    
+
     # Add output directory based on test name
     # nextqa_runner.sh will prepend $ROOT_DIR/test_results/ to relative paths
     # So we just pass the test name as a subdirectory
     local output_dir="$test_name"
-    
+
     # Check if command already has --output-dir or -o
     if [[ "$command" =~ --output-dir[[:space:]]+[^[:space:]]+ ]] || [[ "$command" =~ -o[[:space:]]+[^[:space:]]+ ]]; then
         # Replace existing output-dir
@@ -268,33 +268,33 @@ execute_command() {
         # Add output-dir before the command ends
         command="$command --output-dir $output_dir"
     fi
-    
+
     # Add --no-hardware flag if provided
     if [[ -n "$no_hardware" ]]; then
         command="$command $no_hardware"
     fi
-    
+
     # Add --load-state flag if provided
     if [[ -n "$load_state" ]]; then
         command="$command $load_state"
     fi
-    
+
     # Initialize statistics
     TEST_TOTAL=0
     TEST_FAILED=0
     TEST_DURATION=0
-    
+
     # Record start time for this test (use integer seconds for portability)
     local test_start_time=$(date +%s)
-    
+
     # Use a temporary file to capture output while still showing it in real-time
     local temp_output=$(mktemp)
     trap "rm -f '$temp_output'" EXIT
-    
+
     # Execute command with tee to both display and capture output
     local exit_code=0
     eval "$command" 2>&1 | tee "$temp_output" || exit_code=$?
-    
+
     # Record end time and calculate duration
     local test_end_time=$(date +%s)
     TEST_DURATION=$((test_end_time - test_start_time))
@@ -320,10 +320,10 @@ execute_command() {
             fi
         fi
     fi
-    
+
     # Clean up temp file
     rm -f "$temp_output"
-    
+
     if [[ $exit_code -eq 0 ]]; then
         log_success "Test $command_num/$total_commands ($test_name) completed successfully (took ${TEST_DURATION}s)"
         return 0
@@ -339,7 +339,7 @@ format_duration() {
     local hours=$((total_seconds / 3600))
     local minutes=$(((total_seconds % 3600) / 60))
     local seconds=$((total_seconds % 60))
-    
+
     if [[ $hours -gt 0 ]]; then
         printf "%dh %dm %ds" "$hours" "$minutes" "$seconds"
     elif [[ $minutes -gt 0 ]]; then
@@ -385,36 +385,36 @@ generate_junit_xml() {
     local suite_total_tests="$5"
     local suite_failed_tests="$6"
     local results_file="$7"
-    
+
     local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
     local timestamp=$(date -u +"%Y-%m-%dT%H:%M:%S")
-    
+
     # Ensure test_results directory exists
     mkdir -p "$(dirname "$xml_file")"
-    
+
     # Calculate total tests and failures
     local total_tests=$suite_total_tests
     local total_failures=$suite_failed_tests
     local total_errors=0
     local total_disabled=0
-    
+
     # Write XML header
     cat > "$xml_file" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites tests="$total_tests" failures="$total_failures" disabled="$total_disabled" errors="$total_errors" time="$suite_duration" timestamp="$timestamp" name="$suite_name">
   <testsuite name="$suite_name" tests="$total_commands" failures="$failed_commands" disabled="0" skipped="0" errors="0" time="$suite_duration" timestamp="$timestamp">
 EOF
-    
+
     # Read test results from file and write test cases
     # Format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests
     while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests; do
         # Escape XML special characters in test name
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
-        
+
         # Read timing data for this test and build properties section
         local timing_data_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${name}/timing_data.txt"
         local properties_section=""
-        
+
         # Check if we have timing data or inline warnings or zero tests warning
         if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${has_zero_tests:-0}" == "1" ]]; then
             properties_section="
@@ -431,7 +431,7 @@ EOF
                 properties_section="${properties_section}
         <property name=\"warning\" value=\"0 tests from 0 test suites ran\" />"
             fi
-            
+
             # Add timing data properties
             if [[ -f "$timing_data_file" ]]; then
                 while IFS='=' read -r key value; do
@@ -443,11 +443,11 @@ EOF
         <property name=\"${key}\" value=\"${escaped_value}\" />"
                 done < "$timing_data_file"
             fi
-            
+
             properties_section="${properties_section}
       </properties>"
         fi
-        
+
         if [[ "$result" == "0" ]]; then
             # Test passed
             cat >> "$xml_file" <<EOF
@@ -475,13 +475,13 @@ EOF
 EOF
         fi
     done < "$results_file"
-    
+
     # Write XML footer
     cat >> "$xml_file" <<EOF
   </testsuite>
 </testsuites>
 EOF
-    
+
     log_info "JUnit XML report generated: $xml_file"
 }
 
@@ -490,12 +490,12 @@ generate_csv_from_xml() {
     local suite_name="$1"
     local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
     local csv_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.csv"
-    
+
     if [[ ! -f "$xml_file" ]]; then
         log_warn "XML file not found: $xml_file, skipping CSV generation"
         return 0
     fi
-    
+
     # Use Python for reliable XML parsing
     if command -v python3 >/dev/null 2>&1; then
         python3 <<EOF
@@ -506,7 +506,7 @@ import sys
 try:
     tree = ET.parse("$xml_file")
     root = tree.getroot()
-    
+
     with open("$csv_file", 'w', newline='') as csvfile:
         fieldnames = [
             'name', 'status', 'result', 'time', 'timestamp', 'classname',
@@ -516,7 +516,7 @@ try:
         ]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
-        
+
         for testsuite in root.findall('.//testsuite'):
             for testcase in testsuite.findall('.//testcase'):
                 row = {
@@ -535,12 +535,12 @@ try:
                     'number_of_slots': testcase.get('number_of_slots', ''),
                     'failure_message': ''
                 }
-                
+
                 # Extract failure message if present
                 failure = testcase.find('failure')
                 if failure is not None:
                     row['failure_message'] = failure.get('message', '')
-                
+
                 writer.writerow(row)
 except Exception as e:
     print(f"Error converting XML to CSV: {e}", file=sys.stderr)
@@ -558,13 +558,13 @@ run_test_suite() {
     local config_file="$2"
     local no_hardware="$3"  # Optional --no-hardware flag
     local load_state="$4"  # Optional --load-state flag
-    
+
     log_info "Starting test suite: $suite_name"
     section_separator "Test Suite: $suite_name"
-    
+
     # Record start time
     local suite_start_time=$(date +%s)
-    
+
     # Load the test suite entries (name:command pairs)
     local entries
     if ! entries=$(load_test_suite "$suite_name" "$config_file"); then
@@ -572,7 +572,7 @@ run_test_suite() {
         log_error "Available suites: nightly, pkg, PR"
         exit 3
     fi
-    
+
     # Convert entries to arrays
     local -a test_names=()
     local -a commands=()
@@ -585,27 +585,27 @@ run_test_suite() {
             commands+=("$command")
         fi
     done <<< "$entries"
-    
+
     local total_commands=${#commands[@]}
     local failed_commands=0
-    
+
     if [[ $total_commands -eq 0 ]]; then
         log_warn "No commands found in suite '$suite_name'"
         return 0
     fi
-    
+
     log_info "Found $total_commands test(s) in suite '$suite_name'"
-    
+
     # Track statistics and failing tests
     local suite_total_tests=0
     local suite_failed_tests=0
     local suite_failed_test_names=()
     local command_num=1
-    
+
     # Temporary file to store test results for JUnit XML generation
     local results_file=$(mktemp)
     trap "rm -f '$results_file'" EXIT
-    
+
     # Execute each test
     for i in "${!commands[@]}"; do
         # Execute and capture statistics (TEST_TOTAL, TEST_FAILED, and TEST_DURATION are set by execute_command)
@@ -615,7 +615,7 @@ run_test_suite() {
             ((failed_commands++))
             suite_failed_test_names+=("${test_names[$i]}")
         fi
-        
+
         # Check for inline warnings in nextsystemd.log
         local has_inline_warnings=$(check_inline_warnings "${test_names[$i]}")
 
@@ -624,29 +624,29 @@ run_test_suite() {
 
         # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests)
         echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}|${has_zero_tests}" >> "$results_file"
-        
+
         # Aggregate test statistics
         suite_total_tests=$((suite_total_tests + TEST_TOTAL))
         suite_failed_tests=$((suite_failed_tests + TEST_FAILED))
-        
+
         ((command_num++))
     done
-    
+
     # Record end time and calculate duration
     local suite_end_time=$(date +%s)
     local suite_duration=$((suite_end_time - suite_start_time))
     local formatted_duration=$(format_duration $suite_duration)
-    
+
     # Generate JUnit XML report
     generate_junit_xml "$suite_name" "$suite_duration" "$total_commands" "$failed_commands" \
                        "$suite_total_tests" "$suite_failed_tests" "$results_file"
-    
+
     # Generate CSV report from XML
     generate_csv_from_xml "$suite_name"
-    
+
     # Determine summary log file path
     local summary_log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_summary.log"
-    
+
     # Print comprehensive suite summary (both to terminal and log file)
     # Redirect stderr to stdout to capture log_error output as well
     {
@@ -661,13 +661,13 @@ run_test_suite() {
         echo "Aggregated Test Results:"
         echo "Total individual tests: $suite_total_tests"
         echo "Failed individual tests: $suite_failed_tests"
-        
+
         if [[ $suite_total_tests -gt 0 ]]; then
             local success_rate=$(( (suite_total_tests - suite_failed_tests) * 100 / suite_total_tests ))
             echo "Success rate: ${success_rate}%"
         fi
         echo ""
-        
+
         # List all test groups with their individual execution times
         echo "Test Groups:"
         echo "------------"
@@ -698,7 +698,7 @@ run_test_suite() {
         done < "$results_file"
         echo ""
     } 2>&1 | tee -a "$summary_log_file"
-    
+
     # Final status (also append to log file)
     {
         if [[ $failed_commands -eq 0 && $suite_failed_tests -eq 0 ]]; then
@@ -709,7 +709,7 @@ run_test_suite() {
             log_error "$failed_commands test group(s) failed in suite '$suite_name'"
         fi
     } 2>&1 | tee -a "$summary_log_file"
-    
+
     # Return appropriate exit code
     if [[ $failed_commands -eq 0 && $suite_failed_tests -eq 0 ]]; then
         return 0
@@ -725,7 +725,7 @@ main() {
         usage
         exit 0
     fi
-    
+
     # Parse arguments
     local parse_result
     parse_result=$(parse_args "$@")
@@ -736,13 +736,13 @@ main() {
     local suite_name="${parsed_values[0]}"
     local no_hardware="${parsed_values[1]:-}"
     local load_state="${parsed_values[2]:-}"
-    
+
     # Setup Python virtual environment (needed for merge_runtime_conf.py)
     setup_python_venv
-    
+
     # Validate dependencies
     validate_dependencies
-    
+
     # Run the test suite
     if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state"; then
         exit 0

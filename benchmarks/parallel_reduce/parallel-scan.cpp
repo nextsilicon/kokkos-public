@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #include "benchmark-common.hpp"
 #include <cstdio>
@@ -77,7 +64,7 @@ int run_benchmark_scan() {
          runtime_to_bandwidth(timer.seconds()));
   timer.reset();
 
-  double run_time = 0.0;
+  double run_time       = 0.0;
   double total_run_time = 0.0;
 
   for (int i = 0; i < NTIMES; i++) {
@@ -108,7 +95,7 @@ int run_benchmark_scan() {
   Kokkos::deep_copy(data_ns_result, data_ns);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
   nextapi_mem_migrate(data_ns_result.data(), ARRAY_SIZE * sizeof(data_type),
-                    NEXTAPI_PAGE_LOC_HOST, false);
+                      NEXTAPI_PAGE_LOC_HOST, false);
 #endif
   printf("deep_copy data back         %11.2f ms\n", timer.seconds() * 1000);
   timer.reset();

@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #define KOKKOS_IMPL_PUBLIC_INCLUDE
 
@@ -54,7 +41,7 @@ void *NextSiliconSpace::impl_allocate(
 #if defined(KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY)
   ptr = std::aligned_alloc(arg_alloc_size, arg_alloc_size);
   nextapi_mem_migrate_distributed(ptr, arg_alloc_size, NEXTAPI_PAGE_LOC_DEVICE,
-                                false);
+                                  false);
 #else
   ptr = nextapi_ll_memory_device_allocate(
       arg_alloc_size, /* loopref */ {}, /* cache_capacity */ {},

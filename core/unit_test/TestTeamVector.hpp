@@ -1031,9 +1031,11 @@ TEST(TEST_CATEGORY, team_vector) {
 
 TEST(TEST_CATEGORY, triple_nested_parallelism) {
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Triple nested parallelism with team size > 1 is currently broken
+  // FIXME_NEXTSILICON: Triple nested parallelism with team size > 1 is
+  // currently broken
   if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "TODO: Fix triple nested parallelism for team size > 1 for NextSilicon space.";
+    GTEST_SKIP() << "TODO: Fix triple nested parallelism for team size > 1 for "
+                    "NextSilicon space.";
   }
 #endif
 

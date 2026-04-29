@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 #define KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
@@ -45,8 +32,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
   void execute() const {
     // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is created
-    // and to false when the object is destroyed.
+    // This is in RAII context to set the flag to true when the object is
+    // created and to false when the object is destroyed.
     Kokkos::Impl::NextSiliconParallelRegionScopeGuard parallel_region_flag{};
 
     // Clone the driver before going into the handoff function.
@@ -87,7 +74,7 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
         begin, end, {.chunk_size = chunk_size}, parallel_function, &m_functor);
 #else
     nextapi::parallel_for(begin, end, {.chunk_size = chunk_size},
-                        parallel_function, &m_functor);
+                          parallel_function, &m_functor);
 #endif
   }
 

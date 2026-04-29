@@ -714,13 +714,16 @@ if(KOKKOS_ENABLE_NEXTSILICON)
     CoreUnitTest_NextSiliconTeamPolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_TeamPolicy.cpp
   )
   kokkos_add_executable_and_test(
-    CoreUnitTest_NextSiliconReduceTeamPolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Reduce_TeamPolicy.cpp
+    CoreUnitTest_NextSiliconReduceTeamPolicy SOURCES UnitTestMainInit.cpp
+    nextsilicon/TestNextSilicon_Reduce_TeamPolicy.cpp
   )
   kokkos_add_executable_and_test(
-    CoreUnitTest_NextSiliconReduceRangePolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Reduce_RangePolicy.cpp
+    CoreUnitTest_NextSiliconReduceRangePolicy SOURCES UnitTestMainInit.cpp
+    nextsilicon/TestNextSilicon_Reduce_RangePolicy.cpp
   )
   kokkos_add_executable_and_test(
-    CoreUnitTest_NextSiliconReduceMDRangePolicy SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Reduce_MDRangePolicy.cpp
+    CoreUnitTest_NextSiliconReduceMDRangePolicy SOURCES UnitTestMainInit.cpp
+    nextsilicon/TestNextSilicon_Reduce_MDRangePolicy.cpp
   )
   kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconParallelScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Scan.cpp
@@ -815,7 +818,7 @@ endif()
 
 kokkos_add_executable_and_test(CoreUnitTest_Default SOURCES ${DEFAULT_DEVICE_SOURCES})
 
-if (NOT KOKKOS_ENABLE_NEXTSILICON) # FIXME_NEXTSILICON: why is this disabled?
+if(NOT KOKKOS_ENABLE_NEXTSILICON) # FIXME_NEXTSILICON: why is this disabled?
   kokkos_add_executable_and_test(
     CoreUnitTest_InitializeFinalize
     SOURCES
@@ -829,12 +832,7 @@ if (NOT KOKKOS_ENABLE_NEXTSILICON) # FIXME_NEXTSILICON: why is this disabled?
     TestScopeGuard.cpp
   )
 else()
-  kokkos_add_executable_and_test(
-    CoreUnitTest_InitializeFinalize
-    SOURCES
-    UnitTestMain.cpp
-    TestLegionInitialization.cpp
-  )
+  kokkos_add_executable_and_test(CoreUnitTest_InitializeFinalize SOURCES UnitTestMain.cpp TestLegionInitialization.cpp)
 endif()
 
 # This test is intended for development and debugging by putting code

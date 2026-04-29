@@ -1,19 +1,19 @@
 #!/bin/bash -eu
-#                                    
-#    ..%#@@@@@@@@@@@@@@.             
-#    ..%#+++##@@@*+#@.:               
-#    ..%#####:::.%@@:.                
-#    .:##*==--===+-..            _   _  _____       _   _______ _   __ _   _______ _____       
-#    ..======++*%=..            | \ | |/  ___|     | | / /  _  | | / /| | / /  _  /  ___|      
-#    .:*======*%...             |  \| |\ `--.      | |/ /| | | | |/ / | |/ /| | | \ `--.       
-#    ::*=======.=:              | . ` | `--. \     |    \| | | |    \ |    \| | | |`--. \      
-#    ::*===++*::.::             | |\  |/\__/ /     | |\  \ \_/ / |\  \| |\  \ \_/ /\__/ /      
-#    :.=:--++::--:::            \_| \_/\____/      \_| \_/\___/\_| \_/\_| \_/\___/\____/       
-#    ..@@%-...::::...                                                                      
-#    ..@#@@@@-...%@@..                
-#    ..@*---=@@@@#**#.:               
-#    :.@@@@@@@@@@@@@@@%:.             
-#                                                             
+#
+#    ..%#@@@@@@@@@@@@@@.
+#    ..%#+++##@@@*+#@.:
+#    ..%#####:::.%@@:.
+#    .:##*==--===+-..            _   _  _____       _   _______ _   __ _   _______ _____
+#    ..======++*%=..            | \ | |/  ___|     | | / /  _  | | / /| | / /  _  /  ___|
+#    .:*======*%...             |  \| |\ `--.      | |/ /| | | | |/ / | |/ /| | | \ `--.
+#    ::*=======.=:              | . ` | `--. \     |    \| | | |    \ |    \| | | |`--. \
+#    ::*===++*::.::             | |\  |/\__/ /     | |\  \ \_/ / |\  \| |\  \ \_/ /\__/ /
+#    :.=:--++::--:::            \_| \_/\____/      \_| \_/\___/\_| \_/\_| \_/\___/\____/
+#    ..@@%-...::::...
+#    ..@#@@@@-...%@@..
+#    ..@*---=@@@@#**#.:
+#    :.@@@@@@@@@@@@@@@%:.
+#
 #  A Nextsilicon optimized version of Kokkos framework
 
 usage_kokkos()
@@ -108,8 +108,8 @@ build_kokkos()
         echo "\$NEXT_HOME is not defined! please install NextSilicon tools properly"
         return 1;
     fi
-    if [[ ! -f $NEXT_HOME/bin/nextcc       || 
-          ! -f $NEXT_HOME/bin/nextcxx      || 
+    if [[ ! -f $NEXT_HOME/bin/nextcc       ||
+          ! -f $NEXT_HOME/bin/nextcxx      ||
           ! -f $NEXT_HOME/llvm/bin/llvm-ar ||
           ! -f $NEXT_HOME/llvm/bin/llvm-ranlib ]]; then
          echo "Cannot find compiler bins under $NEXT_HOME/bin and $NEXT_HOME/llvm"
@@ -122,7 +122,7 @@ build_kokkos()
         echo "-- Removing ${__build_path}"
         rm -rf "${__build_path}";
     fi
-    
+
     cmake -S . -B $__build_path  \
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_BUILD_TYPE=$__build_type \
@@ -151,11 +151,4 @@ build_kokkos()
     printf "\nElapsed time: %02u:%02u:%02u \n\n" $(($SECONDS / 3600)) $((($SECONDS / 60) % 60)) $(($SECONDS % 60))
 }
 
-build_kokkos "$@" 
-
-
-
-
-
-                                                     
-  
+build_kokkos "$@"

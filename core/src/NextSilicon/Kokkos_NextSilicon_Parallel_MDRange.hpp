@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_MDRANGE_HPP
 #define KOKKOS_NEXTSILICON_MDRANGE_HPP
@@ -227,7 +214,7 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
   }
 
   void execute() const {
-    constexpr int rank = MDRangePolicy::rank;
+    constexpr int rank  = MDRangePolicy::rank;
     auto const& functor = m_functor_reducer.get_functor();
     auto const& reducer = m_functor_reducer.get_reducer();
 
@@ -248,9 +235,9 @@ class ParallelReduce<CombinedFunctorReducerType, MDRangePolicy<Traits...>,
 
     auto policy = RangePolicyType(0, total_range);
 
-    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType>
-        impl(CombinedWrappedFunctorReducerType(wrapped_functor, reducer),
-             policy, m_result_ptr, /*result_ptr_on_device=*/false);
+    NextSiliconParallelReduceImpl<CombinedWrappedFunctorReducerType> impl(
+        CombinedWrappedFunctorReducerType(wrapped_functor, reducer), policy,
+        m_result_ptr, /*result_ptr_on_device=*/false);
     impl.execute();
   }
 };

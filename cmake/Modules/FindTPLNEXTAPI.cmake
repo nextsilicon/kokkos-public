@@ -2,15 +2,19 @@
 # Library under ${NEXT_HOME}/lib
 # Headers under ${NEXT_HOME}/include
 
-if (DEFINED ENV{NEXT_HOME})
-    set(NEXT_HOME_PATH $ENV{NEXT_HOME})
+if(DEFINED ENV{NEXT_HOME})
+  set(NEXT_HOME_PATH $ENV{NEXT_HOME})
 else()
-    # Give a default path in case env is not define.
-    set(NEXT_HOME_PATH /opt/nextsilicon)
+  # Give a default path in case env is not define.
+  set(NEXT_HOME_PATH /opt/nextsilicon)
 endif()
 
-KOKKOS_FIND_IMPORTED(NEXTAPI 
-LIBRARY nextapi
-LIBRARY_PATHS ${NEXT_HOME_PATH}
-HEADER_PATHS ${NEXT_HOME_PATH}
+kokkos_find_imported(
+  NEXTAPI
+  LIBRARY
+  nextapi
+  LIBRARY_PATHS
+  ${NEXT_HOME_PATH}
+  HEADER_PATHS
+  ${NEXT_HOME_PATH}
 )

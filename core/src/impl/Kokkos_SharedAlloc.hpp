@@ -542,11 +542,12 @@ union SharedAllocationTracker {
 #define KOKKOS_IMPL_BRANCH_PROB
 #endif
 
-// FIXME_NEXTSILICON: hack to disable view reference counting in parallel regions
-// since we always enable KOKKOS_IF_ON_HOST, there is a runtime path through here
-// that results in increment/decrement. This is not dynamically ever called in
-// a parallel region, but the NS toolchain doesn't know that. This increment/decrement
-// code has some error messages, etc that defeat the grid placement
+// FIXME_NEXTSILICON: hack to disable view reference counting in parallel
+// regions since we always enable KOKKOS_IF_ON_HOST, there is a runtime path
+// through here that results in increment/decrement. This is not dynamically
+// ever called in a parallel region, but the NS toolchain doesn't know that.
+// This increment/decrement code has some error messages, etc that defeat the
+// grid placement
 #define KOKKOS_IMPL_SHARED_ALLOCATION_TRACKER_INCREMENT \
   KOKKOS_IF_ON_HOST(                                    \
       (if (!(m_record_bits & DO_NOT_DEREF_FLAG))        \

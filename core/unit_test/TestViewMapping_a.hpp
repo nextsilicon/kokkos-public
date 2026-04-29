@@ -1055,9 +1055,7 @@ void test_view_mapping() {
   }
 }
 
-TEST(TEST_CATEGORY, view_mapping) {
-  test_view_mapping<TEST_EXECSPACE>();
-}
+TEST(TEST_CATEGORY, view_mapping) { test_view_mapping<TEST_EXECSPACE>(); }
 /*--------------------------------------------------------------------------*/
 
 template <class ViewType>

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
+
 #ifndef KOKKOS_NEXTSILICON_ABORT_HPP
 #define KOKKOS_NEXTSILICON_ABORT_HPP
 #include <nextapi/intrinsics.h>

@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #include <TestNextSilicon_Category.hpp>
 #include <Kokkos_Core.hpp>
@@ -41,8 +28,8 @@ TEST(nextsilicon, reduce_mdrange_policy_simple) {
 
 TEST(nextsilicon, reduce_mdrange_policy_prod) {
   int64_t result = 12;
-  int N1     = 999;
-  int N2     = 1001;
+  int N1         = 999;
+  int N2         = 1001;
   Kokkos::Prod<int64_t> prod_reducer(result);
 
   MDPolicy_2D mdPolicy_2D({0, 0}, {N1, N2});
@@ -50,18 +37,18 @@ TEST(nextsilicon, reduce_mdrange_policy_prod) {
   Kokkos::parallel_reduce(
       mdPolicy_2D,
       KOKKOS_LAMBDA(int i, int j, int64_t& update) {
-        if ((i + j*N1) % 50003 == 0) update *= 2;
+        if ((i + j * N1) % 50003 == 0) update *= 2;
       },
       prod_reducer);
 
-      int64_t resultCorrect = 1;
+  int64_t resultCorrect = 1;
 
   for (int i = 0; i < N1; i++) {
     for (int j = 0; j < N2; j++) {
-      if ((i + j*N1) % 50003 == 0) resultCorrect *= 2;
+      if ((i + j * N1) % 50003 == 0) resultCorrect *= 2;
     }
   }
-  
+
   // Compare to a sequential loop.
   ASSERT_EQ(result, resultCorrect);
 }

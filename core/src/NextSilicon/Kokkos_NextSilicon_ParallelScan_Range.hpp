@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_PARALLEL_SCAN_RANGE_HPP
 #define KOKKOS_NEXTSILICON_PARALLEL_SCAN_RANGE_HPP
@@ -85,8 +72,8 @@ class ParallelScanNextSilicon {
 
   void execute() const {
     // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is created
-    // and to false when the object is destroyed.
+    // This is in RAII context to set the flag to true when the object is
+    // created and to false when the object is destroyed.
     NextSiliconParallelRegionScopeGuard parallel_region_flag{};
 
     size_t tmp_values_size =
@@ -149,7 +136,7 @@ class ParallelScanNextSilicon {
         &m_final_reducer, &m_policy, tmp_values);
 #else
     nextapi::parallel_for(begin, end, microtask_initial_run, team_size,
-                        &m_functor, &m_final_reducer, &m_policy, tmp_values);
+                          &m_functor, &m_final_reducer, &m_policy, tmp_values);
 #endif
 
     scan_tmp_values(m_final_reducer, tmp_values, team_size);
@@ -159,8 +146,8 @@ class ParallelScanNextSilicon {
         begin, end, microtask_final_run, team_size, &m_functor,
         &m_final_reducer, &m_policy, tmp_values);
 #else
-    nextapi::parallel_for(begin, end, microtask_final_run, team_size, &m_functor,
-                        &m_final_reducer, &m_policy, tmp_values);
+    nextapi::parallel_for(begin, end, microtask_final_run, team_size,
+                          &m_functor, &m_final_reducer, &m_policy, tmp_values);
 #endif
 
     const auto value_count = m_final_reducer.value_count();

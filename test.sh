@@ -18,15 +18,15 @@ declare -a SKIP=()
 
 echo "Scanning CTestTestfile.cmake..."
 # ——————————————————————————————————————————————————————
-# fucntions: 
+# fucntions:
 # ——————————————————————————————————————————————————————
 function set_prop_will_fail() {
   local testname="$1"
   local block="$2"
   if [[ "$block" =~ WILL_FAIL ]]; then
     WILL_FAIL["$testname"]="1"
-  else  
-    WILL_FAIL["$testname"]=""   
+  else
+    WILL_FAIL["$testname"]=""
   fi
 }
 
@@ -34,7 +34,7 @@ function set_prop_pass_regular_expression() {
   local testname="$1"
   local block="$2"
 
-  if [[ "$block" =~ PASS_REGULAR_EXPRESSION ]]; then    
+  if [[ "$block" =~ PASS_REGULAR_EXPRESSION ]]; then
     # extract the regex value
     if [[ "$block" == *PASS_REGULAR_EXPRESSION* ]]; then
       # strip everything up to PASS_REGULAR_EXPRESSION
@@ -43,13 +43,13 @@ function set_prop_pass_regular_expression() {
       after="${after#*\"}"
       # take everything up to the next double‑quote
       val="${after%%\"*}"
-    
+
       PASS_REGULAR_EXPRESSION["$testname"]=${val}
     else
       echo "❌ Error: PASS_REGULAR_EXPRESSION not found in block"
     fi
-  else  
-    PASS_REGULAR_EXPRESSION["$testname"]=""   
+  else
+    PASS_REGULAR_EXPRESSION["$testname"]=""
   fi
 }
 
@@ -57,7 +57,7 @@ function set_prop_env_vars() {
   local testname="$1"
   local block="$2"
 
-  if [[ "$block" =~ ENVIRONMENT ]]; then    
+  if [[ "$block" =~ ENVIRONMENT ]]; then
     # extract the regex value
     if [[ "$block" == *ENVIRONMENT* ]]; then
       # strip everything up to ENVIRONMENT
@@ -66,13 +66,13 @@ function set_prop_env_vars() {
       after="${after#*\"}"
       # take everything up to the next double‑quote
       val="${after%%\"*}"
-    
+
       ENV_VARS["$testname"]=${val}
     else
       echo "❌ Error: ENVIRONMENT not found in block"
     fi
-  else  
-    ENV_VARS["$testname"]=""   
+  else
+    ENV_VARS["$testname"]=""
   fi
 }
 
@@ -92,7 +92,7 @@ function check_pass_regular_expression() {
     fi
   else
     # no PASS_REGULAR_EXPRESSION, just pass
-    echo "✅ Test failed (exit=$result) as expected"   
+    echo "✅ Test failed (exit=$result) as expected"
   fi
 }
 
@@ -116,7 +116,7 @@ function check_will_fail() {
     echo "❌ Test passed (exit=0) but expected to fail"
     res="1"
   else
-    echo "✅ Test failed (exit=$result) as expected"    
+    echo "✅ Test failed (exit=$result) as expected"
   fi
 }
 
@@ -137,22 +137,22 @@ function check_test()
   if [[ "${PASS_REGULAR_EXPRESSION[$testname]:-}" != "" ]]; then
     check_pass_regular_expression "$testname" "$result"
     return_code2=$res
-    if [[ "$return_code2" == "0" ]]; then 
+    if [[ "$return_code2" == "0" ]]; then
       PASSED+=("$testname")
     else
       FAILED+=("$testname (exit $result) (pass_reg_expr $return_code2)")
     fi
   else
-    if [[ "$return_code" == "0" ]]; then 
+    if [[ "$return_code" == "0" ]]; then
       PASSED+=("$testname")
     else
       FAILED+=("$testname (exit $result)")
     fi
   fi
 }
-  
+
 # ——————————————————————————————————————————————————————
-# fill arrays & maps: 
+# fill arrays & maps:
 # ——————————————————————————————————————————————————————
 while IFS= read -r cmake_file; do
   # echo "→ $cmake_file"
@@ -228,13 +228,13 @@ while read -r line; do
       "${testname}" == "[=[Kokkos_PerformanceTest_Mempool]=]"  \
       ]]; then
       SKIP+=("$testname")
-      continue            
+      continue
     else
       echo "===================================="
       echo "→ Run the test: $testname"
       echo "command: $cmdline"
       echo "env vars: ${ENV_VARS[$testname]}"
-      echo "===================================="  
+      echo "===================================="
     fi
 
     # split into args (preserving quotes)
@@ -244,7 +244,7 @@ while read -r line; do
     set +e
     env ${ENV_VARS[$testname]} "$@" 2>&1 | tee "${out_file}$testname"
     # echo "test: $@"
-    result=${PIPESTATUS[0]}    
+    result=${PIPESTATUS[0]}
     set -e
 
     echo "→ Exit code: $result"
@@ -299,7 +299,7 @@ failures=${#FAILED[@]}
     # check if file exists
     if [[ ! -f "$out_file$t" ]]; then
       echo "❌ Error: output file not found: $out_file$t"
-    else       
+    else
       cat "$out_file$t"   # full output
     fi
     echo "    ]]></system-out>"
@@ -317,11 +317,11 @@ failures=${#FAILED[@]}
     # check if file exists
     if [[ ! -f "$out_file$tf" ]]; then
       echo "❌ Error: output file not found: $out_file$tf"
-    else       
+    else
       cat "$out_file$tf"   # full output
     fi
     echo "    ]]></failure>"
-    echo "  </testcase>" 
+    echo "  </testcase>"
   done
 
   # SKIPPED tests

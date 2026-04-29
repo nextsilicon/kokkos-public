@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #define KOKKOS_IMPL_PUBLIC_INCLUDE
 
@@ -58,13 +45,13 @@ void Kokkos::Experimental::NextSilicon::print_configuration(
 #else
   os << "no\n";
 #endif
-os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY: ";
+  os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY: ";
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY
   os << "yes\n";
 #else
   os << "no\n";
 #endif
-os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD: ";
+  os << "  KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD: ";
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
   os << "yes\n";
 #else

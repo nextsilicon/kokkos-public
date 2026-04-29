@@ -62,7 +62,7 @@ struct TestTeamScan {
     // Set team size explicitly to check whether non-power-of-two team sizes can
     // be used.
     int team_size = 1;
-    
+
     if (ExecutionSpace().concurrency() > 10000)
       team_size = 127;
     else if (ExecutionSpace().concurrency() > 2) {
@@ -72,15 +72,15 @@ struct TestTeamScan {
     } else
       team_size = 1;
 
-    #ifdef KOKKOS_ENABLE_NEXTSILICON
-      // Nextsilicon supports only team size = 1
-      // FIXME_NEXTSILICON: Allow larger team sizes
-      if (std::is_same_v<ExecutionSpace, Kokkos::Experimental::NextSilicon>)
-        team_size = 1;
-    #endif
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+    // Nextsilicon supports only team size = 1
+    // FIXME_NEXTSILICON: Allow larger team sizes
+    if (std::is_same_v<ExecutionSpace, Kokkos::Experimental::NextSilicon>)
+      team_size = 1;
+#endif
 
     Kokkos::parallel_for(policy_type(M, team_size), *this);
-  
+
     auto a_i = Kokkos::create_mirror_view(a_d);
     auto a_o = Kokkos::create_mirror_view(a_r);
     Kokkos::deep_copy(a_i, a_d);
@@ -194,7 +194,7 @@ struct TestTeamScanRetVal {
     // Set team size explicitly to check whether non-power-of-two team sizes can
     // be used..
     int team_size = 1;
-    
+
     if (ExecutionSpace().concurrency() > 10000)
       team_size = 127;
     else if (ExecutionSpace().concurrency() > 2) {
@@ -204,12 +204,12 @@ struct TestTeamScanRetVal {
     } else
       team_size = 1;
 
-    #ifdef KOKKOS_ENABLE_NEXTSILICON
-      // Nextsilicon supports only team size = 1
-      // FIXME_NEXTSILICON: Allow larger team sizes
-      if (std::is_same_v<ExecutionSpace, Kokkos::Experimental::NextSilicon>)
-        team_size = 1;
-    #endif
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+    // Nextsilicon supports only team size = 1
+    // FIXME_NEXTSILICON: Allow larger team sizes
+    if (std::is_same_v<ExecutionSpace, Kokkos::Experimental::NextSilicon>)
+      team_size = 1;
+#endif
 
     Kokkos::parallel_for(policy_type(M, team_size), *this);
 

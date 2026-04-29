@@ -157,7 +157,7 @@ using SharedSpace = HostSpace;
 #endif
 // if only host compile point to HostSpace
 #elif !defined(KOKKOS_ENABLE_OPENACC)
-using SharedSpace               = HostSpace;
+using SharedSpace = HostSpace;
 #define KOKKOS_HAS_SHARED_SPACE
 #endif
 
@@ -239,7 +239,7 @@ template <class MemorySpace>
 KOKKOS_FUNCTION void runtime_check_memory_access_violation(
     char const *const msg) {
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-(void) msg;
+  (void)msg;
 #else
   KOKKOS_IF_ON_HOST((
       (void)RuntimeCheckMemoryAccessViolation<MemorySpace,

@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_PARALLEL_REDUCE_HPP
 #define KOKKOS_NEXTSILICON_PARALLEL_REDUCE_HPP
@@ -50,8 +37,8 @@ struct NextSiliconParallelReduceImpl {
 
   // FIXME_NEXTSILICON: this is a workaround for the fact that
   // get_optimal_team_size() always returns 1 when running on host.
-  constexpr static uint32_t TEAM_SIZE          = 16 * 1024;  // 16K
-  constexpr static uint32_t SMALL_TEAM_SIZE    = 100;
+  constexpr static uint32_t TEAM_SIZE       = 16 * 1024;  // 16K
+  constexpr static uint32_t SMALL_TEAM_SIZE = 100;
 
   constexpr static uint32_t MIN_SCRATCH_SIZE        = 4 * 1024 * 1024;  // 4 MB
   constexpr static uint32_t SCRATCH_ALLOC_ALIGNMENT = 64;
@@ -71,8 +58,8 @@ struct NextSiliconParallelReduceImpl {
 
   void execute() const {
     // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is created
-    // and to false when the object is destroyed.
+    // This is in RAII context to set the flag to true when the object is
+    // created and to false when the object is destroyed.
     NextSiliconParallelRegionScopeGuard parallel_region_flag{};
 
     IndexType begin = m_policy.begin();
@@ -154,7 +141,7 @@ struct NextSiliconParallelReduceImpl {
                                                   Traits...>();
 
     // TODO: Fence if !result_ptr_on_device - not needed for now as
-    // nextapi::parallel_for is always sync. 
+    // nextapi::parallel_for is always sync.
   }
 
   __attribute__((noinline)) void execute_internal(uint32_t team_size,

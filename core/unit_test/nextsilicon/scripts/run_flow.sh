@@ -30,7 +30,7 @@ setup_gtest_filter() {
     local gtest_format="$3"
     local is_handoff="$4"
     local -n forwarded_ref=$5  # nameref to modify the array
-    
+
     if [[ "$name_or_filter" != "$base_bin" ]]; then
         forwarded_ref+=("--gtest_filter=$name_or_filter")
         info "Applying gtest filter: $name_or_filter"
@@ -53,7 +53,7 @@ execute_test_run() {
     local forwarded_ref="$4"    # name of array variable
     local is_handoff="${5:-false}"  # optional: true if this is a handoff run
     local test_name="${6:-}"  # optional: friendly test name (extracted from OUTPUT_DIR if not provided)
-    
+
     # Extract test_name from OUTPUT_DIR if not provided
     if [[ -z "$test_name" && -n "${OUTPUT_DIR:-}" ]]; then
         test_name=$(basename "$OUTPUT_DIR")
@@ -62,28 +62,28 @@ execute_test_run() {
     if [[ -z "$test_name" ]]; then
         test_name="$base_bin"
     fi
-    
+
     # Convert array names to actual arrays using eval with nameref-like behavior
     local -a loader_args_copy=()
     eval "loader_args_copy=(\"\${${loader_args_ref}[@]}\")"
-    
+
     local -a forwarded_copy=()
     eval "forwarded_copy=(\"\${${forwarded_ref}[@]}\")"
-    
+
     # Determine log file name
     local log_file="${OUTPUT_DIR:-.}/test.log"
     if [[ "$is_handoff" == "true" ]]; then
         log_file="${OUTPUT_DIR:-.}/test_handoff.log"
     fi
-    
+
     # Run the test with nextloader, capturing output to log file while displaying to terminal
     info_nextloader "Executing command: nextloader ${loader_args_copy[*]} -- $test_exe ${forwarded_copy[*]}"
     info_nextloader "Test output will be saved to: $log_file"
-    
+
     # Execute loader_run and capture output with tee, preserving exit code
     loader_run "${loader_args_copy[@]}" -- "$test_exe" "${forwarded_copy[@]}" 2>&1 | tee -a "$log_file"
     local exit_code=${PIPESTATUS[0]}
-    
+
     if [[ $exit_code -eq 0 ]]; then
         log "SUCCESS" "NEXT-LOADER" "✅ $test_name completed successfully"
         return 0
@@ -172,7 +172,7 @@ run_test() {
         section_separator "Executing application ${test_name}"
         info "Non-gtest binary; running without gtest flags"
     fi
-    
+
     # Execute first run or load state
     if [[ "$load_state" == "true" ]]; then
         # If --load-state is set, load saved state instead of running the test
@@ -185,7 +185,7 @@ run_test() {
             error "❌ Saved state directory not found: $saved_state_dir"
             return 1
         fi
-        
+
         # Record start time for state loading
         local load_start_time=$(date +%s)
         if nextcli application load "$saved_state_dir"; then
@@ -218,7 +218,7 @@ run_test() {
             error "Failed to wait for handoff. Cannot proceed with test."
             return 1
         fi
-        
+
         if [[ "$no_hardware" == "true" ]]; then
             # If --no-hardware is set, save state instead of running handoff execution
             log "INFO" "SAVE-STATE" "💾 Saving application state (skipping handoff execution)..."
@@ -243,7 +243,7 @@ run_test() {
             log "SUCCESS" "HANDOFF" "✅ $test_name handoff execution completed successfully"
         fi
     fi
-    
+
     return 0
 }
 
@@ -256,9 +256,9 @@ parse_test_arguments() {
     local -n forwarded_args_ref=$1
     local -n test_cases_ref=$2
     shift 2
-    
+
     local parsing_forwarded=0
-    
+
     # Parse arguments using special markers to separate forwarded args from test cases
     for arg in "$@"; do
         if [[ "$arg" == "__FORWARDED_ARGS_START__" ]]; then
@@ -268,7 +268,7 @@ parse_test_arguments() {
             parsing_forwarded=0
             continue
         fi
-        
+
         # Route arguments to appropriate array based on current parsing state
         if [[ $parsing_forwarded -eq 1 ]]; then
             forwarded_args_ref+=("$arg")
@@ -283,7 +283,7 @@ reset_systemd_between_tests() {
     local idx="$1"
     local last_idx="$2"
     local no_systemd="$3"
-    
+
     # Reset systemd between tests (skip after last test)
     if [ $idx -lt $last_idx ] && [ "$no_systemd" != "true" ]; then
         info "Resetting systemd before next test..."
@@ -306,20 +306,20 @@ run_all_tests() {
     local no_hardware="$6"
     local load_state="$7"
     shift 7
-    
+
     # Parse forwarded arguments
     local -a forwarded_args=()
     local -a test_cases=()
     parse_test_arguments forwarded_args test_cases "$@"
-    
+
     local failed=0
-    
+
     # Run tests
     info "Running tests..."
-    
+
     local last_idx=$((${#test_cases[@]} - 1))
     local idx=0
-    
+
     # Execute each test case and track failures
     for test_case in "${test_cases[@]}"; do
         # Split test_case into executable name and test filter (format: "binary:filter")
@@ -328,13 +328,13 @@ run_all_tests() {
         if ! run_test "$build_dir/$test_exe" "$test_name" "$handoff" "$test_type" "$gtest_format" "$no_hardware" "$load_state" "${forwarded_args[@]}"; then
             ((failed++))
         fi
-        
+
         reset_systemd_between_tests $idx $last_idx "$no_systemd"
         ((idx++))
     done
-    
+
     info "Finished tests."
-    
+
     # Return number of failed tests
     return $failed
 }
@@ -356,7 +356,7 @@ parse_arguments() {
     local -n no_hardware_ref=$9
     local -n load_state_ref=${10}
     shift 10
-    
+
     while [[ $# -gt 0 ]]; do
         case $1 in
             --output-dir)
@@ -426,7 +426,7 @@ start_systemd_with_config() {
     local output_dir="$3"
     local nextsilicon_logs_config="$4"
 
-    
+
     if [ -n "$systemd_conf_path" ]; then
         info "Using systemd configuration file: $systemd_conf_path"
     else
@@ -436,14 +436,14 @@ start_systemd_with_config() {
     # Start systemd if not disabled
     if [ "$no_systemd" != "true" ]; then
         section_separator "Starting nextsystemd"
-        
+
         local log_cfg_arg=""
-        
+
         # Only use log config if nextsilicon_logs_config is true
         if [ "$nextsilicon_logs_config" = "true" ]; then
            local cfg_logs="true"
         fi
-        
+
         # Use output_dir if provided, otherwise use TEST_OUTPUT_DIR or current directory
         #local storage_path="${NEXT_BATCH_JOB_OUTPUT_DIR:-${TEST_OUTPUT_DIR:-.}}"
         if ! start_systemd true "$cfg_logs"; then
@@ -458,7 +458,7 @@ start_systemd_with_config() {
 # Shutdown systemd
 shutdown_systemd() {
     local no_systemd="$1"
-    
+
     section_separator "Cleanup"
 
     # Shutdown systemd if not disabled
@@ -504,7 +504,7 @@ format_duration_seconds() {
     local minutes=$(((total_seconds % 3600) / 60))
     local seconds=$((total_seconds % 60))
     local ms=$(echo "$1" | awk -F. '{print int($2/100)}')
-    
+
     if [[ $hours -gt 0 ]]; then
         printf "%dh %dm %ds" "$hours" "$minutes" "$seconds"
     elif [[ $minutes -gt 0 ]]; then
@@ -525,7 +525,7 @@ time_diff() {
 # Generate timing breakdown from nextsystemd.log
 generate_timing_breakdown() {
     local output_dir="${OUTPUT_DIR:-.}"
-    
+
     # Determine log file name based on flags (same logic as in hw_setup.sh)
     local log_suffix=".log"
     local breakdown_suffix=".log"
@@ -536,17 +536,17 @@ generate_timing_breakdown() {
         log_suffix="_load_state.log"
         breakdown_suffix="_load_state.log"
     fi
-    
+
     local log_file="${output_dir}/nextsystemd${log_suffix}"
     local breakdown_file="${output_dir}/timing_breakdown${breakdown_suffix}"
-    
+
     if [[ ! -f "$log_file" ]]; then
         info "Log file not found: $log_file, skipping timing breakdown"
         return 0
     fi
-    
+
     info "Analyzing $(basename "$log_file") for timing breakdown..."
-    
+
     # Initialize phase timestamps
     local startup_start=""
     local startup_end=""
@@ -560,7 +560,7 @@ generate_timing_breakdown() {
     local handoff_end=""
     local shutdown_start=""
     local shutdown_end=""
-    
+
     # Initialize additional metadata
     local num_slots=""
     local saved_state_size=""
@@ -571,16 +571,16 @@ generate_timing_breakdown() {
         if [[ -z "$timestamp" ]]; then
             continue
         fi
-        
+
         # Startup phase: from first line to "Applied system config successfully (region init only)"
         if [[ -z "$startup_start" ]]; then
             startup_start="$timestamp"
         fi
-        
+
         if [[ "$line" =~ "Applied system config successfully" ]] && [[ "$line" =~ "region init only" ]]; then
             startup_end="$timestamp"
         fi
-        
+
         # IR extraction phase
         if [[ "$line" =~ "Started IR extraction" ]]; then
             ir_start="$timestamp"
@@ -588,7 +588,7 @@ generate_timing_breakdown() {
         if [[ "$line" =~ "Finished IR extraction" ]]; then
             ir_end="$timestamp"
         fi
-        
+
         # Optimizer phase: from "Started the DeviceCodeScheduler" to "Started projection"
         if [[ "$line" =~ "Started the DeviceCodeScheduler" ]]; then
             optimizer_start="$timestamp"
@@ -599,7 +599,7 @@ generate_timing_breakdown() {
             optimizer_end="$timestamp"
             projection_start="$timestamp"
         fi
-        
+
         # Extract number of slots from "Starting projection for X slots in parallel"
         if [[ -z "$num_slots" && "$line" == *"Starting projection for"*"slots in parallel"* ]]; then
             # Simple extraction: get the number between "for " and " slots"
@@ -615,7 +615,7 @@ generate_timing_breakdown() {
                 fi
             fi
         fi
-        
+
         # Check for "Applied system config successfully" without "(region init only)" - this is the projection end and handoff start
         if [[ "$line" =~ "Applied system config successfully" ]] && [[ ! "$line" =~ "region init only" ]]; then
             projection_end="$timestamp"
@@ -628,37 +628,37 @@ generate_timing_breakdown() {
             handoff_end="$timestamp"
             shutdown_start="$timestamp"
         fi
-        
+
         # Shutdown phase: from "SIGTERM received; nextsystemd stopping" to end
         shutdown_end="$timestamp"
-        
+
     done < "$log_file"
-    
+
     # Calculate saved_state folder size if it exists
     local saved_state_dir="${output_dir}/saved_state"
     if [[ -d "$saved_state_dir" ]]; then
         # Use du to get size in human-readable format, then extract just the size
         saved_state_size=$(du -sbh "$saved_state_dir" 2>/dev/null | cut -f1)
     fi
-    
+
     # Write timing breakdown
     {
         echo "Timing Breakdown Analysis"
         echo "========================"
         echo ""
         echo "Generated from: $(basename "$log_file")"
-        
+
         # Display metadata
         if [[ -n "$num_slots" ]]; then
             echo "Number of slots: $num_slots"
         fi
-        
+
         if [[ -n "$saved_state_size" ]]; then
             echo "Saved state folder size: $saved_state_size"
         fi
 
         echo ""
-        
+
         # Calculate and display each phase
         if [[ -n "$startup_start" && -n "$startup_end" ]]; then
             local duration=$(time_diff "$startup_start" "$startup_end")
@@ -672,7 +672,7 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
             echo ""
         fi
-        
+
         # Phase 2: IR Extraction (normal mode) or Load State (--load-state mode)
         if [[ "${LOAD_STATE:-false}" == "true" ]]; then
             # Load State: from startup_end to handoff_start
@@ -701,7 +701,7 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
             echo ""
         fi
-        
+
         if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
             local duration=$(time_diff "$optimizer_start" "$optimizer_end")
             local duration_int=${duration%.*}
@@ -714,7 +714,7 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
             echo ""
         fi
-        
+
         if [[ -n "$projection_start" && -n "$projection_end" ]]; then
             local duration=$(time_diff "$projection_start" "$projection_end")
             local duration_int=${duration%.*}
@@ -745,7 +745,7 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
             echo ""
         fi
-        
+
         if [[ -n "$shutdown_start" && -n "$shutdown_end" ]]; then
             local duration=$(time_diff "$shutdown_start" "$shutdown_end")
             local duration_int=${duration%.*}
@@ -758,7 +758,7 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
             echo ""
         fi
-        
+
         # Total time
         if [[ -n "$startup_start" && -n "$shutdown_end" ]]; then
             local total_duration=$(time_diff "$startup_start" "$shutdown_end")
@@ -772,9 +772,9 @@ generate_timing_breakdown() {
             echo "   To:   $end_date"
         fi
     } > "$breakdown_file"
-    
+
     info "Timing breakdown generated: $breakdown_file"
-    
+
     # Write machine-readable timing data for JUnit XML
     local timing_data_file="${output_dir}/timing_data.txt"
     {
@@ -783,7 +783,7 @@ generate_timing_breakdown() {
             local duration=$(time_diff "$startup_start" "$startup_end")
             echo "nextsystemd_startup_time=${duration}"
         fi
-        
+
         if [[ "${LOAD_STATE:-false}" == "true" ]]; then
             # Load State: from startup_end to handoff_start
             if [[ -n "$startup_end" && -n "$handoff_start" ]]; then
@@ -795,32 +795,32 @@ generate_timing_breakdown() {
             local duration=$(time_diff "$ir_start" "$ir_end")
             echo "ir_extraction_time=${duration}"
         fi
-        
+
         if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
             local duration=$(time_diff "$optimizer_start" "$optimizer_end")
             echo "optimizer_time=${duration}"
         fi
-        
+
         if [[ -n "$projection_start" && -n "$projection_end" ]]; then
             local duration=$(time_diff "$projection_start" "$projection_end")
             echo "projection_time=${duration}"
         fi
-        
+
         if [[ -n "$handoff_start" && -n "$handoff_end" ]]; then
             local duration=$(time_diff "$handoff_start" "$handoff_end")
             echo "handoff_time=${duration}"
         fi
-        
+
         if [[ -n "$shutdown_start" && -n "$shutdown_end" ]]; then
             local duration=$(time_diff "$shutdown_start" "$shutdown_end")
             echo "system_shutdown_time=${duration}"
         fi
-        
+
         if [[ -n "$num_slots" ]]; then
             echo "number_of_slots=${num_slots}"
         fi
     } > "$timing_data_file"
-    
+
     info "Timing data file generated: $timing_data_file"
 }
 
@@ -829,18 +829,18 @@ print_test_summary() {
     local total_tests="$1"
     local failed_tests="$2"
     local output_dir="$3"
-    
+
     echo ""
     echo "Test Summary:"
     echo "============="
     echo "Total tests: $total_tests"
     echo "Failed tests: $failed_tests"
-    
+
     if [ $total_tests -gt 0 ]; then
         echo "Success rate: $(( (total_tests - failed_tests) * 100 / total_tests ))%"
     fi
     echo ""
-    
+
     if [ $failed_tests -eq 0 ]; then
         info "✅ All tests completed successfully"
         info "Test results are in: $output_dir"
@@ -867,29 +867,29 @@ main() {
     local load_state="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
-    
+
     # Parse arguments
     parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state "$@"
-    
+
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"
-    
+
     # Export output directory for nextsystemd log
     export OUTPUT_DIR="$output_dir"
-    
+
     # Export flags for log file naming
     export NO_HARDWARE="$no_hardware"
     export LOAD_STATE="$load_state"
-    
+
     # Determine if nextsilicon logs config should be used (default: false, can be set by --cfg-logs or environment variable)
     local nextsilicon_logs_config="${NEXTSILICON_LOGS_CONFIG:-false}"
-    
+
     # Start systemd with configuration
-    start_systemd_with_config "$SYSTEMD_CONF_PATH" "$no_systemd" "$output_dir" "$nextsilicon_logs_config" 
+    start_systemd_with_config "$SYSTEMD_CONF_PATH" "$no_systemd" "$output_dir" "$nextsilicon_logs_config"
 
     # Change to output directory before running tests
     cd "$output_dir"
-    
+
     # Run tests and capture overall status
     section_separator "Starting test execution"
     info "Starting test execution..."
@@ -898,19 +898,19 @@ main() {
     run_all_tests "$build_dir" "$output_dir" "$handoff" "$test_type" "$gtest_format" "$no_hardware" "$load_state" __FORWARDED_ARGS_START__ "${extra_args[@]}" __FORWARDED_ARGS_END__ "${test_cases[@]}"
     failed_tests=$?  # Get actual number of failed tests
     total_tests=${#test_cases[@]}  # Dynamic number of tests
-    
+
     # Wait for any pending operations
     info "Waiting for pending operations to complete..."
     sleep 2
-    
+
     # Cleanup
     shutdown_systemd "$no_systemd"
-    
+
     # Generate timing breakdown from nextsystemd log after shutdown completes
     # This ensures the log file is fully written before analysis
     # Log file name depends on flags: nextsystemd.log, nextsystemd_no_hw.log, or nextsystemd_load_state.log
     generate_timing_breakdown
-    
+
     # Report final status and exit
     if print_test_summary "$total_tests" "$failed_tests" "$output_dir"; then
         exit 0

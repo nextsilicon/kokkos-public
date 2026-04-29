@@ -156,9 +156,11 @@ TEST(TEST_CATEGORY_DEATH, view_memory_access_violations_from_host) {
 
 TEST(TEST_CATEGORY_DEATH, view_memory_access_violations_from_device) {
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Implement view memory access violations from device for NextSilicon space.
+  // FIXME_NEXTSILICON: Implement view memory access violations from device for
+  // NextSilicon space.
   if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "TODO: Fix view memory access violations from device for NextSilicon space.";
+    GTEST_SKIP() << "TODO: Fix view memory access violations from device for "
+                    "NextSilicon space.";
   }
 #endif
 

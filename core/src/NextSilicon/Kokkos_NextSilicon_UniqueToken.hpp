@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
+
 // Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
 // See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -24,11 +27,12 @@ nextsilicon_global_unique_token_locks(bool deallocate = false);
 
 namespace Experimental {
 // Implementation of UniqueToken for NextSilicon:
-// NextSilicon provides a straightforward unique token mechanism based on hardware thread IDs.
-// Each token is simply the hardware thread id, obtained via NextSilicon::impl_hardware_thread_id().
-// The token is unique per thread, and the implementation is "static" in the sense that no 
-// additional synchronization is required. The number of available tokens 
-// is always equal to NextSilicon::concurrency(), the implementation enforces that max_size
+// NextSilicon provides a straightforward unique token mechanism based on
+// hardware thread IDs. Each token is simply the hardware thread id, obtained
+// via NextSilicon::impl_hardware_thread_id(). The token is unique per thread,
+// and the implementation is "static" in the sense that no additional
+// synchronization is required. The number of available tokens is always equal
+// to NextSilicon::concurrency(), the implementation enforces that max_size
 // matches the concurrency. Any mismatch results in aborting the application.
 // Check this video to better understand motivation behind this implementation:
 // https://www.youtube.com/watch?v=s9ecpeWRePs&feature=youtu.be&t=5615
@@ -45,13 +49,15 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
   UniqueToken(size_type max_size) {
     // FIXME_NEXTSILICON: add support for max_size != NextSilicon::concurrency()
     if (max_size != NextSilicon::concurrency()) {
-      ::Kokkos::abort("UniqueToken::size() must be equal to NextSilicon::concurrency()");
+      ::Kokkos::abort(
+          "UniqueToken::size() must be equal to NextSilicon::concurrency()");
     }
   }
   UniqueToken(size_type max_size, execution_space const& exec) {
     // FIXME_NEXTSILICON: add support for max_size != NextSilicon::concurrency()
     if (max_size != NextSilicon::concurrency()) {
-      ::Kokkos::abort("UniqueToken::size() must be equal to NextSilicon::concurrency()");
+      ::Kokkos::abort(
+          "UniqueToken::size() must be equal to NextSilicon::concurrency()");
     }
   }
 
@@ -60,13 +66,10 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
   size_type size() const noexcept { return NextSilicon::concurrency(); }
 
   KOKKOS_INLINE_FUNCTION
-  size_type acquire() const {
-    return NextSilicon::impl_hardware_thread_id();
-  }
+  size_type acquire() const { return NextSilicon::impl_hardware_thread_id(); }
 
   KOKKOS_INLINE_FUNCTION
-  void release(size_type idx) const noexcept {
-  }
+  void release(size_type idx) const noexcept {}
 };
 
 template <>

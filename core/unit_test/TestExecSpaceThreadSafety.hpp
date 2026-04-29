@@ -32,9 +32,9 @@ namespace {
 #endif
 
 #ifdef KOKKOS_ENABLE_NEXTSILICON
-#define KOKKOS_TEST_SKIP_IF_NEXTSILICON()                                   \
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {  \
-    GTEST_SKIP() << "TODO: NextSilicon space is not thread safe.";          \
+#define KOKKOS_TEST_SKIP_IF_NEXTSILICON()                                  \
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) { \
+    GTEST_SKIP() << "TODO: NextSilicon space is not thread safe.";         \
   }
 #else
 #define KOKKOS_TEST_SKIP_IF_NEXTSILICON()

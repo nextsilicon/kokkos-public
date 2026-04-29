@@ -32,7 +32,7 @@ success_nextcli() { LOG_COMPONENT="NEXTCLI" log_success "$@"; }
 print_systemd_separator() {
     local position="${1:-start}"  # start or end
     local terminal_output="${SYSTEMD_TERMINAL_OUTPUT:-0}"
-    
+
     if [ "$terminal_output" = "1" ]; then
         if [ "$position" = "start" ]; then
             echo ""
@@ -63,19 +63,19 @@ LOG_CFG_PATH="$(dirname "$0")/../conf/next_logging.toml"
 run_cmd() {
     local cmd=("$@")
     local ret_val
-    
+
     info_nextloader "Running command: ${cmd[*]}"
     print_systemd_separator start
-    
+
     "${cmd[@]}"
     ret_val=$?
     print_systemd_separator end
-    
+
     if [ $ret_val -ne 0 ]; then
         error_nextloader "Process returned with non-zero code: $ret_val"
         return $ret_val
     fi
-    
+
     return 0
 }
 
@@ -90,21 +90,21 @@ loader_run() {
     local loader_args=()
     local app_args=()
     local in_app_args=false
-    
+
     # Parse args into loader_args and app_args
     for arg in "$@"; do
         if [ "$arg" = "$LOADER_SEPARATOR" ]; then
             in_app_args=true
             continue
         fi
-        
+
         if [ "$in_app_args" = true ]; then
             app_args+=("$arg")
         else
             loader_args+=("$arg")
         fi
     done
-    
+
     run_cmd "$NEXT_LOADER" "${loader_args[@]}" "$LOADER_SEPARATOR" "${app_args[@]}"
 }
 
@@ -117,7 +117,7 @@ start_systemd() {
     local cfg_logs=${2:-}
     # Check environment variable for terminal output flag
     local terminal_output="${SYSTEMD_TERMINAL_OUTPUT:-0}"
-        
+
     if is_systemd_up; then
         error_systemd "Requested to open systemd but it is already open."
         return 1
@@ -138,7 +138,7 @@ start_systemd() {
         cmd+=("$STORAGE_PATH_ARG" "$final_storage_path")
         info_systemd "Using storage path: $final_storage_path"
     fi
-    
+
     info_systemd "Starting systemd..."
 
     # Determine log file name based on flags
@@ -160,7 +160,7 @@ start_systemd() {
         (env SPDLOG_LEVEL=console=warn "${cmd[@]}" > "$log_file" 2>&1) &
     fi
     SYSTEMD_PID=$!
-    
+
     # Give systemd a moment to start and check if it's still running
     sleep 0.5
     if ! is_systemd_up; then
@@ -168,7 +168,7 @@ start_systemd() {
         SYSTEMD_PID=-1
         return 1
     fi
-    
+
     if [ "$wait_ready" = true ]; then
         if ! wait_for_systemd_ready; then
             error_systemd "Systemd failed to reach ready state"
@@ -188,14 +188,14 @@ is_systemd_up() {
 
 systemd_shutdown() {
     local warn_if_not_up=${1:-true}
-        
+
     if ! is_systemd_up; then
         if [ "$warn_if_not_up" = true ]; then
             error_systemd "Requested to shut down systemd but it is not open."
         fi
         return
     fi
-    
+
     info_systemd "Initiating systemd shutdown..."
     print_systemd_separator start
     # Stop nextsystemd
@@ -217,13 +217,13 @@ systemd_validate_ready() {
 wait_for_systemd_ready() {
     local max_attempts=30  # 60 seconds total timeout
     local attempt=0
-    
+
     while ((attempt < max_attempts)); do
         if ! is_systemd_up; then
             error_systemd "Systemd process terminated while waiting for ready state"
             return 1
         fi
-        
+
         # Check status using nextcli in JSON mode
         if output=$($NEXT_CLI --json application status 2>/dev/null); then
             # Extract status value from JSON (handle whitespace in JSON)
@@ -237,11 +237,11 @@ wait_for_systemd_ready() {
         else
             debug_nextcli "Failed to get status output"
         fi
-        
+
         ((attempt++))
         sleep 2
     done
-    
+
     error_systemd "Timed out waiting for systemd to be ready after $((max_attempts * 2)) seconds"
     return 1
 }
@@ -257,19 +257,19 @@ systemd_soft_reset() {
 get_status() {
     local json_mode=${1:-false}
     local args=(application status)
-    
+
     if [ "$json_mode" = true ]; then
         args=(--json "${args[@]}")
     fi
-    
+
     nextcli_run "${args[@]}"
 }
 
 wait_for_handoff() {
     local max_attempts=750  # 45 minutes total timeout
     local attempt=0
-    
-    while ((attempt < max_attempts)); do  
+
+    while ((attempt < max_attempts)); do
         # Check status using nextcli in JSON mode
         if output=$($NEXT_CLI --json application status 2>/dev/null); then
             # Extract opt_state value from JSON (handle whitespace in JSON)
@@ -290,11 +290,11 @@ wait_for_handoff() {
             error_systemd "Failed to get Optimization state output"
             return 1
         fi
-        
+
         ((attempt++))
         sleep 3
     done
-    
+
     error_systemd "Timed out waiting for handoff to be ready after $((max_attempts * 3)) seconds"
     return 1
 }
@@ -302,22 +302,22 @@ wait_for_handoff() {
 save_runtime_state() {
     local path=$1
     local override_existing=${2:-false}
-    
+
     systemd_validate_ready
-    
+
     if [ ! "$override_existing" = true ] && [ -e "$path" ]; then
         return
     fi
-    
+
     nextcli_run application save "$path"
 }
 
 load_runtime_state() {
     local path=$1
-    
+
     systemd_validate_ready
     nextcli_run application load "$path"
-    
+
     local sys_conf_path="$path/sysconf_ga.json"
     nextcli_run set "nextruntimed/optimizer_service_api_endpoint/apply_system_config_from_file" "$sys_conf_path"
 }

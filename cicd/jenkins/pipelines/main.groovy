@@ -73,7 +73,7 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
 
     if(!withMaverick) {
         stage('Test without Maverick') {
-            try {                
+            try {
                 sh label: "Running tests", script: "./test.sh"
             } finally {
                 junit '**/test-results.xml'
@@ -90,7 +90,7 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
                 unstable "Some tests failed"
             } finally {
                 junit testResults: 'core/unit_test/nextsilicon/test_results/*results.xml',
-                    allowEmptyResults: true, 
+                    allowEmptyResults: true,
                     stdioRetention: 'ALL'
             }
             String artifactsDir = "${env.WORKSPACE}/core/unit_test/nextsilicon/test_results/"
@@ -327,7 +327,7 @@ pipeline {
         disableConcurrentBuilds(abortPrevious: env.CHANGE_ID ? true : false)
         // timeout(time: env.CHANGE_ID ? 3 : 10, unit: 'HOURS')
         timeout(time: env.CHANGE_ID ? 10 : 10, unit: 'HOURS') // DONOTMERGE
-        
+
     }
 
     stages {

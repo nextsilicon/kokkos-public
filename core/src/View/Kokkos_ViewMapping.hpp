@@ -2284,8 +2284,7 @@ struct ViewDataHandle<
                               Traits::memory_traits::is_restrict &&
                               (!Traits::memory_traits::is_atomic))>> {
   using value_type  = typename Traits::value_type;
-  using handle_type =
-      typename Traits::value_type* KOKKOS_RESTRICT;
+  using handle_type = typename Traits::value_type* KOKKOS_RESTRICT;
   using return_type = typename Traits::value_type& KOKKOS_RESTRICT;
   using track_type  = Kokkos::Impl::SharedAllocationTracker;
 
@@ -2399,12 +2398,12 @@ class ViewMapping<
   using DataHandle = std::conditional_t<
       Traits::dimension::rank == 0 &&
           std::is_same_v<typename Traits::memory_space::execution_space,
-                        Kokkos::Experimental::NextSilicon>,
+                         Kokkos::Experimental::NextSilicon>,
       Kokkos::Experimental::Impl::NextSiliconViewDataHandle<Traits>,
       ViewDataHandle<Traits>>;
 #else
-  using DataHandle = ViewDataHandle<Traits>;
-#endif // defined(KOKKOS_ENABLE_NEXTSILICON)
+  using DataHandle    = ViewDataHandle<Traits>;
+#endif  // defined(KOKKOS_ENABLE_NEXTSILICON)
   using handle_type = typename DataHandle::handle_type;
 
   handle_type m_impl_handle;
@@ -2828,7 +2827,7 @@ class ViewMapping<
       ViewDataHandle<DstTraits>>;
 #else
   using DstDataHandle = ViewDataHandle<DstTraits>;
-#endif // defined(KOKKOS_ENABLE_NEXTSILICON)
+#endif  // defined(KOKKOS_ENABLE_NEXTSILICON)
 
   KOKKOS_INLINE_FUNCTION
   static void assign(DstType& dst, const SrcType& src,
@@ -2890,8 +2889,7 @@ class ViewMapping<
             "matching compile time dimension.");
     }
     dst.m_impl_offset = dst_offset_type(src.m_impl_offset);
-    dst.m_impl_handle = DstDataHandle::assign(
-        src.m_impl_handle, src_track);
+    dst.m_impl_handle = DstDataHandle::assign(src.m_impl_handle, src_track);
   }
 };
 
@@ -2960,7 +2958,7 @@ class ViewMapping<
       ViewDataHandle<DstTraits>>;
 #else
   using DstDataHandle = ViewDataHandle<DstTraits>;
-#endif // defined(KOKKOS_ENABLE_NEXTSILICON)
+#endif  // defined(KOKKOS_ENABLE_NEXTSILICON)
 
   KOKKOS_INLINE_FUNCTION
   static bool assignable_layout_check(DstType&,
@@ -3052,8 +3050,7 @@ class ViewMapping<
             "matching compile time dimension.");
     }
     dst.m_impl_offset = dst_offset_type(src.m_impl_offset);
-    dst.m_impl_handle = DstDataHandle::assign(
-        src.m_impl_handle, src_track);
+    dst.m_impl_handle = DstDataHandle::assign(src.m_impl_handle, src_track);
   }
 };
 
@@ -3233,13 +3230,13 @@ class ViewMapping<
     using DstDataHandle = std::conditional_t<
         DstTraits::dimension::rank == 0 &&
             std::is_same_v<typename DstTraits::memory_space::execution_space,
-                            Kokkos::Experimental::NextSilicon>,
+                           Kokkos::Experimental::NextSilicon>,
         Kokkos::Experimental::Impl::NextSiliconViewDataHandle<
             traits_type_wo_align>,
         ViewDataHandle<traits_type_wo_align>>;
 #else
     using DstDataHandle = ViewDataHandle<traits_type_wo_align>;
-#endif // defined(KOKKOS_ENABLE_NEXTSILICON)
+#endif  // defined(KOKKOS_ENABLE_NEXTSILICON)
 
     base_dst.m_impl_offset = base_dst_offset_type(src.m_impl_offset, extents);
     base_dst.m_impl_handle = DstDataHandle::assign(
@@ -3402,9 +3399,9 @@ template <class MemorySpace, class Track, class Map, class... Ignore>
 KOKKOS_FUNCTION void runtime_check_memory_access_violation(
     char const* const msg, Track const& track, Map const& map, Ignore...) {
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-(void) msg;
-(void) track;
-(void) map;
+  (void)msg;
+  (void)track;
+  (void)map;
 #else
   KOKKOS_IF_ON_HOST(
       ((void)RuntimeCheckViewMemoryAccessViolation<MemorySpace,

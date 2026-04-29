@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_TEAM_HPP
 #define KOKKOS_NEXTSILICON_TEAM_HPP
@@ -75,7 +62,8 @@ class NextSiliconTeamMember {
     // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
     // if (m_team_size != DEFAULT_TEAM_SIZE) {
     //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    //       "Kokkos::abort: team_barrier() is not implemented for team size >
+    //       1");
     // }
 
     assert(m_team_size == DEFAULT_TEAM_SIZE);
@@ -89,7 +77,8 @@ class NextSiliconTeamMember {
     // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
     // if (m_team_size != DEFAULT_TEAM_SIZE) {
     //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    //       "Kokkos::abort: team_barrier() is not implemented for team size >
+    //       1");
     // }
 
     assert(m_team_size == DEFAULT_TEAM_SIZE);
@@ -114,7 +103,7 @@ class NextSiliconTeamMember {
               typename ReducerType::value_type& value) const noexcept {
     // FIXME_NEXTSILICON: implement team_reduce for team size > 1
     assert(m_team_size == DEFAULT_TEAM_SIZE);
-    
+
     (void)reducer;
     (void)value;
   }
@@ -126,7 +115,8 @@ class NextSiliconTeamMember {
     // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
     // if (m_team_size != DEFAULT_TEAM_SIZE) {
     //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size > 1");
+    //       "Kokkos::abort: team_barrier() is not implemented for team size >
+    //       1");
     // }
 
     assert(m_team_size == DEFAULT_TEAM_SIZE);
@@ -239,7 +229,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   void init(const int league_size_request, const int team_size_request,
             const int vector_length_request) {
     m_league_size = league_size_request;
-    m_team_size   = (team_size_request > 0) ? team_size_request : default_team_size;
+    m_team_size =
+        (team_size_request > 0) ? team_size_request : default_team_size;
 
     if (m_team_size != default_team_size) {
       std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "

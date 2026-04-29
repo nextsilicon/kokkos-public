@@ -14,7 +14,7 @@ log() {
     shift 2
     local color=""
     local reset=""
-    
+
     # Apply colors only if CLEAN_OUTPUT is 0 (or not set)
     if [ "${CLEAN_OUTPUT:-0}" -eq 0 ]; then
         case "$level" in
@@ -27,7 +27,7 @@ log() {
         esac
         reset='\033[0m'
     fi
-    
+
     printf "${color}[%s %s] [%s]${reset} %s\n" "$level" "$(date '+%Y-%m-%d %H:%M:%S')" "$component" "$*"
 }
 
@@ -45,11 +45,11 @@ section_separator() {
     local padding=$(( (total_width - ${#text} - 2) / 2 ))
     local left_pad=$(printf "%*s" $padding "" | tr ' ' '=')
     local right_pad="$left_pad"
-    
+
     # Adjust for odd total width
     if [ $(( (total_width - ${#text} - 2) % 2 )) -eq 1 ]; then
         right_pad="${right_pad}="
     fi
-    
+
     printf "\n%s %s %s\n\n" "$left_pad" "$text" "$right_pad"
 }

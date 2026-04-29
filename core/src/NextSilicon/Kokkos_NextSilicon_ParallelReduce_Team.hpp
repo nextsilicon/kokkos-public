@@ -1,18 +1,5 @@
-//@HEADER
-// ************************************************************************
-//
-//                        Kokkos v. 4.0
-//       Copyright (2022) National Technology & Engineering
-//               Solutions of Sandia, LLC (NTESS).
-//
-// Under the terms of Contract DE-NA0003525 with NTESS,
-// the U.S. Government retains certain rights in this software.
-//
-// Part of Kokkos, under the Apache License v2.0 with LLVM Exceptions.
-// See https://kokkos.org/LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//@HEADER
+// SPDX-FileCopyrightText: Copyright Contributors to the Kokkos project
 
 #ifndef KOKKOS_NEXTSILICON_PARALLEL_REDUCE_TEAM_HPP
 #define KOKKOS_NEXTSILICON_PARALLEL_REDUCE_TEAM_HPP
@@ -31,7 +18,8 @@ class NextSiliconParallelReduceTeamPolicyFunctor {
   size_t L0size_;
   size_t L1size_;
 
-  Kokkos::Impl::NextSiliconTeamMember worker_id_to_member(int workerId) const noexcept {
+  Kokkos::Impl::NextSiliconTeamMember worker_id_to_member(
+      int workerId) const noexcept {
     int league_rank = workerId / teamSize_;
     int team_rank   = workerId % teamSize_;
 
@@ -39,10 +27,9 @@ class NextSiliconParallelReduceTeamPolicyFunctor {
                               league_rank * (L0size_ + L1size_);
 
     return Kokkos::Impl::NextSiliconTeamMember(
-      league_rank, leagueSize_, team_rank, teamSize_,
-      Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
-          teamScratchBuffer, L0size_, teamScratchBuffer + L0size_,
-          L1size_));
+        league_rank, leagueSize_, team_rank, teamSize_,
+        Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
+            teamScratchBuffer, L0size_, teamScratchBuffer + L0size_, L1size_));
   }
 
  public:
