@@ -313,7 +313,7 @@ execute_command() {
     TEST_DURATION=$((test_end_time - test_start_time))
 
     # Capture dmesg output for this test
-    local test_results_dir="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}"
+    local test_results_dir="${TEST_RESULTS_DIR}/${test_name}"
     mkdir -p "$test_results_dir"
     dmesg > "$test_results_dir/dmesg.log" 2>/dev/null || log_warn "Failed to capture dmesg output"
 
@@ -365,7 +365,7 @@ format_duration() {
 # Check for inline call warnings in nextsystemd.log
 check_inline_warnings() {
     local test_name="$1"
-    local log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}/nextsystemd.log"
+    local log_file="${TEST_RESULTS_DIR}/${test_name}/nextsystemd.log"
 
     # Check if log file exists and contains inline warnings
     if [[ -f "$log_file" ]] && grep -q "warning: cannot inline call" "$log_file" 2>/dev/null; then
@@ -378,7 +378,7 @@ check_inline_warnings() {
 # Check for zero tests ran in test.log
 check_zero_tests_warning() {
     local test_name="$1"
-    local log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${test_name}/test.log"
+    local log_file="${TEST_RESULTS_DIR}/${test_name}/test.log"
 
     # Check if log file exists and reports 0 tests ran
     if [[ -f "$log_file" ]] && grep -qF "[==========] 0 tests from 0 test suites ran." "$log_file" 2>/dev/null; then
@@ -399,7 +399,7 @@ generate_junit_xml() {
     local suite_failed_tests="$6"
     local results_file="$7"
 
-    local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
+    local xml_file="${TEST_RESULTS_DIR}/${suite_name}_results.xml"
     local timestamp=$(date -u +"%Y-%m-%dT%H:%M:%S")
 
     # Ensure test_results directory exists
@@ -425,7 +425,7 @@ EOF
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
 
         # Read timing data for this test and build properties section
-        local timing_data_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${name}/timing_data.txt"
+        local timing_data_file="${TEST_RESULTS_DIR}/${name}/timing_data.txt"
         local properties_section=""
 
         # Check if we have timing data or inline warnings or zero tests warning
@@ -501,8 +501,8 @@ EOF
 # Convert JUnit XML to CSV format
 generate_csv_from_xml() {
     local suite_name="$1"
-    local xml_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.xml"
-    local csv_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_results.csv"
+    local xml_file="${TEST_RESULTS_DIR}/${suite_name}_results.xml"
+    local csv_file="${TEST_RESULTS_DIR}/${suite_name}_results.csv"
 
     if [[ ! -f "$xml_file" ]]; then
         log_warn "XML file not found: $xml_file, skipping CSV generation"
@@ -572,6 +572,12 @@ run_test_suite() {
     local no_hardware="$3"  # Optional --no-hardware flag
     local load_state="$4"   # Optional --load-state flag
     local output_dir="${5:-}"  # Optional base output dir
+
+    if [[ -n "$output_dir" ]]; then
+        TEST_RESULTS_DIR="$output_dir"
+    else
+        TEST_RESULTS_DIR="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results"
+    fi
 
     log_info "Starting test suite: $suite_name"
     section_separator "Test Suite: $suite_name"
@@ -659,7 +665,7 @@ run_test_suite() {
     generate_csv_from_xml "$suite_name"
 
     # Determine summary log file path
-    local summary_log_file="$KOKKOS_ROOT/core/unit_test/nextsilicon/test_results/${suite_name}_summary.log"
+    local summary_log_file="${TEST_RESULTS_DIR}/${suite_name}_summary.log"
 
     # Print comprehensive suite summary (both to terminal and log file)
     # Redirect stderr to stdout to capture log_error output as well
