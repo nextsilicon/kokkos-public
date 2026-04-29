@@ -19,7 +19,8 @@ TEST(nextsilicon, reduce_mdrange_policy_simple) {
   MDPolicy_2D mdPolicy_2D({0, 0}, {N1, N2});
 
   Kokkos::parallel_reduce(
-      mdPolicy_2D, KOKKOS_LAMBDA(int i, int j, int& update) { update += 1; },
+      mdPolicy_2D,
+      KOKKOS_LAMBDA(int /*i*/, int /*j*/, int& update) { update += 1; },
       result);
 
   // Compare to a sequential loop.

@@ -18,7 +18,7 @@ TEST(nextsilicon, reduce_team_policy_simple) {
 
   Kokkos::parallel_reduce(
       policy,
-      KOKKOS_LAMBDA(const PolicyType::member_type& team, int& update) {
+      KOKKOS_LAMBDA(const PolicyType::member_type& /*team*/, int& update) {
         update += 1;
       },
       result);

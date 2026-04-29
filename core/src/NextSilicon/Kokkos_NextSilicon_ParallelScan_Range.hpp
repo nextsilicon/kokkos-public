@@ -131,9 +131,9 @@ class ParallelScanNextSilicon {
       team_size = team_size_limit;
     }
 
-    IndexType begin      = 0;
-    IndexType end        = team_size;
-    IndexType chunk_size = 1;
+    IndexType begin                       = 0;
+    IndexType end                         = team_size;
+    [[maybe_unused]] IndexType chunk_size = 1;
 
     // typename Analysis::Reducer final_reducer1(m_functor);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD
@@ -162,7 +162,8 @@ class ParallelScanNextSilicon {
       ValueType* final_update =
           tmp_values + 2 * team_size * value_count - value_count;
 
-      for (int i = 0; i < value_count; i++) m_result_ptr[i] = final_update[i];
+      for (unsigned int i = 0; i < value_count; i++)
+        m_result_ptr[i] = final_update[i];
     }
   }
 
@@ -197,11 +198,11 @@ class ParallelScanNextSilicon {
     ValueType* ptr_prev = nullptr;
     auto value_count    = final_reducer.value_count();
 
-    for (int i = 0; i < team_size; ++i) {
+    for (unsigned int i = 0; i < team_size; ++i) {
       ValueType* ptr = tmp_values + 2 * i * value_count;
 
       if (i) {
-        for (int j = 0; j < value_count; ++j) {
+        for (unsigned int j = 0; j < value_count; ++j) {
           ptr[j + value_count] = ptr_prev[j + value_count];
         }
 

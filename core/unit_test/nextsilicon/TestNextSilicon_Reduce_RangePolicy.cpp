@@ -117,7 +117,7 @@ TEST(nextsilicon, reduce_struct) {
   int N = 10000000;
   Kokkos::parallel_reduce(
       N,
-      KOKKOS_LAMBDA(int i, Reduction_struct& update) {
+      KOKKOS_LAMBDA(int /*i*/, Reduction_struct& update) {
         update.t0 += 1.0;
         update.t1 += 2.0;
         update.t2 += 3.0;

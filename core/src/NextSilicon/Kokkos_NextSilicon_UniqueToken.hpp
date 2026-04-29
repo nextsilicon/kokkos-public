@@ -48,7 +48,7 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
           "UniqueToken::size() must be equal to NextSilicon::concurrency()");
     }
   }
-  UniqueToken(size_type max_size, execution_space const& exec) {
+  UniqueToken(size_type max_size, execution_space const& /*exec*/) {
     // FIXME_NEXTSILICON: add support for max_size != NextSilicon::concurrency()
     if (max_size != NextSilicon::concurrency()) {
       ::Kokkos::abort(
@@ -64,7 +64,7 @@ class UniqueToken<NextSilicon, UniqueTokenScope::Global> {
   size_type acquire() const { return NextSilicon::impl_hardware_thread_id(); }
 
   KOKKOS_INLINE_FUNCTION
-  void release(size_type idx) const noexcept {}
+  void release(size_type /*idx*/) const noexcept {}
 };
 
 template <>

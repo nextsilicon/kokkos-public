@@ -167,6 +167,13 @@ if(KOKKOS_ENABLE_COMPILER_WARNINGS)
     endif()
   endif()
 
+  # FIXME_NEXTSILICON: if returns are in KOKKOS_IF_ON_HOST/DEVICE, compiler can't tell whether function returns
+  if(KOKKOS_ENABLE_NEXTSILICON)
+    if(KOKKOS_CXX_COMPILER_ID STREQUAL Clang)
+      list(APPEND COMMON_WARNINGS "-Wno-return-type -Wno-invalid-noreturn")
+    endif()
+  endif()
+
   # nvcc raises internal warnings about extra semicolons
   if(KOKKOS_CXX_COMPILER_ID STREQUAL NVIDIA)
     list(REMOVE_ITEM COMMON_WARNINGS "-Wextra-semi")
