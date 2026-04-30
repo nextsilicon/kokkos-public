@@ -38,6 +38,18 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     }
     println "After 'Checkout repo' stage"
 
+    if (env.CHANGE_ID) {
+        stage('Pre-Commit') {
+            String prekTag = 'v0.3.11'
+            String prekUrl = "https://github.com/j178/prek/releases/download/${prekTag}/prek-x86_64-unknown-linux-gnu.tar.gz"
+            sh label: "Install prek ${prekTag}", script: """
+                curl -sSfL ${prekUrl} | tar -xz --strip-components=1 -C /usr/local/bin prek-x86_64-unknown-linux-gnu/prek
+            """
+            sh label: 'prek run', script: "prek run --from-ref origin/${env.CHANGE_TARGET} --to-ref HEAD"
+        }
+        println "After 'Pre-Commit' stage"
+    }
+
     // String toolchain_version = ''
     String runtime_version = ''
 
