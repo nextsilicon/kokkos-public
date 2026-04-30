@@ -177,6 +177,17 @@ load_test_suite() {
                 return 0
             fi
         fi
+        # Ad-hoc single test: suite_name matches an entry's test id inside some suite array
+        local adhoc_entry
+        if adhoc_entry=$(jq -r --arg n "$suite_name" '
+            [.[] | .[] | select(type == "array" and .[0] == $n)]
+            | if length == 0 then empty else .[0] | "\(.[0]):\(.[1])" end
+        ' "$config_file" 2>/dev/null); then
+            if [[ -n "$adhoc_entry" && "$adhoc_entry" != "null" ]]; then
+                echo "$adhoc_entry"
+                return 0
+            fi
+        fi
     else
         # Fallback: parse JSON manually
         log_warn "jq not available, using fallback JSON parsing"
@@ -236,6 +247,16 @@ load_test_suite() {
                 fi
             fi
         done < "$config_file"
+
+        # Ad-hoc single test: suite_name matches an entry's test id inside some suite array
+        if [[ ${#entries[@]} -eq 0 ]]; then
+            while IFS= read -r line; do
+                if [[ "$line" =~ ^[[:space:]]*\[\"${suite_name}\"[[:space:]]*,[[:space:]]*\"([^\"]*)\" ]]; then
+                    entries+=("${suite_name}:${BASH_REMATCH[1]}")
+                    break
+                fi
+            done < "$config_file"
+        fi
 
         if [[ ${#entries[@]} -gt 0 ]]; then
             printf '%s\n' "${entries[@]}"
