@@ -4,13 +4,14 @@
 #ifndef KOKKOS_NEXTSILICON_HPP
 #define KOKKOS_NEXTSILICON_HPP
 
-#include <nextapi/intrinsics.h>
-
 #include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
 #include <Kokkos_Concepts.hpp>
 #include <Kokkos_Layout.hpp>
 #include <Kokkos_ScratchSpace.hpp>
 #include <impl/Kokkos_HostSharedPtr.hpp>
+#include <optional>
+#include <mutex>
 
 namespace Kokkos::Experimental::Impl {
 class NextSiliconInternal;
@@ -72,7 +73,7 @@ class NextSilicon {
   static int impl_hardware_thread_id() noexcept;
   static bool in_parallel() {
     // true if we're inside a handed-off function, false otherwise
-    return __next_is_in_handed_off_code();
+    return ::Kokkos::Impl::NextSiliconThreadSpaceGuard::is_on_device();
   }
   uint32_t impl_instance_id() const noexcept;
   Impl::NextSiliconInternal* impl_internal_space_instance() const {
@@ -80,6 +81,9 @@ class NextSilicon {
   }
 
   int ns_device_id() const noexcept;
+
+  [[nodiscard]] std::optional<std::lock_guard<std::recursive_mutex>>
+  impl_acquire_device() const noexcept;
 };
 
 constexpr size_t align_to_multiple(size_t n, size_t multiple) {

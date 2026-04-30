@@ -10,7 +10,8 @@
 #include <Kokkos_Parallel_Reduce.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <impl/Kokkos_CheckedIntegerOps.hpp>
-
+#include <optional>
+#include <mutex>
 #include <type_traits>
 #include <utility>
 
@@ -165,6 +166,10 @@ class ParallelFor<Functor, Kokkos::MDRangePolicy<Traits...>,
   }
 
   void execute() const {
+    // Acquire the device for potential handoff before kernel execution begins
+    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+        this->m_policy.space().impl_acquire_device();
+
     constexpr int rank = Policy::rank;
     for (int i = 0; i < rank; ++i) {
       if (m_policy.m_lower[i] >= m_policy.m_upper[i]) {
