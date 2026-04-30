@@ -3,7 +3,9 @@
 
 #ifndef KOKKOS_NEXTSILICON_ABORT_HPP
 #define KOKKOS_NEXTSILICON_ABORT_HPP
+
 #include <nextapi/intrinsics.h>
+#include <cstdio>
 
 namespace Kokkos {
 namespace Impl {

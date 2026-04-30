@@ -7,6 +7,8 @@
 #include <NextSilicon/Kokkos_NextSilicon_Team.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
+#include <impl/Kokkos_FunctorAnalysis.hpp>
 
 namespace Kokkos {
 

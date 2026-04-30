@@ -18,6 +18,8 @@ The vector rank of a hardware thread is T % N
 #ifndef KOKKOS_NEXTSILICON_PARALLEL_FOR_TEAM_HPP
 #define KOKKOS_NEXTSILICON_PARALLEL_FOR_TEAM_HPP
 
+#include <Kokkos_Parallel.hpp>
+#include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Team.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>

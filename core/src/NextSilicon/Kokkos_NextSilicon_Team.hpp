@@ -6,6 +6,7 @@
 
 #include <Kokkos_BitManipulation.hpp>
 #include <Kokkos_ExecPolicy.hpp>
+#include <NextSilicon/Kokkos_NextSilicon.hpp>
 
 #include <iostream>
 

@@ -4,6 +4,7 @@
 #ifndef KOKKOS_NEXTSILICON_FUNCTOR_ADAPTER_HPP
 #define KOKKOS_NEXTSILICON_FUNCTOR_ADAPTER_HPP
 
+#include <Kokkos_Macros.hpp>
 #include <type_traits>
 
 namespace Kokkos::Experimental::Impl {

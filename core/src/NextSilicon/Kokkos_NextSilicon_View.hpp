@@ -5,6 +5,9 @@
 #define KOKKOS_NEXTSILICON_VIEW_HPP
 
 #include <Kokkos_Macros.hpp>
+#include <impl/Kokkos_SharedAlloc.hpp>
+#include <Kokkos_MemoryTraits.hpp>
+#include <View/Kokkos_ViewAtomic.hpp>
 
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
 

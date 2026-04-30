@@ -21,7 +21,7 @@
 #define KOKKOS_NEXTSILICONSPACE_ZEROMEMSET_HPP
 
 #include <Kokkos_Macros.hpp>
-#include "Kokkos_NextSiliconSpace.hpp"
+#include <NextSilicon/Kokkos_NextSiliconSpace.hpp>
 #include <impl/Kokkos_ZeroMemset_fwd.hpp>
 
 namespace Kokkos {
