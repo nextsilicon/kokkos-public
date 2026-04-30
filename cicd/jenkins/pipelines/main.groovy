@@ -41,11 +41,15 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     if (env.CHANGE_ID) {
         stage('Pre-Commit') {
             String prekTag = 'v0.3.11'
+            String prekSha256 = 'fef7814b5a655b651b308bd8a56459a511b26a32d554a56df61922c69206c85b'
             String prekUrl = "https://github.com/j178/prek/releases/download/${prekTag}/prek-x86_64-unknown-linux-gnu.tar.gz"
+            String prekBinDir = "${env.WORKSPACE}/.local/bin"
             sh label: "Install prek ${prekTag}", script: """
-                curl -sSfL ${prekUrl} | tar -xz --strip-components=1 -C /usr/local/bin prek-x86_64-unknown-linux-gnu/prek
+                mkdir -p ${prekBinDir}
+                curl -sSfL ${prekUrl} | tar -xz --strip-components=1 -C ${prekBinDir} prek-x86_64-unknown-linux-gnu/prek
+                echo "${prekSha256}  ${prekBinDir}/prek" | sha256sum --check --strict
             """
-            sh label: 'prek run', script: "prek run --from-ref origin/${env.CHANGE_TARGET} --to-ref HEAD"
+            sh label: 'prek run', script: "export PATH=${prekBinDir}:\${PATH} && prek run --from-ref origin/${env.CHANGE_TARGET} --to-ref HEAD"
         }
         println "After 'Pre-Commit' stage"
     }
