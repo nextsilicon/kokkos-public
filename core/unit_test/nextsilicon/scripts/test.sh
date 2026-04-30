@@ -138,7 +138,7 @@ setup_python_venv() {
     # Install requirements if requirements.txt exists
     if [[ -f "$REQUIREMENTS_FILE" ]]; then
         log_info "Installing requirements from $REQUIREMENTS_FILE"
-        python3 -m pip --quiet install -r "$REQUIREMENTS_FILE"
+        python3 -m pip --quiet install -r "$REQUIREMENTS_FILE" --index-url https://artifactory.k8s.nextsilicon.com/artifactory/api/pypi/virtual-pypi/simple
     else
         log_warn "requirements.txt not found at $REQUIREMENTS_FILE, skipping package installation"
     fi
