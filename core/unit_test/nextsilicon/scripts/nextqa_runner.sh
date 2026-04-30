@@ -36,11 +36,14 @@ GENERAL OPTIONS:
                                      Optional CONF_FILE defaults to patch_handoff.conf
     --clean-output                  Disable colored output in logs
     -o, --output-dir <dir>          Output directory for test results (default: test_results)
-    -b, --build-dir <dir>           Build directory where bin/ resides (default: build)
+    -b, --build-dir <dir>           Build directory where bin/ resides (overrides KOKKOS_TEST_BUILD_DIR)
     --no-systemd                    Disable systemd integration
     --log-systemd                   Print systemd logs to terminal (default: disabled, logs only saved to file)
     --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
     -h, --help                      Show this help and exit
+
+ENVIRONMENT:
+    KOKKOS_TEST_BUILD_DIR           Default build directory when -b is not passed; if unset, build/core/unit_test (relative to cwd)
 
 BEHAVIOR:
     • If no selection flags provided, discovers and runs all executable binaries in build/bin
@@ -79,7 +82,7 @@ NO_HARDWARE=0
 LOAD_STATE=0
 CLEAN_OUTPUT=0       # Flag to track if --clean-output was specified
 OUTPUT_DIR="test_results"
-BUILD_DIR="build/core/unit_test"
+BUILD_DIR="${KOKKOS_TEST_BUILD_DIR:-build/core/unit_test}"
 TEST_TYPE="app"
 GTEST_FORMAT="xml"
 CONFIGURE_NEXTSILICON_LOGS=0
