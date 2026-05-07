@@ -105,7 +105,7 @@ struct NextSiliconParallelReduceImpl {
         (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
             ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
 
-    void* result_arr = (void*)scratch_data;
+    ValueType* const result_arr = reinterpret_cast<ValueType*>(scratch_data);
     scratch_data += result_arr_size;
 
     // Handle case with no iterations
@@ -153,21 +153,27 @@ struct NextSiliconParallelReduceImpl {
     IndexType end        = team_size;
     IndexType chunk_size = 1;
 
-    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
-        begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
-        &reducer, &m_policy, result_arr);
-
     const auto value_count = reducer.value_count();
 
-    for (uint32_t i = 1; i < team_size; ++i)
+    // Initialize reducer variables
+    ValueType default_reducer_values[value_count];
+    reducer.init(default_reducer_values);
+
+    nextapi::parallel_for<nextapi::work_distribution::STATIC>(
+        begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
+        &reducer, &m_policy, result_arr, &default_reducer_values[0]);
+
+    for (uint32_t i = 1; i < team_size; ++i) {
       reducer.join(&result_arr[0], &result_arr[i * value_count]);
+    }
 
     reducer.final(&result_arr[0]);
   }
 
   static void microtask(IndexType thread_index, uint32_t team_size,
                         const FunctorType* functor, const ReducerType* reducer,
-                        const Policy* policy, ValueType* result_arr) {
+                        const Policy* policy, ValueType* result_arr,
+                        const ValueType* const default_reducer_values) {
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::
@@ -177,7 +183,12 @@ struct NextSiliconParallelReduceImpl {
 
     auto value_count    = reducer->value_count();
     auto* interm_values = &result_arr[thread_index * value_count];
-    ReferenceType ref   = reducer->init(interm_values);
+
+    for (size_t i = 0; i < value_count; ++i) {
+      interm_values[i] = default_reducer_values[i];
+    }
+
+    ReferenceType ref = reducer->reference(interm_values);
 
     for (auto i = range.begin(); i < range.end(); ++i) {
       if constexpr (std::is_void_v<WorkTag>) {
