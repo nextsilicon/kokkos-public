@@ -240,11 +240,45 @@ while read -r line; do
     # split into args (preserving quotes)
     eval set -- $cmdline
 
+    # ——————————————————————————————————————————————————————
+    # Death tests use the in-process SIGABRT/siglongjmp workaround
+    # (KOKKOS_ENABLE_NEXTSILICON). A siglongjmp out of an aborting kernel skips
+    # destructors and can leak a backend lock, deadlocking every later test in
+    # the SAME process. To contain that, enumerate the GoogleTest death-test
+    # cases (suites named "*DeathTest") and run each one in its own process; the
+    # remaining (non-death) tests still run together in a single process.
+    # ——————————————————————————————————————————————————————
+    death_tests=()
+    if [[ "$testname" == *UnitTest* ]]; then
+      while IFS= read -r dt; do
+        [[ -n "$dt" ]] && death_tests+=("$dt")
+      done < <("$@" --gtest_list_tests --gtest_filter='*DeathTest*' 2>/dev/null | awk '
+        /^[A-Za-z_][A-Za-z0-9_\/]*\.$/ { suite=$1; next }
+        /^  [A-Za-z_]/                 { print suite $1 }')
+    fi
+
     # stream & tee into a temp file
     set +e
-    env ${ENV_VARS[$testname]} "$@" 2>&1 | tee "${out_file}$testname"
-    # echo "test: $@"
-    result=${PIPESTATUS[0]}
+    if (( ${#death_tests[@]} > 0 )); then
+      echo "→ ${#death_tests[@]} death test(s) detected — running each in its own process"
+      # 1) everything except death tests, in a single process
+      env ${ENV_VARS[$testname]} "$@" --gtest_filter='-*DeathTest*' 2>&1 \
+        | tee "${out_file}$testname"
+      result=${PIPESTATUS[0]}
+      # 2) each death test isolated in a fresh process so a siglongjmp leak
+      #    cannot affect the others
+      for dt in "${death_tests[@]}"; do
+        echo "→ Isolated death test: $dt"
+        env ${ENV_VARS[$testname]} "$@" --gtest_filter="$dt" 2>&1 \
+          | tee -a "${out_file}$testname"
+        dt_result=${PIPESTATUS[0]}
+        (( dt_result != 0 )) && result=$dt_result
+      done
+    else
+      env ${ENV_VARS[$testname]} "$@" 2>&1 | tee "${out_file}$testname"
+      # echo "test: $@"
+      result=${PIPESTATUS[0]}
+    fi
     set -e
 
     echo "→ Exit code: $result"

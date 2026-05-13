@@ -25,6 +25,7 @@ import groovy.transform.Field
     nightly07: true,
     nightly08: true,
     nightly09: true,
+    nightly_death: true,
     nightly_fails: true,
     nightly_hangs: true,
     incremental: true,
@@ -280,6 +281,7 @@ def specForCyclic() {
         "nightly3",
         "nightly4",
         "nightly5",
+        "nightly_death",
     ]
 }
 

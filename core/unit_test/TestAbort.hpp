@@ -98,5 +98,9 @@ TEST(TEST_CATEGORY_DEATH, abort_from_device) {
            "crashes at runtime.";
   }
 #endif
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  GTEST_SKIP() << "device-side abort is currently not supported for "
+                  "NextSilicon backend.";
+#endif
   test_abort_from_device<TEST_EXECSPACE>();
 }

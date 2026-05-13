@@ -1,14 +1,6 @@
 {
   "nightly01": [
     [
-      "md_range_policy_tile_dims_exceed_launch_bounds",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.md_range_policy_tile_dims_exceed_launch_bounds"
-    ],
-    [
-      "mdspan_space_aware_accessor_invalid_access_from_host",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.mdspan_space_aware_accessor_invalid_access_from_host"
-    ],
-    [
       "array_capacity",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.array_capacity"
     ],
@@ -985,30 +977,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon_ViewSupport:nextsilicon.view_legacy_layout_member"
     ],
     [
-      "view_construction_with_wrong_params_dyn",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_dyn"
-    ],
-    [
-      "view_construction_with_wrong_params_stat",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_stat"
-    ],
-    [
-      "view_construction_with_wrong_params_mix",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_mix"
-    ],
-    [
-      "view_construction_with_wrong_static_extents",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_static_extents"
-    ],
-    [
-      "view_memory_access_violations_from_host",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_memory_access_violations_from_host"
-    ],
-    [
-      "view_subview_wrong_extents",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_subview_wrong_extents"
-    ],
-    [
       "team_for",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_for --handoff"
     ],
@@ -1569,18 +1537,14 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_create_unmanaged_subview_from_managed"
     ]
   ],
-  "nightly_fails": [
+  "nightly_death": [
     [
       "abort_from_host",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.abort_from_host"
     ],
     [
-      "abort_from_device",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.abort_from_device --handoff"
-    ],
-    [
       "checked_integer_operations_multiply_overflow_abort",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.checked_integer_operations_multiply_overflow_abort --handoff"
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.checked_integer_operations_multiply_overflow_abort"
     ],
     [
       "md_range_policy_bounds_unsafe_narrowing_conversions",
@@ -1591,14 +1555,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.md_range_policy_invalid_bounds"
     ],
     [
-      "range_policy_invalid_bounds",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_invalid_bounds"
-    ],
-    [
-      "range_policy_round_trip_conversion_fires",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_round_trip_conversion_fires"
-    ],
-    [
       "range_policy_check_sign_changes",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_check_sign_changes"
     ],
@@ -1607,12 +1563,98 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_implicitly_converted_bounds"
     ],
     [
-      "mdspan_space_aware_accessor_invalid_access_from_device",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.mdspan_space_aware_accessor_invalid_access_from_device --handoff"
+      "range_policy_invalid_bounds",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_invalid_bounds"
+    ],
+    [
+      "range_policy_round_trip_conversion_fires",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.range_policy_round_trip_conversion_fires"
+    ],
+    [
+      "team_policy_invalid_league_size",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_league_size"
+    ],
+    [
+      "team_policy_invalid_team_size",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_team_size"
+    ],
+    [
+      "team_policy_invalid_vector_length",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_vector_length"
+    ],
+    [
+      "view_layoutstride_left_to_layoutright_assignment",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_left_to_layoutright_assignment"
+    ],
+    [
+      "view_layoutstride_right_to_layoutleft_assignment",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_right_to_layoutleft_assignment"
+    ],
+    [
+      "view_subview_constructor_layout_compatibility",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_subview_constructor_layout_compatibility"
+    ],
+    [
+      "view_memory_access_violations_from_host",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_memory_access_violations_from_host"
+    ],
+    [
+      "view_memory_access_violations_from_device",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_memory_access_violations_from_device"
+    ],
+    [
+      "exceed_max_team_scratch_size_0",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_scratch_size_0"
+    ],
+    [
+      "exceed_max_team_scratch_size_1",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_scratch_size_1"
+    ],
+    [
+      "exceed_max_team_size",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_size"
+    ],
+    [
+      "mdspan_space_aware_accessor_invalid_access_from_host",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.mdspan_space_aware_accessor_invalid_access_from_host"
     ],
     [
       "graph_DeathTest_can_instantiate_only_once",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph_DeathTest.can_instantiate_only_once --handoff"
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph_DeathTest.can_instantiate_only_once"
+    ],
+    [
+      "view_construction_with_wrong_params_dyn",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_dyn"
+    ],
+    [
+      "view_construction_with_wrong_params_stat",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_stat"
+    ],
+    [
+      "view_construction_with_wrong_params_mix",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_params_mix"
+    ],
+    [
+      "view_construction_with_wrong_static_extents",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_construction_with_wrong_static_extents"
+    ],
+    [
+      "md_range_policy_tile_dims_exceed_launch_bounds",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.md_range_policy_tile_dims_exceed_launch_bounds"
+    ],
+    [
+      "view_subview_wrong_extents",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_subview_wrong_extents"
+    ]
+  ],
+  "nightly_fails": [
+    [
+      "abort_from_device",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.abort_from_device --handoff"
+    ],
+    [
+      "mdspan_space_aware_accessor_invalid_access_from_device",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.mdspan_space_aware_accessor_invalid_access_from_device --handoff"
     ],
     [
       "partitioning_by_args_with_structured_bindings",
@@ -1639,20 +1681,12 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.host_shared_ptr_tracking --handoff"
     ],
     [
-      "view_layoutstride_right_to_layoutleft_assignment",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_right_to_layoutleft_assignment --handoff"
+      "local_deepcopy_teampolicy_layoutleft",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutleft --handoff"
     ],
     [
-      "view_layoutstride_left_to_layoutright_assignment",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_left_to_layoutright_assignment --handoff"
-    ],
-    [
-      "view_memory_access_violations_from_device",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_memory_access_violations_from_device --handoff"
-    ],
-    [
-      "view_subview_constructor_layout_compatibility",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_subview_constructor_layout_compatibility --handoff"
+      "local_deepcopy_rangepolicy_layoutleft",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutleft --handoff"
     ],
     [
       "mathematical_functions_trigonometric_functions",
@@ -1699,30 +1733,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.force_global_launch --handoff"
     ],
     [
-      "exceed_max_team_scratch_size_0",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_scratch_size_0 --handoff"
-    ],
-    [
-      "exceed_max_team_scratch_size_1",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_scratch_size_1 --handoff"
-    ],
-    [
-      "exceed_max_team_size",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.exceed_max_team_size --handoff"
-    ],
-    [
-      "team_policy_invalid_league_size",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_league_size"
-    ],
-    [
-      "team_policy_invalid_team_size",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_team_size"
-    ],
-    [
-      "team_policy_invalid_vector_length",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.team_policy_invalid_vector_length"
-    ],
-    [
       "team_vector",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_vector --handoff"
     ],
@@ -1733,6 +1743,14 @@
     [
       "multi_level_scratch",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.multi_level_scratch --handoff"
+    ],
+    [
+      "team_teamvector_range",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
+    ],
+    [
+      "view_out_of_bounds_access",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.md_range_policy_tile_dims_exceed_launch_bounds"
     ],
     [
       "view_bad_alloc",

@@ -114,11 +114,8 @@ TEST(TEST_CATEGORY_DEATH,
   }
 #endif
 #if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Fix abborting from device
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "skipping because NextSilicon backend is currently not "
-                    "able to abort from the device";
-  }
+  GTEST_SKIP() << "device-side abort is currently not supported for "
+                  "NextSilicon backend.";
 #endif
 
   test_memory_access_violations_from_device<ExecutionSpace>();

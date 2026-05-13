@@ -5,18 +5,26 @@
 #define KOKKOS_NEXTSILICON_ABORT_HPP
 
 #include <nextapi/intrinsics.h>
-#include <cstdio>
 
 namespace Kokkos {
 namespace Impl {
 
-[[noreturn]] inline void nextsilicon_abort(char const* msg) {
-  // FIXME_NEXTSILICON: We need to add printing from handed off code also.
-  if (!__next_is_in_handed_off_code()) {
-    std::fprintf(stderr, "%s", msg);
-  }
+[[noreturn]] void nextsilicon_host_abort(char const* const message);
 
+__attribute__((always_inline)) inline void nextsilicon_device_abort(
+    char const* const /*message*/) {
+  // FIXME_NEXTSILICON Device error message print
+  // FIXME_NEXTSILICON Add NextAPI to properly abort application from device
   __builtin_trap();
+}
+
+__attribute__((always_inline)) inline void nextsilicon_abort(
+    char const* const message) {
+  if (__next_is_in_handed_off_code()) {
+    nextsilicon_device_abort(message);
+  } else {
+    nextsilicon_host_abort(message);
+  }
 }
 
 }  // namespace Impl

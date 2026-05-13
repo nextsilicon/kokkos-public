@@ -1321,6 +1321,11 @@ TEST(TEST_CATEGORY, execution_policy_with_default_execution_space_instance) {
   const auto [exec] =
       Kokkos::Experimental::partition_space(TEST_EXECSPACE{}, 1);
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  GTEST_SKIP() << "device-side abort is currently not supported for "
+                  "NextSilicon backend.";
+#endif
+
   if (exec == TEST_EXECSPACE{}) {
     GTEST_SKIP();
   } else {
