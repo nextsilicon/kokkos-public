@@ -38,6 +38,7 @@ GENERAL OPTIONS:
     -o, --output-dir <dir>          Output directory for test results (default: test_results)
     -b, --build-dir <dir>           Build directory where bin/ resides (overrides KOKKOS_TEST_BUILD_DIR)
     --no-systemd                    Disable systemd integration
+    --keep-nextsystemd              Leave nextsystemd running after all tests complete (skip shutdown)
     --log-systemd                   Print systemd logs to terminal (default: disabled, logs only saved to file)
     --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
     -h, --help                      Show this help and exit
@@ -80,6 +81,7 @@ HANDOFF_CONF=""
 NO_SYSTEMD=0
 NO_HARDWARE=0
 LOAD_STATE=0
+KEEP_NEXTSYSTEMD=0
 CLEAN_OUTPUT=0       # Flag to track if --clean-output was specified
 OUTPUT_DIR="test_results"
 BUILD_DIR="${KOKKOS_TEST_BUILD_DIR:-build/core/unit_test}"
@@ -154,6 +156,8 @@ parse_args() {
                 NO_HARDWARE=1; shift ;;
             --load-state)
                 LOAD_STATE=1; shift ;;
+            --keep-nextsystemd)
+                KEEP_NEXTSYSTEMD=1; shift ;;
             --log-systemd)
                 export SYSTEMD_TERMINAL_OUTPUT=1; shift ;;
             -o|--output-dir)
@@ -548,6 +552,9 @@ EOF
     fi
     if [[ $LOAD_STATE -eq 1 ]]; then
         FLOW_ARGS+=(--load-state)
+    fi
+    if [[ $KEEP_NEXTSYSTEMD -eq 1 ]]; then
+        FLOW_ARGS+=(--keep-nextsystemd)
     fi
     if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
         FLOW_ARGS+=(--cfg-logs)

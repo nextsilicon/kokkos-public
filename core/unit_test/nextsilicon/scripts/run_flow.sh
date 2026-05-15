@@ -355,7 +355,8 @@ parse_arguments() {
     local -n gtest_format_ref=$8
     local -n no_hardware_ref=$9
     local -n load_state_ref=${10}
-    shift 10
+    local -n keep_nextsystemd_ref=${11}
+    shift 11
 
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -393,6 +394,10 @@ parse_arguments() {
                 ;;
             --load-state)
                 load_state_ref="true"
+                shift
+                ;;
+            --keep-nextsystemd)
+                keep_nextsystemd_ref="true"
                 shift
                 ;;
             --test-type)
@@ -865,11 +870,12 @@ main() {
     local no_systemd="false"
     local no_hardware="false"
     local load_state="false"
+    local keep_nextsystemd="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
 
     # Parse arguments
-    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state "$@"
+    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd "$@"
 
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"
@@ -904,7 +910,11 @@ main() {
     sleep 2
 
     # Cleanup
-    shutdown_systemd "$no_systemd"
+    if [[ "$keep_nextsystemd" == "true" ]]; then
+        info "Skipping nextsystemd shutdown (--keep-nextsystemd flag set)"
+    else
+        shutdown_systemd "$no_systemd"
+    fi
 
     # Generate timing breakdown from nextsystemd log after shutdown completes
     # This ensures the log file is fully written before analysis

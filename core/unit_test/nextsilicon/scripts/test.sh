@@ -33,6 +33,7 @@ OPTIONS:
     --output-dir <path>     Base output directory; each test writes to <path>/<test_name>
     --no-hardware           Skip handoff execution and save application state instead
     --load-state            Skip initial test run and load saved state instead
+    --keep-nextsystemd      Leave nextsystemd running after the last test completes
     -h, --help              Show this help and exit
 
 AVAILABLE SUITES:
@@ -63,6 +64,7 @@ parse_args() {
     local no_hardware=""
     local load_state=""
     local output_dir=""
+    local keep_nextsystemd=""
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -82,6 +84,10 @@ parse_args() {
                 ;;
             --load-state)
                 load_state="--load-state"
+                shift
+                ;;
+            --keep-nextsystemd)
+                keep_nextsystemd="--keep-nextsystemd"
                 shift
                 ;;
             -h|--help)
@@ -104,7 +110,7 @@ parse_args() {
 
     # Output parameters (separated by newline for parsing)
     # Use printf to ensure consistent output even with empty strings
-    printf '%s\n' "$suite_name" "$no_hardware" "$load_state" "$output_dir"
+    printf '%s\n' "$suite_name" "$no_hardware" "$load_state" "$output_dir" "$keep_nextsystemd"
 }
 
 # Setup Python virtual environment
@@ -277,6 +283,7 @@ execute_command() {
     local no_hardware="$5"  # Optional --no-hardware flag
     local load_state="$6"   # Optional --load-state flag
     local base_output_dir="${7:-}"  # Optional base output dir
+    local keep_nextsystemd="${8:-}"  # Optional --keep-nextsystemd flag
 
     log_info "Running test $command_num/$total_commands: $test_name"
     log_info "Command: $command"
@@ -311,6 +318,11 @@ execute_command() {
     # Add --load-state flag if provided
     if [[ -n "$load_state" ]]; then
         command="$command $load_state"
+    fi
+
+    # Add --keep-nextsystemd flag if provided
+    if [[ -n "$keep_nextsystemd" ]]; then
+        command="$command $keep_nextsystemd"
     fi
 
     # Initialize statistics
@@ -593,6 +605,7 @@ run_test_suite() {
     local no_hardware="$3"  # Optional --no-hardware flag
     local load_state="$4"   # Optional --load-state flag
     local output_dir="${5:-}"  # Optional base output dir
+    local keep_nextsystemd="${6:-}"  # Optional --keep-nextsystemd flag
 
     if [[ -n "$output_dir" ]]; then
         TEST_RESULTS_DIR="$output_dir"
@@ -648,9 +661,16 @@ run_test_suite() {
     trap "rm -f '$results_file'" EXIT
 
     # Execute each test
+    local last_test_idx=$(( ${#commands[@]} - 1 ))
     for i in "${!commands[@]}"; do
+        # Pass --keep-nextsystemd only to the last test so nextsystemd stays up after the suite
+        local this_keep_nextsystemd=""
+        if [[ $i -eq $last_test_idx ]]; then
+            this_keep_nextsystemd="$keep_nextsystemd"
+        fi
+
         # Execute and capture statistics (TEST_TOTAL, TEST_FAILED, and TEST_DURATION are set by execute_command)
-        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state" "$output_dir"
+        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state" "$output_dir" "$this_keep_nextsystemd"
         local test_exit_code=$?
         if [[ $test_exit_code -ne 0 ]]; then
             ((failed_commands++))
@@ -778,6 +798,7 @@ main() {
     local no_hardware="${parsed_values[1]:-}"
     local load_state="${parsed_values[2]:-}"
     local output_dir="${parsed_values[3]:-}"
+    local keep_nextsystemd="${parsed_values[4]:-}"
 
     # Setup Python virtual environment (needed for merge_runtime_conf.py)
     setup_python_venv
@@ -786,7 +807,7 @@ main() {
     validate_dependencies
 
     # Run the test suite
-    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state" "$output_dir"; then
+    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state" "$output_dir" "$keep_nextsystemd"; then
         exit 0
     else
         exit 1
