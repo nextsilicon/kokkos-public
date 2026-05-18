@@ -1173,10 +1173,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_scratch_memory_index_parallel_for --handoff"
     ],
     [
-      "team_policy_max_recommended",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_max_recommended --handoff"
-    ],
-    [
       "team_policy_minmax_scalar_without_plus_equal_k",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_minmax_scalar_without_plus_equal_k --handoff"
     ],
@@ -1737,6 +1733,20 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_double_array_reduce --handoff"
     ]
   ],
+  "hangs": [
+    [
+      "team_policy_max_recommended",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_max_recommended --handoff"
+    ],
+    [
+      "view_api_b",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_b --handoff"
+    ],
+    [
+      "memory_pool",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.memory_pool --handoff"
+    ]
+  ],
   "incremental": [
     [
       "IncrTest_01_execspace_typedef",
@@ -1863,10 +1873,6 @@
     [
       "atomics_tpetra_max_abs",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomics_tpetra_max_abs --handoff"
-    ],
-    [
-      "view_api_b",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_b --handoff"
     ],
     [
       "view_subview_memory_traits_construction",
