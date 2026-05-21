@@ -1030,15 +1030,6 @@ TEST(TEST_CATEGORY, team_vector) {
 }
 
 TEST(TEST_CATEGORY, triple_nested_parallelism) {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Triple nested parallelism with team size > 1 is
-  // currently broken
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "TODO: Fix triple nested parallelism for team size > 1 for "
-                    "NextSilicon space.";
-  }
-#endif
-
 // With KOKKOS_ENABLE_DEBUG enabled, the functor uses too many registers to run
 // with a team size of 32 on GPUs, 16 is the max possible (at least on a K80
 // GPU) See https://github.com/kokkos/kokkos/issues/1513
@@ -1047,13 +1038,20 @@ TEST(TEST_CATEGORY, triple_nested_parallelism) {
   if (!std::is_same_v<TEST_EXECSPACE, Kokkos::Cuda>)
 #elif defined(KOKKOS_ENABLE_SYCL)
   if (!std::is_same_v<TEST_EXECSPACE, Kokkos::SYCL>)
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Current backend implementation support only team_size=1
+  if (!std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>)
 #endif
   {
     TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 32, 32);
     TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 32, 16);
   }
+
 #if defined(KOKKOS_ENABLE_SYCL)
   if (!std::is_same_v<TEST_EXECSPACE, Kokkos::SYCL>)
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Current backend implementation support only team_size=1
+  if (!std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>)
 #endif
   {
 #ifdef KOKKOS_ENABLE_DEPRECATED_CODE_5
@@ -1061,8 +1059,21 @@ TEST(TEST_CATEGORY, triple_nested_parallelism) {
     TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 16, 19);
 #endif
   }
-  TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 16, 16);
-  TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 7, 16);
+
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: Current backend implementation support only team_size=1
+  if (!std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>)
+#endif
+  {
+    TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 16, 16);
+    TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 7, 16);
+  }
+
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
+    TestTripleNestedReduce<double, TEST_EXECSPACE>(8192, 2048, 1, 1);
+  }
+#endif
 }
 
 TEST(TEST_CATEGORY, parallel_scan_with_reducers) {
