@@ -369,7 +369,9 @@
 
 // This marks Kokkos Views as non-aliasing with other pointers in the same
 // scope.
-#define KOKKOS_RESTRICT [[clang::assume_noalias]]
+// FIXME_NEXTSILICON: CS-685, SW-23690; KOKKOS_RESTRICT is used in places where
+// an attribute list is not allowed
+/* #define KOKKOS_RESTRICT [[clang::assume_noalias]]*/
 #endif
 
 //----------------------------------------------------------------------------
