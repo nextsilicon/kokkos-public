@@ -122,6 +122,12 @@ run_test() {
         loader_args+=("--cfg-file" "$SYSTEMD_CONF_PATH")
     fi
 
+    # Pin the saved-state folder next to each test binary (like the pre-change
+    # default), so all gtest filters that run against the same binary share one
+    # folder instead of creating a fresh `<bin>.next-saved-state` in whatever
+    # CWD the test happens to start from. Avoids ~400 duplicate folders.
+    loader_args+=("--saved-state-path" "%p.next-saved-state")
+
     # Determine test type
     local is_gtest=0
     local is_bench=0
