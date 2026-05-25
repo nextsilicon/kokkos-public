@@ -1173,12 +1173,12 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_scratch_memory_index_parallel_for --handoff"
     ],
     [
-      "team_policy_minmax_scalar_without_plus_equal_k",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_minmax_scalar_without_plus_equal_k --handoff"
+      "team_policy_max_recommended",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_max_recommended --handoff"
     ],
     [
-      "team_teamvector_range",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
+      "team_policy_minmax_scalar_without_plus_equal_k",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_minmax_scalar_without_plus_equal_k --handoff"
     ],
     [
       "timer",
@@ -1735,8 +1735,8 @@
   ],
   "hangs": [
     [
-      "team_policy_max_recommended",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_max_recommended --handoff"
+      "team_teamvector_range",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
     ],
     [
       "view_api_b",
