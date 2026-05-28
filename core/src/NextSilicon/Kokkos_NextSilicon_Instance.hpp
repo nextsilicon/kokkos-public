@@ -6,10 +6,18 @@
 
 #include <cstdint>
 #include <iosfwd>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <memory>
 
 #include <NextSilicon/impl/Kokkos_NextSilicon_ScratchBuffer.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_PageAlignedData.hpp>
+
+namespace Kokkos::Experimental {
+// Forward declaration prevents cyclic dependency imports
+class NextSilicon;
+}  // namespace Kokkos::Experimental
 
 namespace Kokkos::Experimental::Impl {
 
@@ -18,10 +26,13 @@ class NextSiliconInternal {
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer> scratch_buffer_;
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer>
       reduce_scratch_buffer_;
+  ::Kokkos::Impl::PageAlignedData<std::recursive_mutex, true> device_mutex_;
 
   NextSiliconInternal()                                      = default;
   NextSiliconInternal(const NextSiliconInternal&)            = delete;
   NextSiliconInternal& operator=(const NextSiliconInternal&) = delete;
+
+  ~NextSiliconInternal() = default;
 
  public:
   const static uint32_t m_ns_device_id = 0;
@@ -39,6 +50,9 @@ class NextSiliconInternal {
 
   void* impl_resize_scratch_buffer(size_t requested);
   void* impl_resize_reduce_scratch_buffer(size_t requested);
+
+  [[nodiscard]] std::optional<std::lock_guard<std::recursive_mutex>>
+  impl_lock_device();
 };
 
 }  // namespace Kokkos::Experimental::Impl

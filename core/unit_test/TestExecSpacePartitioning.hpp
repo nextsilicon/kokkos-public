@@ -191,13 +191,6 @@ TEST(TEST_CATEGORY, partitioning_by_args_with_structured_bindings) {
 }
 
 TEST(TEST_CATEGORY, partitioning_by_vector) {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: NextSilicon space is not thread safe yet
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "TODO: NextSilicon space is not thread safe.";
-  }
-#endif
-
   // Make sure we can use a temporary as argument for weights
   auto instances = Kokkos::Experimental::partition_space(
       TEST_EXECSPACE(), std::vector<int> /*weights*/ {1, 1});

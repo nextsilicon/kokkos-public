@@ -88,6 +88,11 @@ int Kokkos::Experimental::NextSilicon::ns_device_id() const noexcept {
   return Impl::NextSiliconInternal::m_ns_device_id;
 }
 
+std::optional<std::lock_guard<std::recursive_mutex>>
+Kokkos::Experimental::NextSilicon::impl_acquire_device() const noexcept {
+  return this->m_space_instance->impl_lock_device();
+}
+
 namespace Kokkos {
 namespace Impl {
 

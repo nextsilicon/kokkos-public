@@ -260,12 +260,6 @@ TEST_F(TEST_CATEGORY_FIXTURE(graph), create_graph_no_arg) {
 }
 
 TEST_F(TEST_CATEGORY_FIXTURE(graph), submit_six) {
-#if defined(KOKKOS_ENABLE_NEXTSILICON)
-  // FIXME_NEXTSILICON: Known bug! TODO: Fix for NextSilicon space.
-  if (std::is_same_v<TEST_EXECSPACE, Kokkos::Experimental::NextSilicon>) {
-    GTEST_SKIP() << "Known bug! TODO: Fix for NextSilicon space.";
-  }
-#endif
 #if defined(KOKKOS_ENABLE_SYCL) &&               \
     (!defined(KOKKOS_IMPL_SYCL_GRAPH_SUPPORT) || \
      !defined(KOKKOS_ARCH_INTEL_GPU))  // FIXME_SYCL

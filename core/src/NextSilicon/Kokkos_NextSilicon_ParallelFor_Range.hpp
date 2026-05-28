@@ -4,10 +4,14 @@
 #ifndef KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 #define KOKKOS_NEXTSILICON_PARALLELFOR_RANGE_HPP
 
+#include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
 #include <Kokkos_Parallel.hpp>
+#include <nextapi/parallelism.hpp>
+#include <optional>
+#include <mutex>
 
 template <class Functor, class... Traits>
 class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
@@ -31,10 +35,9 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
       : m_functor(functor), m_policy(policy) {}
 
   void execute() const {
-    // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is
-    // created and to false when the object is destroyed.
-    Kokkos::Impl::NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+    // Acquire the device for potential handoff before kernel execution begins
+    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+        this->m_policy.space().impl_acquire_device();
 
     // Clone the driver before going into the handoff function.
     // This prevents the stack from getting migrated into device.
@@ -44,9 +47,9 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
     scratch_memory_byte_size = Experimental::align_to_multiple(
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
-    uint8_t* scratch_data =
-        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
-            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
+    uint8_t* scratch_data = static_cast<uint8_t*>(
+        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     auto* cloned_driver = new (scratch_data)
         Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
@@ -61,6 +64,9 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
  private:
   __attribute__((noinline)) void execute_internal() const {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     // FIXME_NEXTSILICON: Add a dynamic schedule policy check if `typename
     // Policy::schedule_type::type` is Kokkos::Static or Kokkos::Dynamic
     const IndexType begin = m_policy.begin();
@@ -82,10 +88,14 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
   /// Executes a single parallel iteration `index` for `functor`.
   static void parallel_function(IndexType index,
                                 FunctorWrapper const* __restrict functor) {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::
         __ns_immutable_thread_invariant_parameter_struct(functor);
+
     // Invokes the functor itself. Expected to inline (if compiler visible) the
     // functor body while passing the extra this pointer.
     (*functor)(index);

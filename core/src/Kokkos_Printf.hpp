@@ -6,6 +6,10 @@
 
 #include <Kokkos_Macros.hpp>
 
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+#include <nextapi/intrinsics.h>
+#endif
+
 #ifdef KOKKOS_ENABLE_SYCL
 #include <sycl/sycl.hpp>
 #else

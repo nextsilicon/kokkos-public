@@ -4,13 +4,16 @@
 #ifndef KOKKOS_NEXTSILICON_PARALLEL_SCAN_RANGE_HPP
 #define KOKKOS_NEXTSILICON_PARALLEL_SCAN_RANGE_HPP
 
+#include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
 #include <Kokkos_Parallel.hpp>
+#include <nextapi/parallelism.hpp>
 #include <type_traits>
-#include <iostream>
+#include <optional>
+#include <mutex>
 
 namespace Kokkos::Impl {
 
@@ -71,13 +74,12 @@ class ParallelScanNextSilicon {
         m_result_ptr(arg_result_ptr) {}
 
   void execute() const {
-    // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is
-    // created and to false when the object is destroyed.
-    NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+    // Acquire the device for potential handoff before kernel execution begins
+    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+        this->m_policy.space().impl_acquire_device();
 
-    size_t tmp_values_size =
-        2 * TEAM_SIZE * sizeof(ValueType) * m_final_reducer.value_count();
+    size_t tmp_values_size = static_cast<size_t>(2) * TEAM_SIZE *
+                             sizeof(ValueType) * m_final_reducer.value_count();
 
     // Leave place in scrath memory for cloned driver
     size_t scratch_memory_byte_size =
@@ -90,9 +92,9 @@ class ParallelScanNextSilicon {
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
     // Retrieve the scratch buffer.
-    uint8_t* scratch_data =
-        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
-            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
+    uint8_t* scratch_data = static_cast<uint8_t*>(
+        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     void* tmp_values = (void*)scratch_data;
     scratch_data += tmp_values_size;
@@ -113,6 +115,9 @@ class ParallelScanNextSilicon {
 
  private:
   __attribute__((noinline)) void execute_internal(ValueType* tmp_values) const {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
 
     if (input_count == 0) return;
@@ -164,6 +169,9 @@ class ParallelScanNextSilicon {
       IndexType thread_index, uint32_t team_size, const Functor* functor,
       const typename Analysis::Reducer* final_reducer, const Policy* policy,
       ValueType* tmp_values) {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::
@@ -182,6 +190,9 @@ class ParallelScanNextSilicon {
 
   static void scan_tmp_values(const typename Analysis::Reducer& final_reducer,
                               ValueType* tmp_values, uint32_t team_size) {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     ValueType* ptr_prev = nullptr;
     auto value_count    = final_reducer.value_count();
 
@@ -206,6 +217,9 @@ class ParallelScanNextSilicon {
       IndexType thread_index, uint32_t team_size, const Functor* functor,
       const typename Analysis::Reducer* final_reducer, const Policy* policy,
       ValueType* tmp_values) {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::

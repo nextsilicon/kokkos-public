@@ -6,17 +6,17 @@
 
 #include <type_traits>
 #include <cstdint>
-
-#include <nextapi/parallelism.hpp>
+#include <optional>
+#include <mutex>
 #include <Kokkos_Parallel.hpp>
-
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_DeepCopy.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ScheduleType.hpp>
-#include <NextSilicon/Kokkos_NextSilicon_InParallelRegion.hpp>
+#include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
+#include <nextapi/parallelism.hpp>
 
 namespace Kokkos::Impl {
 
@@ -57,10 +57,9 @@ struct NextSiliconParallelReduceImpl {
         m_result_ptr_on_device(result_ptr_on_device) {}
 
   void execute() const {
-    // Set the flag to true to indicate that we are in a parallel region.
-    // This is in RAII context to set the flag to true when the object is
-    // created and to false when the object is destroyed.
-    NextSiliconParallelRegionScopeGuard parallel_region_flag{};
+    // Acquire the device for potential handoff before kernel execution begins
+    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+        this->m_policy.space().impl_acquire_device();
 
     IndexType begin = m_policy.begin();
     IndexType end   = m_policy.end();
@@ -101,9 +100,9 @@ struct NextSiliconParallelReduceImpl {
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
     // Retrieve the scratch buffer.
-    uint8_t* scratch_data =
-        (uint8_t*)Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
-            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size);
+    uint8_t* scratch_data = static_cast<uint8_t*>(
+        Kokkos::Experimental::Impl::NextSiliconInternal::singleton()
+            ->impl_resize_reduce_scratch_buffer(scratch_memory_byte_size));
 
     ValueType* const result_arr = reinterpret_cast<ValueType*>(scratch_data);
     scratch_data += result_arr_size;
@@ -146,6 +145,9 @@ struct NextSiliconParallelReduceImpl {
 
   __attribute__((noinline)) void execute_internal(uint32_t team_size,
                                                   ValueType* result_arr) const {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     const auto& functor = m_functor_reducer.get_functor();
     const auto& reducer = m_functor_reducer.get_reducer();
 
@@ -174,6 +176,9 @@ struct NextSiliconParallelReduceImpl {
                         const FunctorType* functor, const ReducerType* reducer,
                         const Policy* policy, ValueType* result_arr,
                         const ValueType* const default_reducer_values) {
+    // Set the thread's semantic execution space to device
+    NextSiliconThreadSpaceGuard thread_guard{};
+
     // Communicate to the compiler that the functor is a immutable and thread
     // invariant for the duration of the microtask.
     Kokkos::Experimental::Impl::

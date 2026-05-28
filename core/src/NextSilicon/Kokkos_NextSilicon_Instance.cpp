@@ -6,8 +6,10 @@
 #endif
 
 #include <Kokkos_Core.hpp>
-
-#include "impl/Kokkos_Profiling.hpp"
+#include <impl/Kokkos_Profiling.hpp>
+#include <mutex>
+#include <optional>
+#include <Kokkos_Macros.hpp>
 #include <ostream>
 #include <cstdint>
 
@@ -97,6 +99,15 @@ nextsilicon_global_unique_token_locks(bool deallocate) {
     locks = Kokkos::View<uint32_t *, NextSilicon::memory_space>();
   }
   return locks;
+}
+
+std::optional<std::lock_guard<std::recursive_mutex>>
+Kokkos::Experimental::Impl::NextSiliconInternal::impl_lock_device() {
+  KOKKOS_IF_ON_HOST({
+    return std::optional<std::lock_guard<std::recursive_mutex>>(
+        std::in_place, this->device_mutex_);
+  })
+  KOKKOS_IF_ON_DEVICE({ return std::nullopt; })
 }
 
 }  // namespace Kokkos::Experimental::Impl

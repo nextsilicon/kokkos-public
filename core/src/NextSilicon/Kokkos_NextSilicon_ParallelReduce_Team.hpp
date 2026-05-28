@@ -8,6 +8,8 @@
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
+#include <optional>
+#include <mutex>
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
@@ -91,6 +93,10 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
                               typename ViewType::memory_space>::accessible) {}
 
   void execute() const {
+    // Acquire the device for potential handoff before kernel execution begins
+    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+        this->m_policy.space().impl_acquire_device();
+
     int leagueSize = m_policy.league_size();
     int teamSize   = m_policy.team_size();
 
