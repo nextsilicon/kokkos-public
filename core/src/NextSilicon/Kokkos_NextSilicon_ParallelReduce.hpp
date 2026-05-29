@@ -84,13 +84,18 @@ struct NextSiliconParallelReduceImpl {
     // case where we need to init/final the result_ptr.
     if (team_size == 0) team_size = 1;
 
-    size_t result_arr_size = Experimental::align_to_multiple(
-        team_size * sizeof(ValueType) * reducer.value_count(),
-        SCRATCH_ALLOC_ALIGNMENT);
+    const auto value_count = reducer.value_count();
 
-    // Leave place in scrath memory for cloned driver
+    size_t result_arr_size = Experimental::align_to_multiple(
+        team_size * sizeof(ValueType) * value_count, SCRATCH_ALLOC_ALIGNMENT);
+
+    const size_t default_reducer_values_size = Experimental::align_to_multiple(
+        sizeof(ValueType) * value_count, SCRATCH_ALLOC_ALIGNMENT);
+
+    // Leave place in scratch memory for default reducer values and cloned
+    // driver
     size_t scratch_memory_byte_size =
-        result_arr_size +
+        result_arr_size + default_reducer_values_size +
         sizeof(NextSiliconParallelReduceImpl<CombinedFunctorReducerType,
                                              Traits...>);
 
@@ -106,6 +111,13 @@ struct NextSiliconParallelReduceImpl {
 
     ValueType* const result_arr = reinterpret_cast<ValueType*>(scratch_data);
     scratch_data += result_arr_size;
+
+    // Allocate default reducer values in HBM scratch so RISC workers can read
+    // across the parallel region boundary without accessing the control
+    // thread's stack frame.
+    ValueType* const default_reducer_values =
+        reinterpret_cast<ValueType*>(scratch_data);
+    scratch_data += default_reducer_values_size;
 
     // Handle case with no iterations
     if (end <= begin) {
@@ -126,7 +138,8 @@ struct NextSiliconParallelReduceImpl {
             *this);
 
     cloned_driver->execute_internal(team_size,
-                                    reinterpret_cast<ValueType*>(result_arr));
+                                    reinterpret_cast<ValueType*>(result_arr),
+                                    default_reducer_values);
 
     // Final result is at the begining of values array
     if (m_result_ptr) {
@@ -143,8 +156,9 @@ struct NextSiliconParallelReduceImpl {
     // nextapi::parallel_for is always sync.
   }
 
-  __attribute__((noinline)) void execute_internal(uint32_t team_size,
-                                                  ValueType* result_arr) const {
+  __attribute__((noinline)) void execute_internal(
+      uint32_t team_size, ValueType* result_arr,
+      ValueType* default_reducer_values) const {
     // Set the thread's semantic execution space to device
     NextSiliconThreadSpaceGuard thread_guard{};
 
@@ -157,13 +171,11 @@ struct NextSiliconParallelReduceImpl {
 
     const auto value_count = reducer.value_count();
 
-    // Initialize reducer variables
-    ValueType default_reducer_values[value_count];
     reducer.init(default_reducer_values);
 
     nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
-        &reducer, &m_policy, result_arr, &default_reducer_values[0]);
+        &reducer, &m_policy, result_arr, default_reducer_values);
 
     for (uint32_t i = 1; i < team_size; ++i) {
       reducer.join(&result_arr[0], &result_arr[i * value_count]);
