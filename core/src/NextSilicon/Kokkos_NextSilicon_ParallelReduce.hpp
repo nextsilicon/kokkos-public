@@ -204,10 +204,12 @@ struct NextSiliconParallelReduceImpl {
     //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
-    // Communicate to the compiler that the functor is a immutable and thread
+    // Communicate to the compiler that the functor is immutable and thread
     // invariant for the duration of the microtask.
-    Kokkos::Experimental::Impl::
-        __ns_immutable_thread_invariant_parameter_struct(functor);
+    if (__next_is_in_handed_off_code()) {
+      nextapi::detail::__next_immutable_thread_invariant_parameter_struct(
+          functor);
+    }
 
     WorkRange range(*policy, thread_index, team_size);
 
