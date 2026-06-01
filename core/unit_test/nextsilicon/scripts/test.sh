@@ -177,7 +177,7 @@ load_test_suite() {
     if command -v jq >/dev/null 2>&1; then
         # Use jq to extract the suite entries as [name, command] arrays
         local entries
-        if entries=$(jq -r ".$suite_name[]? | if type == \"array\" then \"\(.[0]):\(.[1])\" else . end" "$config_file" 2>/dev/null); then
+        if entries=$(jq -r --arg s "$suite_name" '.[$s][]? | if type == "array" then "\(.[0]):\(.[1])" else . end' "$config_file" 2>/dev/null); then
             if [[ -n "$entries" && "$entries" != "null" ]]; then
                 echo "$entries"
                 return 0
