@@ -273,6 +273,19 @@ load_test_suite() {
     return 1
 }
 
+# Return the names of tests in suite_name that carry may_fail:true (one per line).
+load_may_fail_tests() {
+    local suite_name="$1"
+    local config_file="$2"
+
+    if ! command -v jq >/dev/null 2>&1; then
+        return 0
+    fi
+    jq -r --arg s "$suite_name" \
+        '.[$s][]? | select(type == "array" and length >= 3 and .[2].may_fail == true) | .[0]' \
+        "$config_file" 2>/dev/null
+}
+
 # Execute a single command from the test suite
 # Sets TEST_TOTAL, TEST_FAILED, and TEST_DURATION global variables for aggregation
 execute_command() {
@@ -650,6 +663,12 @@ run_test_suite() {
 
     log_info "Found $total_commands test(s) in suite '$suite_name'"
 
+    # Build a set of test names that are marked may_fail in the config
+    local -A may_fail_set=()
+    while IFS= read -r name; do
+        [[ -n "$name" ]] && may_fail_set["$name"]=1
+    done < <(load_may_fail_tests "$suite_name" "$config_file")
+
     # Track statistics and failing tests
     local suite_total_tests=0
     local suite_failed_tests=0
@@ -673,8 +692,12 @@ run_test_suite() {
         execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state" "$output_dir" "$this_keep_nextsystemd"
         local test_exit_code=$?
         if [[ $test_exit_code -ne 0 ]]; then
-            ((failed_commands++))
-            suite_failed_test_names+=("${test_names[$i]}")
+            if [[ -n "${may_fail_set[${test_names[$i]}]:-}" ]]; then
+                log_warn "Test '${test_names[$i]}' failed but is marked may_fail — not counting as suite failure"
+            else
+                ((failed_commands++))
+                suite_failed_test_names+=("${test_names[$i]}")
+            fi
         fi
 
         # Check for inline warnings in nextsystemd.log
