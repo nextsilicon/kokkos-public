@@ -129,6 +129,11 @@ start_systemd() {
         info_systemd "Running in telemless mode with systemd config file: $SYSTEMD_CONF_PATH"
     fi
 
+    # Run systemd without the device for host-only tests
+    if [[ "${HOST_ONLY:-false}" == "true" ]]; then
+        cmd+=("--no-hardware")
+    fi
+
     if [ "$cfg_logs" = true ]; then
         NEXT_SILICON_LOGS="${NEXT_BATCH_JOB_OUTPUT_DIR:-${OUTPUT_DIR:-.}}/nextsilicon-logs"
         cmd+=("$LOG_CFG_ARG" "$LOG_CFG_PATH")

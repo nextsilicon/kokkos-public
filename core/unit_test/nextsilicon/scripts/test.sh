@@ -34,6 +34,7 @@ OPTIONS:
     --no-hardware           Skip handoff execution and save application state instead
     --load-state            Skip initial test run and load saved state instead
     --keep-nextsystemd      Leave nextsystemd running after the last test completes
+    --host-only             Run nextsystemd without the device (host-only mode)
     -h, --help              Show this help and exit
 
 AVAILABLE SUITES:
@@ -45,7 +46,7 @@ EXAMPLES:
     ./test.sh --suite nightly
     ./test.sh --suite pkg
     ./test.sh --suite PR
-    ./test.sh --suite smoke --no-hardware
+    ./test.sh --suite smoke --no-hardware --host-only
     ./test.sh --suite smoke --load-state
 
 EXIT CODES:
@@ -62,6 +63,7 @@ EOF
 parse_args() {
     local suite_name=""
     local no_hardware=""
+    local host_only=""
     local load_state=""
     local output_dir=""
     local keep_nextsystemd=""
@@ -80,6 +82,10 @@ parse_args() {
                 ;;
             --no-hardware)
                 no_hardware="--no-hardware"
+                shift
+                ;;
+            --host-only)
+                host_only="--host-only"
                 shift
                 ;;
             --load-state)
@@ -110,7 +116,7 @@ parse_args() {
 
     # Output parameters (separated by newline for parsing)
     # Use printf to ensure consistent output even with empty strings
-    printf '%s\n' "$suite_name" "$no_hardware" "$load_state" "$output_dir" "$keep_nextsystemd"
+    printf '%s\n' "$suite_name" "$no_hardware" "$host_only" "$load_state" "$output_dir" "$keep_nextsystemd"
 }
 
 # Setup Python virtual environment
@@ -294,9 +300,10 @@ execute_command() {
     local command_num="$3"
     local total_commands="$4"
     local no_hardware="$5"  # Optional --no-hardware flag
-    local load_state="$6"   # Optional --load-state flag
-    local base_output_dir="${7:-}"  # Optional base output dir
-    local keep_nextsystemd="${8:-}"  # Optional --keep-nextsystemd flag
+    local host_only="$6"  # Optional --host-only flag
+    local load_state="$7"   # Optional --load-state flag
+    local base_output_dir="${8:-}"  # Optional base output dir
+    local keep_nextsystemd="${9:-}"  # Optional --keep-nextsystemd flag
 
     log_info "Running test $command_num/$total_commands: $test_name"
     log_info "Command: $command"
@@ -326,6 +333,11 @@ execute_command() {
     # Add --no-hardware flag if provided
     if [[ -n "$no_hardware" ]]; then
         command="$command $no_hardware"
+    fi
+
+    # Add --host-only flag if provided
+    if [[ -n "$host_only" ]]; then
+        command="$command $host_only"
     fi
 
     # Add --load-state flag if provided
@@ -616,9 +628,10 @@ run_test_suite() {
     local suite_name="$1"
     local config_file="$2"
     local no_hardware="$3"  # Optional --no-hardware flag
-    local load_state="$4"   # Optional --load-state flag
-    local output_dir="${5:-}"  # Optional base output dir
-    local keep_nextsystemd="${6:-}"  # Optional --keep-nextsystemd flag
+    local host_only="$4"  # Optional --host-only flag
+    local load_state="$5"   # Optional --load-state flag
+    local output_dir="${6:-}"  # Optional base output dir
+    local keep_nextsystemd="${7:-}"  # Optional --keep-nextsystemd flag
 
     if [[ -n "$output_dir" ]]; then
         TEST_RESULTS_DIR="$output_dir"
@@ -689,7 +702,7 @@ run_test_suite() {
         fi
 
         # Execute and capture statistics (TEST_TOTAL, TEST_FAILED, and TEST_DURATION are set by execute_command)
-        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$load_state" "$output_dir" "$this_keep_nextsystemd"
+        execute_command "${test_names[$i]}" "${commands[$i]}" "$command_num" "$total_commands" "$no_hardware" "$host_only" "$load_state" "$output_dir" "$this_keep_nextsystemd"
         local test_exit_code=$?
         if [[ $test_exit_code -ne 0 ]]; then
             if [[ -n "${may_fail_set[${test_names[$i]}]:-}" ]]; then
@@ -813,15 +826,16 @@ main() {
     # Parse arguments
     local parse_result
     parse_result=$(parse_args "$@")
-    # Parse the three lines: suite_name, no_hardware, load_state
+    # Parse the lines: suite_name, no_hardware, host_only, load_state, output_dir, keep_nextsystemd
     # Use mapfile to read lines into an array for more reliable parsing
     local -a parsed_values
     mapfile -t parsed_values <<< "$parse_result"
     local suite_name="${parsed_values[0]}"
     local no_hardware="${parsed_values[1]:-}"
-    local load_state="${parsed_values[2]:-}"
-    local output_dir="${parsed_values[3]:-}"
-    local keep_nextsystemd="${parsed_values[4]:-}"
+    local host_only="${parsed_values[2]:-}"
+    local load_state="${parsed_values[3]:-}"
+    local output_dir="${parsed_values[4]:-}"
+    local keep_nextsystemd="${parsed_values[5]:-}"
 
     # Setup Python virtual environment (needed for merge_runtime_conf.py)
     setup_python_venv
@@ -830,7 +844,7 @@ main() {
     validate_dependencies
 
     # Run the test suite
-    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$load_state" "$output_dir" "$keep_nextsystemd"; then
+    if run_test_suite "$suite_name" "$TEST_SUITES_CONFIG" "$no_hardware" "$host_only" "$load_state" "$output_dir" "$keep_nextsystemd"; then
         exit 0
     else
         exit 1

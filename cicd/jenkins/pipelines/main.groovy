@@ -30,10 +30,10 @@ import groovy.transform.Field
     incremental: true,
     smoke: true,
     smoke2: true,
-    kernels-nightly01: true,
-    kernels-nightly02: true,
-    kernels-nightly03: true,
-    kernels-fails: true,
+    kernels_nightly01: true,
+    kernels_nightly02: true,
+    kernels_nightly03: true,
+    kernels_fails: true,
 ]
 
 @Field def TEST_SUITES_TO_RUN_NOW = []
@@ -99,18 +99,17 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     }
     println "After 'Build' stage"
 
-    if(!withMaverick) {
-        stage('Test without Maverick') {
+    if (TEST_SUITE == 'prhead') {
+        stage('Test PR head without Maverick') {
             try {
                 sh label: "Running tests", script: "./test.sh"
             } finally {
                 junit '**/test-results.xml'
             }
         }
-    }
-
-    if (withMaverick) {
-        stage('Test on Maverick') {
+    } else {
+        String stageName = (withMaverick) ? 'Test on Maverick' : 'Test without Maverick'
+        stage(stageName) {
             try {
                 sh label: "Running tests",
                     script: "./core/unit_test/nextsilicon/scripts/test.sh --suite ${TEST_SUITE}"

@@ -1891,7 +1891,7 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_popcount --handoff"
     ]
   ],
-  "kernels-nightly01": [
+  "kernels_nightly01": [
     [
       "axpby_mv_double",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_blas_nextsilicon:nextsilicon_test.axpby_mv_double --handoff"
@@ -1953,7 +1953,7 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_transpose_graph --handoff"
     ]
   ],
-  "kernels-nightly02": [
+  "kernels_nightly02": [
     [
       "sparse_transpose_bsr_matrix",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_transpose_bsr_matrix --handoff"
@@ -1963,7 +1963,7 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_double_int_int_TestDevice --handoff"
     ]
   ],
-  "kernels-nightly03": [
+  "kernels_nightly03": [
     [
       "sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice --handoff"
@@ -1973,7 +1973,7 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_sparse_nextsilicon:nextsilicon_test.sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice --handoff"
     ]
   ],
-  "kernels-fails": [
+  "kernels_fails": [
     [
       "axpby_mv_unification_double",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name KokkosKernels_blas_nextsilicon:nextsilicon_test.axpby_mv_unification_double --handoff"

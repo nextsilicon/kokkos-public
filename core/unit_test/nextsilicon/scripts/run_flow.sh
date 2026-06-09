@@ -362,7 +362,8 @@ parse_arguments() {
     local -n no_hardware_ref=$9
     local -n load_state_ref=${10}
     local -n keep_nextsystemd_ref=${11}
-    shift 11
+    local -n no_device_ref=${12}
+    shift 12
 
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -396,6 +397,10 @@ parse_arguments() {
                 ;;
             --no-hardware)
                 no_hardware_ref="true"
+                shift
+                ;;
+            --no-device)
+                no_device_ref="true"
                 shift
                 ;;
             --load-state)
@@ -875,13 +880,14 @@ main() {
     local handoff="false"
     local no_systemd="false"
     local no_hardware="false"
+    local no_device="false"
     local load_state="false"
     local keep_nextsystemd="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
 
     # Parse arguments
-    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd "$@"
+    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd no_device "$@"
 
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"
@@ -891,6 +897,7 @@ main() {
 
     # Export flags for log file naming
     export NO_HARDWARE="$no_hardware"
+    export NO_DEVICE="$no_device"
     export LOAD_STATE="$load_state"
 
     # Determine if nextsilicon logs config should be used (default: false, can be set by --cfg-logs or environment variable)

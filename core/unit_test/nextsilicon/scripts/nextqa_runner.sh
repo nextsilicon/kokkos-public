@@ -40,6 +40,8 @@ GENERAL OPTIONS:
     --no-systemd                    Disable systemd integration
     --keep-nextsystemd              Leave nextsystemd running after all tests complete (skip shutdown)
     --log-systemd                   Print systemd logs to terminal (default: disabled, logs only saved to file)
+    --no-hardware                   Skip handoff execution and save application state instead
+    --host-only                     Run nextsystemd without the device (host-only mode)
     --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
     -h, --help                      Show this help and exit
 
@@ -80,6 +82,7 @@ HANDOFF=0
 HANDOFF_CONF=""
 NO_SYSTEMD=0
 NO_HARDWARE=0
+HOST_ONLY=0
 LOAD_STATE=0
 KEEP_NEXTSYSTEMD=0
 CLEAN_OUTPUT=0       # Flag to track if --clean-output was specified
@@ -154,6 +157,8 @@ parse_args() {
                 NO_SYSTEMD=1; shift ;;
             --no-hardware)
                 NO_HARDWARE=1; shift ;;
+            --host-only)
+                HOST_ONLY=1; shift ;;
             --load-state)
                 LOAD_STATE=1; shift ;;
             --keep-nextsystemd)
@@ -549,6 +554,9 @@ EOF
     fi
     if [[ $NO_HARDWARE -eq 1 ]]; then
         FLOW_ARGS+=(--no-hardware)
+    fi
+    if [[ $HOST_ONLY -eq 1 ]]; then
+        FLOW_ARGS+=(--host-only)
     fi
     if [[ $LOAD_STATE -eq 1 ]]; then
         FLOW_ARGS+=(--load-state)
