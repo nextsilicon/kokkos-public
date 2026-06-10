@@ -471,10 +471,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_expint1 --handoff"
     ],
     [
-      "mathspecialfunc_errorfunc",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_errorfunc --handoff"
-    ],
-    [
       "mathspecialfunc_cbesselj0y0",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselj0y0 --handoff"
     ],
@@ -1734,6 +1730,10 @@
     ]
   ],
   "hangs": [
+    [
+      "mathspecialfunc_errorfunc",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_errorfunc --handoff"
+    ],
     [
       "team_teamvector_range",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"

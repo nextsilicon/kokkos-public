@@ -76,7 +76,7 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
         """
 
         sh label: "Installing sw-kit for ${PLATFORM}",
-           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh"
+           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh${JOB_TYPE == 'pr-head' ? ' -N' : ''}"
     }
     println "After 'Download and Install sw-kit' stage"
 
