@@ -29,6 +29,7 @@ import groovy.transform.Field
 
 def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean withMaverick) {
     String permissionCommand = withMaverick ? 'sudo' : ''
+    String noHardwareFlag = withMaverick ? '' : '--no-hardware'
     // This function does scripted pipeline.
     // It's a series of `stage` directives.
     stage('Checkout repo') {
@@ -76,7 +77,7 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
         """
 
         sh label: "Installing sw-kit for ${PLATFORM}",
-           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh${JOB_TYPE == 'pr-head' ? ' -N' : ''}"
+           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh ${noHardwareFlag}"
     }
     println "After 'Download and Install sw-kit' stage"
 
