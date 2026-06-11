@@ -16,13 +16,24 @@ import groovy.transform.Field
 @Field def ALL_TEST_SUITES = [
     // suite_name to is_maverick_needed mapping
     prhead:   false,
-    smoke:    true,
-    smoke2:   true,
-    nightly1: true,
-    nightly2: true,
-    nightly3: true,
-    nightly4: true,
-    nightly5: true,
+    nightly01: true,
+    nightly02: true,
+    nightly03: true,
+    nightly04: true,
+    nightly05: true,
+    nightly06: true,
+    nightly07: true,
+    nightly08: true,
+    nightly09: true,
+    nightly_fails: true,
+    nightly_hangs: true,
+    incremental: true,
+    smoke: true,
+    smoke2: true,
+    kernels-nightly01: true,
+    kernels-nightly02: true,
+    kernels-nightly03: true,
+    kernels-fails: true,
 ]
 
 @Field def TEST_SUITES_TO_RUN_NOW = []
