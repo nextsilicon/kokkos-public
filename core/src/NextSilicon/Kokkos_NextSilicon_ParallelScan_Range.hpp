@@ -92,6 +92,8 @@ class ParallelScanNextSilicon {
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
     // Retrieve the scratch buffer.
+    // FIXME_NEXTSILICON: use correct instance when multiple instances are
+    // supported
     uint8_t* scratch_data = static_cast<uint8_t*>(
 
         Kokkos::Experimental::Impl::NextSiliconInternal::default_instance

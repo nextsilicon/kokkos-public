@@ -47,6 +47,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
     scratch_memory_byte_size = Experimental::align_to_multiple(
         scratch_memory_byte_size, MIN_SCRATCH_SIZE);
 
+    // FIXME_NEXTSILICON: use correct instance when multiple instances are
+    // supported
     uint8_t* scratch_data = static_cast<uint8_t*>(
 
         Kokkos::Experimental::Impl::NextSiliconInternal::default_instance
