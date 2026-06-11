@@ -310,11 +310,7 @@ def getSpecFromComment(String commentBody) {
 
 @Field
 String nightly_cron = ''
-if (env.BRANCH_NAME == 'ns_develop') {
-    nightly_cron = 'H 2 * * *'
-} else if (env.BRANCH_NAME =~ /release-.*/) {
-    nightly_cron = ''
-}
+// Nightly runs moved to nextutils NIGHTLY_EXPENSIVE_NR_GROUP
 println "nightly_cron: ${nightly_cron}"
 
 @Field
