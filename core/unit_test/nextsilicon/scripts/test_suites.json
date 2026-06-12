@@ -327,6 +327,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.join_backward_compatibility --handoff"
     ],
     [
+      "local_deepcopy_teampolicy_layoutright",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutright --handoff"
+    ],
+    [
       "local_deepcopy_rangepolicy_layoutright",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutright --handoff"
     ],
@@ -443,6 +447,14 @@
     [
       "mathspecialfunc_cbesseli1k1",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesseli1k1 --handoff"
+    ],
+    [
+      "mathspecialfunc_cbesselh1stkind",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh1stkind --handoff"
+    ],
+    [
+      "mathspecialfunc_cbesselh2ndkind",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_cbesselh2ndkind --handoff"
     ],
     [
       "mdrange_5d",
@@ -829,6 +841,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.create_graph_no_arg --handoff"
     ],
     [
+      "graph_submit_six",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.submit_six --handoff"
+    ],
+    [
       "graph_when_all_cycle",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.when_all_cycle --handoff"
     ],
@@ -1179,6 +1195,10 @@
     [
       "view_api_c",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_c --handoff"
+    ],
+    [
+      "view_api_d",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_d --handoff"
     ],
     [
       "view_remap",
@@ -1627,10 +1647,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutleft --handoff"
     ],
     [
-      "local_deepcopy_teampolicy_layoutright",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutright --handoff"
-    ],
-    [
       "view_layoutstride_right_to_layoutleft_assignment",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_right_to_layoutleft_assignment --handoff"
     ],
@@ -1649,10 +1665,6 @@
     [
       "mathematical_functions_trigonometric_functions",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_trigonometric_functions --handoff"
-    ],
-    [
-      "mathematical_functions_hyperbolic_functions",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_hyperbolic_functions --handoff"
     ],
     [
       "mathematical_functions_error_and_gamma_functions",
@@ -1681,10 +1693,6 @@
     [
       "int64_t_reduce_dynamic",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.int64_t_reduce_dynamic --handoff"
-    ],
-    [
-      "graph_submit_six",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph.submit_six --handoff"
     ],
     [
       "graph_repeat_chain",
@@ -1729,10 +1737,6 @@
     [
       "team_teamvector_range",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
-    ],
-    [
-      "view_api_d",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_d --handoff"
     ],
     [
       "view_bad_alloc",
