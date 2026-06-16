@@ -635,10 +635,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.viewctorpop_view_allocate_without_initializing_backward_compatility"
     ],
     [
-      "parallel_scan_range_policy",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.parallel_scan_range_policy --handoff"
-    ],
-    [
       "customscalar_parallel_scan",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.customscalar_parallel_scan --handoff"
     ],
@@ -1327,10 +1323,6 @@
   ],
   "nightly08": [
     [
-      "view_mapping_subview",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_subview --handoff"
-    ],
-    [
       "view_move_use_count_and_label",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_move_use_count_and_label"
     ],
@@ -1687,6 +1679,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_exponential_functions --handoff"
     ],
     [
+      "parallel_scan_range_policy",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.parallel_scan_range_policy --handoff"
+    ],
+    [
       "kokkos_printf",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.kokkos_printf --handoff"
     ],
@@ -1755,6 +1751,10 @@
     [
       "memory_pool",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.memory_pool --handoff"
+    ],
+    [
+      "view_mapping_subview",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_subview --handoff"
     ]
   ],
   "incremental": [
