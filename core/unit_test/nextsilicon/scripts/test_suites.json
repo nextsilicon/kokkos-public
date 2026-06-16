@@ -1185,6 +1185,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_minmax_scalar_without_plus_equal_k --handoff"
     ],
     [
+      "team_teamvector_range",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
+    ],
+    [
       "timer",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.timer"
     ],
@@ -1731,10 +1735,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.multi_level_scratch --handoff"
     ],
     [
-      "team_teamvector_range",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
-    ],
-    [
       "view_bad_alloc",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_bad_alloc --handoff"
     ]
@@ -1743,10 +1743,6 @@
     [
       "mathspecialfunc_errorfunc",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_errorfunc --handoff"
-    ],
-    [
-      "team_teamvector_range",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
     ],
     [
       "memory_pool",
