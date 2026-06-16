@@ -247,6 +247,38 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.deep_copy_conversion --handoff"
     ],
     [
+      "partitioning_by_args",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args --handoff"
+    ],
+    [
+      "partitioning_by_vector",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_vector --handoff"
+    ],
+    [
+      "exec_space_thread_safety_range",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range --handoff"
+    ],
+    [
+      "exec_space_thread_safety_mdrange",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_mdrange --handoff"
+    ],
+    [
+      "exec_space_thread_safety_team_policy",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_team_policy --handoff"
+    ],
+    [
+      "exec_space_thread_safety_range_reduce",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range_reduce --handoff"
+    ],
+    [
+      "exec_space_thread_safety_mdrange_reduce",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_mdrange_reduce --handoff"
+    ],
+    [
+      "exec_space_thread_safety_range_scan",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range_scan --handoff"
+    ],
+    [
       "execution_space_as_class_data_member",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.execution_space_as_class_data_member --handoff"
     ],
@@ -1571,44 +1603,12 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_graph_DeathTest.can_instantiate_only_once --handoff"
     ],
     [
-      "partitioning_by_args",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args --handoff"
-    ],
-    [
       "partitioning_by_args_with_structured_bindings",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args_with_structured_bindings --handoff"
     ],
     [
-      "partitioning_by_vector",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_vector --handoff"
-    ],
-    [
-      "exec_space_thread_safety_range",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range --handoff"
-    ],
-    [
-      "exec_space_thread_safety_mdrange",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_mdrange --handoff"
-    ],
-    [
-      "exec_space_thread_safety_team_policy",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_team_policy --handoff"
-    ],
-    [
-      "exec_space_thread_safety_range_reduce",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range_reduce --handoff"
-    ],
-    [
-      "exec_space_thread_safety_mdrange_reduce",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_mdrange_reduce --handoff"
-    ],
-    [
       "exec_space_thread_safety_team_policy_reduce",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_team_policy_reduce --handoff"
-    ],
-    [
-      "exec_space_thread_safety_range_scan",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.exec_space_thread_safety_range_scan --handoff"
     ],
     [
       "graph_capture",
