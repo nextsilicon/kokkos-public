@@ -23,7 +23,6 @@ The vector rank of a hardware thread is T % N
 #include <NextSilicon/Kokkos_NextSilicon_Team.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
-#include <optional>
 #include <mutex>
 
 template <typename Member, typename LeagueIndexType, typename Functor>
@@ -88,7 +87,7 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
   // Invoke one RangePolicy parallel_for iteration per team
   inline void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
-    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+    const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_acquire_device();
 
     // FIXME_NEXTSILICON:

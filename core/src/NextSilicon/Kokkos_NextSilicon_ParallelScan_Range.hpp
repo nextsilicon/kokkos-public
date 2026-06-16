@@ -12,7 +12,6 @@
 #include <Kokkos_Parallel.hpp>
 #include <nextapi/parallelism.hpp>
 #include <type_traits>
-#include <optional>
 #include <mutex>
 
 namespace Kokkos::Impl {
@@ -75,7 +74,7 @@ class ParallelScanNextSilicon {
 
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
-    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+    const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_acquire_device();
 
     size_t tmp_values_size = static_cast<size_t>(2) * TEAM_SIZE *

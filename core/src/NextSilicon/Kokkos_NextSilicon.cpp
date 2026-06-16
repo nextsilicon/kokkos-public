@@ -83,7 +83,7 @@ uint32_t Kokkos::Experimental::NextSilicon::impl_instance_id() const noexcept {
   return m_space_instance->instance_id();
 }
 
-std::optional<std::lock_guard<std::recursive_mutex>>
+std::lock_guard<std::recursive_mutex>
 Kokkos::Experimental::NextSilicon::impl_acquire_device() const noexcept {
   return this->m_space_instance->impl_lock_device();
 }

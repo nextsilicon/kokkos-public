@@ -13,8 +13,6 @@
 #include <Kokkos_Layout.hpp>
 #include <Kokkos_ScratchSpace.hpp>
 #include <impl/Kokkos_HostSharedPtr.hpp>
-#include <optional>
-#include <mutex>
 
 namespace Kokkos {
 namespace Experimental::Impl {
@@ -91,8 +89,8 @@ class NextSilicon {
     return m_space_instance.get();
   }
 
-  [[nodiscard]] std::optional<std::lock_guard<std::recursive_mutex>>
-  impl_acquire_device() const noexcept;
+  [[nodiscard]] std::lock_guard<std::recursive_mutex> impl_acquire_device()
+      const noexcept;
 };
 
 constexpr size_t align_to_multiple(size_t n, size_t multiple) {

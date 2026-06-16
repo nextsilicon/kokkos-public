@@ -10,7 +10,6 @@
 #include <NextSilicon/Kokkos_NextSilicon_ThreadSpaceGuard.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <nextapi/parallelism.hpp>
-#include <optional>
 #include <mutex>
 
 template <class Functor, class... Traits>
@@ -36,7 +35,7 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
-    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+    const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_acquire_device();
 
     // Clone the driver before going into the handoff function.

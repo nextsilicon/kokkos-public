@@ -9,7 +9,6 @@
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
 #include <Kokkos_Parallel.hpp>
 #include <type_traits>
-#include <optional>
 #include <mutex>
 
 namespace Kokkos::Experimental::Impl {
@@ -61,7 +60,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
 
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
-    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+    const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_acquire_device();
 
     NextSiliconParallelReduceImpl<CombinedFunctorReducerType, Traits...> impl(

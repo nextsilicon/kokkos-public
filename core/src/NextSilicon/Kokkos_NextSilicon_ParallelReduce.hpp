@@ -6,7 +6,6 @@
 
 #include <type_traits>
 #include <cstdint>
-#include <optional>
 #include <mutex>
 #include <Kokkos_Parallel.hpp>
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
@@ -58,7 +57,7 @@ struct NextSiliconParallelReduceImpl {
 
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
-    const std::optional<std::lock_guard<std::recursive_mutex>> device_lock =
+    const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_acquire_device();
 
     IndexType begin = m_policy.begin();
