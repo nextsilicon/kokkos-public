@@ -118,9 +118,6 @@ class ParallelScanNextSilicon {
 
  private:
   __attribute__((noinline)) void execute_internal(ValueType* tmp_values) const {
-    // Set the thread's semantic execution space to device
-    NextSiliconThreadSpaceGuard thread_guard{};
-
     const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
 
     if (input_count == 0) return;
@@ -158,14 +155,21 @@ class ParallelScanNextSilicon {
                           &m_functor, &m_final_reducer, &m_policy, tmp_values);
 #endif
 
-    const auto value_count = m_final_reducer.value_count();
+    {
+      // Set the thread's semantic execution space to device
+      //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed
+      //   description of the mechanism and rationale.
+      NextSiliconThreadSpaceGuard thread_guard{};
 
-    if (m_result_ptr) {
-      ValueType* final_update =
-          tmp_values + 2 * team_size * value_count - value_count;
+      const auto value_count = m_final_reducer.value_count();
 
-      for (unsigned int i = 0; i < value_count; i++)
-        m_result_ptr[i] = final_update[i];
+      if (m_result_ptr) {
+        ValueType* final_update =
+            tmp_values + 2 * team_size * value_count - value_count;
+
+        for (unsigned int i = 0; i < value_count; i++)
+          m_result_ptr[i] = final_update[i];
+      }
     }
   }
 
@@ -174,6 +178,8 @@ class ParallelScanNextSilicon {
       const typename Analysis::Reducer* final_reducer, const Policy* policy,
       ValueType* tmp_values) {
     // Set the thread's semantic execution space to device
+    //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed description
+    //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
     // Communicate to the compiler that the functor is a immutable and thread
@@ -195,6 +201,8 @@ class ParallelScanNextSilicon {
   static void scan_tmp_values(const typename Analysis::Reducer& final_reducer,
                               ValueType* tmp_values, uint32_t team_size) {
     // Set the thread's semantic execution space to device
+    //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed description
+    //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
     ValueType* ptr_prev = nullptr;
@@ -222,6 +230,8 @@ class ParallelScanNextSilicon {
       const typename Analysis::Reducer* final_reducer, const Policy* policy,
       ValueType* tmp_values) {
     // Set the thread's semantic execution space to device
+    //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed description
+    //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
     // Communicate to the compiler that the functor is a immutable and thread

@@ -67,9 +67,6 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
  private:
   __attribute__((noinline)) void execute_internal() const {
-    // Set the thread's semantic execution space to device
-    NextSiliconThreadSpaceGuard thread_guard{};
-
     // FIXME_NEXTSILICON: Add a dynamic schedule policy check if `typename
     // Policy::schedule_type::type` is Kokkos::Static or Kokkos::Dynamic
     const IndexType begin = m_policy.begin();
@@ -92,6 +89,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
   static void parallel_function(IndexType index,
                                 FunctorWrapper const* __restrict functor) {
     // Set the thread's semantic execution space to device
+    //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed description
+    //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
     // Communicate to the compiler that the functor is a immutable and thread

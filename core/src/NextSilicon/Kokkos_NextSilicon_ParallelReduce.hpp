@@ -162,9 +162,6 @@ struct NextSiliconParallelReduceImpl {
   __attribute__((noinline)) void execute_internal(
       uint32_t team_size, ValueType* result_arr,
       ValueType* default_reducer_values) const {
-    // Set the thread's semantic execution space to device
-    NextSiliconThreadSpaceGuard thread_guard{};
-
     const auto& functor = m_functor_reducer.get_functor();
     const auto& reducer = m_functor_reducer.get_reducer();
 
@@ -172,19 +169,31 @@ struct NextSiliconParallelReduceImpl {
     IndexType end        = team_size;
     IndexType chunk_size = 1;
 
-    const auto value_count = reducer.value_count();
-
-    reducer.init(default_reducer_values);
+    {
+      // Set the thread's semantic execution space to device
+      //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed
+      //   description of the mechanism and rationale.
+      NextSiliconThreadSpaceGuard thread_guard{};
+      reducer.init(default_reducer_values);
+    }
 
     nextapi::parallel_for<nextapi::work_distribution::STATIC>(
         begin, end, {.chunk_size = chunk_size}, microtask, team_size, &functor,
         &reducer, &m_policy, result_arr, default_reducer_values);
 
-    for (uint32_t i = 1; i < team_size; ++i) {
-      reducer.join(&result_arr[0], &result_arr[i * value_count]);
-    }
+    {
+      // Set the thread's semantic execution space to device
+      //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed
+      //   description of the mechanism and rationale.
+      NextSiliconThreadSpaceGuard thread_guard{};
+      const auto value_count = reducer.value_count();
 
-    reducer.final(&result_arr[0]);
+      for (uint32_t i = 1; i < team_size; ++i) {
+        reducer.join(&result_arr[0], &result_arr[i * value_count]);
+      }
+
+      reducer.final(&result_arr[0]);
+    }
   }
 
   static void microtask(IndexType thread_index, uint32_t team_size,
@@ -192,6 +201,8 @@ struct NextSiliconParallelReduceImpl {
                         const Policy* policy, ValueType* result_arr,
                         const ValueType* const default_reducer_values) {
     // Set the thread's semantic execution space to device
+    //   See Kokkos_NextSilicon_ThreadSpaceGuard.hpp for a detailed description
+    //   of the mechanism and rationale.
     NextSiliconThreadSpaceGuard thread_guard{};
 
     // Communicate to the compiler that the functor is a immutable and thread
