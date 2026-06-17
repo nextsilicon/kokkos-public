@@ -12,42 +12,39 @@
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
+  constexpr static inline int TEAM_SIZE = 1;
+  constexpr static inline int TEAM_RANK = 0;
+
   const Functor functor_;
   int leagueSize_;
-  int teamSize_;
   void* globalScratchBuffer_;
   size_t L0size_;
   size_t L1size_;
 
   Kokkos::Impl::NextSiliconTeamMember worker_id_to_member(
       int workerId) const noexcept {
-    int league_rank = workerId / teamSize_;
-    int team_rank   = workerId % teamSize_;
+    int league_rank = workerId;  // team size is 1
 
     char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
                               league_rank * (L0size_ + L1size_);
 
     return Kokkos::Impl::NextSiliconTeamMember(
-        league_rank, leagueSize_, team_rank, teamSize_,
+        league_rank, leagueSize_,
         Kokkos::Impl::NextSiliconTeamMember::scratch_memory_space(
             teamScratchBuffer, L0size_, teamScratchBuffer + L0size_, L1size_));
   }
 
  public:
   NextSiliconParallelReduceTeamPolicyFunctor(Functor const& functor,
-                                             int leagueSize, int teamSize,
+                                             int leagueSize,
                                              void* globalScratchBuffer,
                                              const size_t L0size,
                                              const size_t L1size)
       : functor_(functor),
         leagueSize_(leagueSize),
-        teamSize_(teamSize),
         globalScratchBuffer_(globalScratchBuffer),
         L0size_(L0size),
-        L1size_(L1size) {
-    // For now team size is fixed to 1
-    assert(teamSize_ == 1);
-  }
+        L1size_(L1size) {}
 
   KOKKOS_INLINE_FUNCTION void operator()(int workerId,
                                          ReducerValueType& update) const {
@@ -97,7 +94,8 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         this->m_policy.space().impl_internal_space_instance()->lock_device();
 
     int leagueSize = m_policy.league_size();
-    int teamSize   = m_policy.team_size();
+    constexpr int teamSize =
+        Policy::member_type::TEAM_SIZE;  // team size always 1
 
     auto const& functor = m_functor_reducer.get_functor();
     auto const& reducer = m_functor_reducer.get_reducer();
@@ -122,7 +120,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     auto wrapped_functor =
         NextSiliconParallelReduceTeamPolicyFunctor<decltype(workTagFunctor),
                                                    value_type>(
-            functor, leagueSize, teamSize, scratchData, L0size, L1size);
+            functor, leagueSize, scratchData, L0size, L1size);
 
     CombinedFunctorReducer<decltype(wrapped_functor), ReducerType>
         combinedWrappedFunctorReducer(wrapped_functor, reducer);
@@ -152,16 +150,15 @@ parallel_reduce(const Impl::TeamThreadRangeBoundariesStruct<
       TeamPolicy<typename Impl::NextSiliconTeamMember::execution_space>,
       ReducerType, value_type>::Reducer;
 
-  if (0 == loop_boundaries.team.team_rank()) {
-    WrappedReducer wrappedReducer(reducer);
-    value_type val;
-    wrappedReducer.init(&val);
+  // team size is 1
+  WrappedReducer wrappedReducer(reducer);
+  value_type val;
+  wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    reducer.reference() = val;
-  }
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  reducer.reference() = val;
 }
 template <typename iType, class Lambda, typename ValueType>
 KOKKOS_INLINE_FUNCTION std::enable_if_t<!Kokkos::is_reducer<ValueType>::value>
@@ -174,16 +171,15 @@ parallel_reduce(const Impl::TeamThreadRangeBoundariesStruct<
       ValueType>::Reducer;
 
   static_assert(std::is_same_v<ValueType, typename WrappedReducer::value_type>);
-  if (0 == loop_boundaries.team.team_rank()) {
-    ValueType val;
-    WrappedReducer wrappedReducer(lambda);
-    wrappedReducer.init(&val);
+  // team size is 1
+  ValueType val;
+  WrappedReducer wrappedReducer(lambda);
+  wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    result = val;
-  }
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  result = val;
 }
 
 // Hierarchical Parallelism -> Thread vector level implementation
@@ -199,16 +195,15 @@ parallel_reduce(const Impl::ThreadVectorRangeBoundariesStruct<
       TeamPolicy<typename Impl::NextSiliconTeamMember::execution_space>,
       ReducerType, value_type>::Reducer;
 
-  if (0 == loop_boundaries.team.team_rank()) {
-    WrappedReducer wrappedReducer(reducer);
-    value_type val;
-    wrappedReducer.init(&val);
+  // team size is 1
+  WrappedReducer wrappedReducer(reducer);
+  value_type val;
+  wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    reducer.reference() = val;
-  }
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  reducer.reference() = val;
 }
 template <typename iType, class Lambda, typename ValueType>
 KOKKOS_INLINE_FUNCTION std::enable_if_t<!Kokkos::is_reducer<ValueType>::value>
@@ -221,16 +216,16 @@ parallel_reduce(const Impl::ThreadVectorRangeBoundariesStruct<
       ValueType>::Reducer;
 
   static_assert(std::is_same_v<ValueType, typename WrappedReducer::value_type>);
-  if (0 == loop_boundaries.team.team_rank()) {
-    ValueType val;
-    WrappedReducer wrappedReducer(lambda);
-    wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    result = val;
-  }
+  // team size is 1
+  ValueType val;
+  WrappedReducer wrappedReducer(lambda);
+  wrappedReducer.init(&val);
+
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  result = val;
 }
 
 // Hierarchical Parallelism -> Team vector level implementation
@@ -246,16 +241,15 @@ parallel_reduce(const Impl::TeamVectorRangeBoundariesStruct<
       TeamPolicy<typename Impl::NextSiliconTeamMember::execution_space>,
       ReducerType, value_type>::Reducer;
 
-  if (0 == loop_boundaries.team.team_rank()) {
-    WrappedReducer wrappedReducer(reducer);
-    value_type val;
-    wrappedReducer.init(&val);
+  // team size is 1
+  WrappedReducer wrappedReducer(reducer);
+  value_type val;
+  wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    reducer.reference() = val;
-  }
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  reducer.reference() = val;
 }
 template <typename iType, class Lambda, typename ValueType>
 KOKKOS_INLINE_FUNCTION std::enable_if_t<!Kokkos::is_reducer<ValueType>::value>
@@ -268,16 +262,16 @@ parallel_reduce(const Impl::TeamVectorRangeBoundariesStruct<
       ValueType>::Reducer;
 
   static_assert(std::is_same_v<ValueType, typename WrappedReducer::value_type>);
-  if (0 == loop_boundaries.team.team_rank()) {
-    ValueType val;
-    WrappedReducer wrappedReducer(lambda);
-    wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val);
-    wrappedReducer.final(&val);
-    result = val;
-  }
+  // team size is 1
+  ValueType val;
+  WrappedReducer wrappedReducer(lambda);
+  wrappedReducer.init(&val);
+
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val);
+  wrappedReducer.final(&val);
+  result = val;
 }
 
 }  // namespace Kokkos

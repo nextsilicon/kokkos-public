@@ -19,11 +19,11 @@ namespace Impl {
 class NextSiliconTeamMember {
  public:
   // FIXME_NEXTSILICON: skeleton team size is always 1
-  static constexpr int DEFAULT_TEAM_SIZE = 1;
-  static constexpr int TEAM_RANK         = 0;
+  constexpr static inline int TEAM_SIZE = 1;
+  constexpr static inline int TEAM_RANK = 0;
   // Vector length is never really used in the NextSilicon backend since it
   // doesn't perform vectorization.
-  static constexpr int VECTOR_LENGTH = 1;
+  constexpr static inline int VECTOR_LENGTH = 1;
 
   using execution_space      = Kokkos::Experimental::NextSilicon;
   using scratch_memory_space = execution_space::scratch_memory_space;
@@ -33,8 +33,6 @@ class NextSiliconTeamMember {
   int m_team_scratch_size[2];
   int m_league_rank;
   int m_league_size;
-  int m_team_size;
-  int m_team_rank;
 
  public:
   KOKKOS_FUNCTION
@@ -54,35 +52,19 @@ class NextSiliconTeamMember {
 
   KOKKOS_FUNCTION int league_rank() const { return m_league_rank; }
   KOKKOS_FUNCTION int league_size() const { return m_league_size; }
-  KOKKOS_FUNCTION int team_rank() const { return m_team_rank; }
-  KOKKOS_FUNCTION int vector_length() const { return VECTOR_LENGTH; }
-  KOKKOS_FUNCTION int team_size() const { return m_team_size; }
+  KOKKOS_FUNCTION int constexpr team_rank() const { return TEAM_RANK; }
+  KOKKOS_FUNCTION int constexpr vector_length() const { return VECTOR_LENGTH; }
+  KOKKOS_FUNCTION int constexpr team_size() const { return TEAM_SIZE; }
 
   KOKKOS_FUNCTION void team_barrier() const {
-    // TODO: Implement team_barrier for team size > 1
-    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
-    // if (m_team_size != DEFAULT_TEAM_SIZE) {
-    //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size >
-    //       1");
-    // }
-
-    assert(m_team_size == DEFAULT_TEAM_SIZE);
+    // barrier is a no-op with team size = 1
   }
 
   template <class ValueType>
   KOKKOS_FUNCTION void team_broadcast(ValueType& value, int thread_id) const {
     (void)value;
     (void)thread_id;
-    // TODO: Implement team_broadcast for team size > 1
-    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
-    // if (m_team_size != DEFAULT_TEAM_SIZE) {
-    //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size >
-    //       1");
-    // }
-
-    assert(m_team_size == DEFAULT_TEAM_SIZE);
+    // broadcast is a no-op with team size = 1
   }
 
   template <class Closure, class ValueType>
@@ -102,26 +84,15 @@ class NextSiliconTeamMember {
   KOKKOS_INLINE_FUNCTION std::enable_if_t<is_reducer_v<ReducerType>>
   team_reduce(ReducerType const& reducer,
               typename ReducerType::value_type& value) const noexcept {
-    // FIXME_NEXTSILICON: implement team_reduce for team size > 1
-    assert(m_team_size == DEFAULT_TEAM_SIZE);
-
     (void)reducer;
     (void)value;
+
+    // TODO: do we nede to initialize value here?
   }
 
   template <typename ArgType>
   KOKKOS_FUNCTION ArgType team_scan(const ArgType& value,
                                     ArgType* const global_accum) const {
-    // TODO: Implement team_scan for team size > 1
-    // TODO: Uncomment when Kokkos::abort is implemented for NextSilicon
-    // if (m_team_size != DEFAULT_TEAM_SIZE) {
-    //   Kokkos::abort(
-    //       "Kokkos::abort: team_barrier() is not implemented for team size >
-    //       1");
-    // }
-
-    assert(m_team_size == DEFAULT_TEAM_SIZE);
-
     if (global_accum) {
       ArgType accum = atomic_fetch_add(global_accum, value);
       return accum;
@@ -144,16 +115,7 @@ class NextSiliconTeamMember {
         m_league_rank(league_rank),
         m_league_size(league_size) {}
 
-  NextSiliconTeamMember(const int league_rank, const int league_size,
-                        const int team_rank, const int team_size,
-                        const scratch_memory_space& team_shared)
-      : m_team_shared(team_shared),
-        m_league_rank(league_rank),
-        m_league_size(league_size),
-        m_team_size(team_size),
-        m_team_rank(team_rank) {}
-
-  static int team_reduce_size() { return DEFAULT_TEAM_SIZE; }
+  static int team_reduce_size() { return TEAM_SIZE; }
 };
 
 template <class... Properties>
@@ -170,40 +132,40 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   // FIXME_NEXTSILICON: team_size_max always 1
   template <class FunctorType>
   static int team_size_max(const FunctorType&, const ParallelForTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   // FIXME_NEXTSILICON: team_size_max always 1
   template <class FunctorType>
   static int team_size_max(const FunctorType&, const ParallelReduceTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   // FIXME_NEXTSILICON: team_size_max always 1
   template <class FunctorType, class ReducerType>
   static int team_size_max(const FunctorType&, const ReducerType&,
                            const ParallelReduceTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   // FIXME_NEXTSILICON: team_size_recommended always 1
   template <class FunctorType>
   static int team_size_recommended(const FunctorType&, const ParallelForTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   // FIXME_NEXTSILICON: team_size_recommended always 1
   template <class FunctorType>
   static int team_size_recommended(const FunctorType&,
                                    const ParallelReduceTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   // FIXME_NEXTSILICON: team_size_recommended always 1
   template <class FunctorType, class ReducerType>
   static int team_size_recommended(const FunctorType&, const ReducerType&,
                                    const ParallelReduceTag&) {
-    return NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
+    return NextSiliconTeamMember::TEAM_SIZE;
   }
 
   static int scratch_size_max(int level) {
@@ -218,32 +180,16 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   int m_league_size;
   int m_team_alloc;
   int m_team_iter;
-  int m_team_size;
   std::array<size_t, 2> m_team_scratch_size;
   std::array<size_t, 2> m_thread_scratch_size;
-  constexpr static int default_team_size_max =
-      NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
-  constexpr static int default_team_size =
-      NextSiliconTeamMember::DEFAULT_TEAM_SIZE;
   int m_chunk_size;
 
   void init(const int league_size_request, const int team_size_request,
             const int vector_length_request) {
     m_league_size = league_size_request;
-    m_team_size =
-        (team_size_request > 0) ? team_size_request : default_team_size;
 
-    if (m_team_size != default_team_size) {
-      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
-                << "Setting team size: " << m_team_size
-                << " which is larger than default: " << default_team_size
-                << "\n";
-    }
-
-    if (vector_length_request != NextSiliconTeamMember::VECTOR_LENGTH) {
-      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
-                << "Ignoring requested vector length.\n";
-    }
+    impl_set_team_size(team_size_request);
+    impl_set_vector_length(vector_length_request);
     set_auto_chunk_size();
   }
 
@@ -256,28 +202,31 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   }
   bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
-    m_team_size = (size > 0) ? size : default_team_size;
-
-    if (m_team_size != default_team_size) {
-      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::init WARNING: "
-                << "Setting team size: " << m_team_size
-                << " which is larger than default: " << default_team_size
-                << "\n";
+    if (NextSiliconTeamMember::TEAM_SIZE != size) {
+      std::cerr
+          << "Kokkos::Impl::NextSiliconTeamMember::impl_set_team_size WARNING: "
+          << "Requested team size " << size << " is not "
+          << NextSiliconTeamMember::TEAM_SIZE << ". Ignored.\n";
     }
   }
   void impl_set_vector_length(const int length) {
     // Vector length is never used in the NextSilicon backend, so we ignore it.
-    (void)length;
+    if (NextSiliconTeamMember::VECTOR_LENGTH != length) {
+      std::cerr << "Kokkos::Impl::NextSiliconTeamMember::impl_set_vector_"
+                   "length WARNING: "
+                << "Requested vector length " << length << " is not "
+                << NextSiliconTeamMember::VECTOR_LENGTH << ". Ignored.\n";
+    }
   }
-  int impl_vector_length() const {
+  constexpr int impl_vector_length() const {
     // Vector length is never used in the NextSilicon backend, so we return
     // the default value.
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
-  int team_size() const { return m_team_size; }
-  int league_size() const { return m_league_size; }
+  constexpr int team_size() const { return NextSiliconTeamMember::TEAM_SIZE; }
+  constexpr int league_size() const { return m_league_size; }
   size_t scratch_size(const int& level, int team_size_ = -1) const {
-    if (team_size_ < 0) team_size_ = m_team_size;
+    if (team_size_ < 0) team_size_ = team_size();
     return m_team_scratch_size[level] +
            team_size_ * m_thread_scratch_size[level];
   }
@@ -290,8 +239,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   TeamPolicyInternal(const TeamPolicyInternal<OtherProperties...>& p)
       : m_league_size(p.m_league_size),
         m_team_alloc(p.m_team_alloc),
-        m_team_iter(p.m_team_iter),
-        m_team_size(p.m_team_size),
+        // m_team_iter(p.m_team_iter),
         m_team_scratch_size(p.m_team_scratch_size),
         m_thread_scratch_size(p.m_thread_scratch_size),
         m_chunk_size(p.m_chunk_size) {}
@@ -314,7 +262,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, default_team_size, vector_length_request);
+    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE,
+         vector_length_request);
   }
 
   TeamPolicyInternal(const typename traits::execution_space&,
@@ -325,7 +274,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, default_team_size, 1);
+    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE,
+         NextSiliconTeamMember::VECTOR_LENGTH);
   }
   TeamPolicyInternal(const typename traits::execution_space&,
                      int league_size_request, int team_size_request,
@@ -333,11 +283,13 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, team_size_request, 1);
+    init(league_size_request, team_size_request,
+         NextSiliconTeamMember::VECTOR_LENGTH);
   }
 
-  TeamPolicyInternal(int league_size_request, int team_size_request,
-                     int vector_length_request = 1)
+  TeamPolicyInternal(
+      int league_size_request, int team_size_request,
+      int vector_length_request = NextSiliconTeamMember::VECTOR_LENGTH)
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
@@ -351,7 +303,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, default_team_size, vector_length_request);
+    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE,
+         vector_length_request);
   }
 
   TeamPolicyInternal(int league_size_request,
@@ -361,7 +314,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, default_team_size, 1);
+    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE, 1);
   }
   TeamPolicyInternal(int league_size_request, int team_size_request,
                      const Kokkos::AUTO_t& /* vector_length_request */)
@@ -381,7 +334,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
   int team_alloc() const { return m_team_alloc; }
-  int team_iter() const { return m_team_iter; }
+  // int team_iter() const { return m_team_iter; } // TODO: unused?
   int chunk_size() const { return m_chunk_size; }
 
   /** \brief set chunk_size to a discrete value*/
@@ -422,7 +375,7 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     // FIXME_NEXTSILICON: set_auto_chunk_size logic copied from OpenACC, needs
     // to be redone
 
-    int concurrency = 2048 * default_team_size;
+    int concurrency = 2048 * NextSiliconTeamMember::TEAM_SIZE;
 
     if (m_chunk_size > 0) {
       if (!Kokkos::has_single_bit(static_cast<unsigned>(m_chunk_size)))
@@ -432,10 +385,10 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     int new_chunk_size = 1;
     while (new_chunk_size * 100 * concurrency < m_league_size)
       new_chunk_size *= 2;
-    if (new_chunk_size < default_team_size) {
+    if (new_chunk_size < NextSiliconTeamMember::TEAM_SIZE) {
       new_chunk_size = 1;
       while ((new_chunk_size * 40 * concurrency < m_league_size) &&
-             (new_chunk_size < default_team_size))
+             (new_chunk_size < NextSiliconTeamMember::TEAM_SIZE))
         new_chunk_size *= 2;
     }
     m_chunk_size = new_chunk_size;
@@ -581,19 +534,24 @@ Impl::VectorSingleStruct<Impl::NextSiliconTeamMember> PerThread(
 
 namespace Kokkos {
 
+// One lane does the lambda, then broadcasts val
 template <class FunctorType>
 KOKKOS_INLINE_FUNCTION void single(
     const Impl::VectorSingleStruct<Impl::NextSiliconTeamMember>&
     /*single_struct*/,
     const FunctorType& lambda) {
+  // vector length is always 1
   lambda();
 }
 
+// One team member does the lambda, then broadcasts val
 template <class FunctorType>
 KOKKOS_INLINE_FUNCTION void single(
-    const Impl::ThreadSingleStruct<Impl::NextSiliconTeamMember>& single_struct,
+    const Impl::ThreadSingleStruct<
+        Impl::NextSiliconTeamMember>& /*single_struct*/,
     const FunctorType& lambda) {
-  if (single_struct.team_member.team_rank() == 0) lambda();
+  // team size is always 1
+  lambda();
 }
 
 template <class FunctorType, class ValueType>
@@ -601,17 +559,18 @@ KOKKOS_INLINE_FUNCTION void single(
     const Impl::VectorSingleStruct<Impl::NextSiliconTeamMember>&
     /*single_struct*/,
     const FunctorType& lambda, ValueType& val) {
+  // vector length is always 1
   lambda(val);
 }
 
+// One team member does the lambda, then broadcasts val
 template <class FunctorType, class ValueType>
 KOKKOS_INLINE_FUNCTION void single(
-    const Impl::ThreadSingleStruct<Impl::NextSiliconTeamMember>& single_struct,
+    const Impl::ThreadSingleStruct<
+        Impl::NextSiliconTeamMember>& /*single_struct*/,
     const FunctorType& lambda, ValueType& val) {
-  if (single_struct.team_member.team_rank() == 0) {
-    lambda(val);
-  }
-  single_struct.team_member.team_broadcast(val, 0);
+  // team size is always 1
+  lambda(val);
 }
 }  // namespace Kokkos
 

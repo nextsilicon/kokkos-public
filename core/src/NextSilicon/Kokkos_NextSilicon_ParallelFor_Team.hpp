@@ -30,13 +30,11 @@ class NextSiliconParallelForTeamPolicyFunctor {
  public:
   NextSiliconParallelForTeamPolicyFunctor(Functor const& functor,
                                           const LeagueIndexType leagueSize,
-                                          const LeagueIndexType teamSize,
                                           void* globalScratchBuffer,
                                           const size_t L0size,
                                           const size_t L1size)
       : functor_(functor),
         leagueSize_(leagueSize),
-        teamSize_(teamSize),
         globalScratchBuffer_(globalScratchBuffer),
         L0size_(L0size),
         L1size_(L1size) {}
@@ -44,9 +42,9 @@ class NextSiliconParallelForTeamPolicyFunctor {
   KOKKOS_INLINE_FUNCTION void operator()(
       const LeagueIndexType globalLeagueId) const {
     // league rank calculation
-    const LeagueIndexType leagueRank = globalLeagueId / teamSize_;
-    // team rank calculation
-    const LeagueIndexType teamRank = globalLeagueId % teamSize_;
+    const LeagueIndexType leagueRank =
+        globalLeagueId /
+        Kokkos::Impl::NextSiliconTeamMember::TEAM_SIZE;  // team size always 1
 
     char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
                               leagueRank * (L0size_ + L1size_);
@@ -54,7 +52,7 @@ class NextSiliconParallelForTeamPolicyFunctor {
     using scratch_memory_space = typename Member::scratch_memory_space;
 
     functor_(
-        Member(leagueRank, leagueSize_, teamRank, teamSize_,
+        Member(leagueRank, leagueSize_,
                scratch_memory_space(teamScratchBuffer, L0size_,
                                     teamScratchBuffer + L0size_, L1size_)));
   }
@@ -62,7 +60,6 @@ class NextSiliconParallelForTeamPolicyFunctor {
  private:
   const Functor functor_;
   LeagueIndexType leagueSize_;
-  LeagueIndexType teamSize_;
   void* globalScratchBuffer_;
   size_t L0size_;
   size_t L1size_;
@@ -121,7 +118,7 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
 
     NextSiliconParallelForTeamPolicyFunctor<Member, decltype(leagueSize),
                                             decltype(wrappedFunctor)>
-        op(wrappedFunctor, leagueSize, teamSize, scratchData, L0size, L1size);
+        op(wrappedFunctor, leagueSize, scratchData, L0size, L1size);
     Kokkos::parallel_for(totalThreads, op);
   }
 
