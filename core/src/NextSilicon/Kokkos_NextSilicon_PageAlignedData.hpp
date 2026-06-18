@@ -4,15 +4,16 @@
 #ifndef KOKKOS_NEXTSILICON_PAGE_ALIGNED_DATA_HPP
 #define KOKKOS_NEXTSILICON_PAGE_ALIGNED_DATA_HPP
 
+#include <utility>
 #include <nextapi/memory.h>
 
 namespace Kokkos::Impl {
 
-static constexpr int PAGE_SIZE = 4096;
+inline constexpr int PAGE_SIZE = 4096;
 
 // This struct is aligned to 4096 bytes (page size) to work around
-// issues with NextSilicon page migration. It's can be pinned to the host
-// to prevent  migration to device memory, which would
+// issues with NextSilicon page migration. It can be pinned to the host
+// to prevent migration to device memory, which would
 // cause problems when we try to access it from the host.
 template <typename T, bool PinToHost = false>
 struct alignas(PAGE_SIZE) PageAlignedData {
@@ -21,14 +22,10 @@ struct alignas(PAGE_SIZE) PageAlignedData {
   operator T&() { return data; }
   operator const T&() const { return data; }
 
-  PageAlignedData() {
-    if constexpr (PinToHost) {
-      // Pin this variable to host memory to prevent migration to device.
-      nextapi_mem_migrate(this, sizeof(*this), NEXTAPI_PAGE_LOC_HOST, true);
-    }
-  }
-
-  PageAlignedData(const T& data_) : data(data_) {
+  template <typename... Args>
+    requires(!(sizeof...(Args) == 1 &&
+               (std::is_same_v<std::decay_t<Args>, PageAlignedData> && ...)))
+  PageAlignedData(Args&&... args) : data{std::forward<Args>(args)...} {
     if constexpr (PinToHost) {
       // Pin this variable to host memory to prevent migration to device.
       nextapi_mem_migrate(this, sizeof(*this), NEXTAPI_PAGE_LOC_HOST, true);
