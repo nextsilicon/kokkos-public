@@ -9,7 +9,7 @@
 // Test parallel_for with team policy
 TEST(nextsilicon, team_policy_parallel_for_1) {
   const int N = 4;
-  const int M = 3;
+  const int M = Kokkos::TeamPolicy<>::member_type::TEAM_SIZE;
 
   Kokkos::View<int> thread_cnt("thread_cnt", 1);
   // Use team policy for parallel reduction
@@ -52,7 +52,7 @@ TEST(nextsilicon, team_policy_parallel_for_1) {
 // Test nested parallel_for with team thread range
 TEST(nextsilicon, team_policy_parallel_for_2) {
   const int N           = 2;
-  const int M           = 3;
+  const int M           = Kokkos::TeamPolicy<>::member_type::TEAM_SIZE;
   const int ThreadRange = 10;  // Dummy range for team thread operations
 
   const int array_size = N * ThreadRange;
