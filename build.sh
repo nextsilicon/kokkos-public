@@ -30,6 +30,7 @@ usage_kokkos()
     echo -e " --uvm                 enable unified virtual memory support"
     echo -e " --disable-distribute  disable memory distribution on all HBMs"
     echo -e " --static-wd           force static work distribution in parallel_for (default is optimizer's choice)"
+    echo -e " --legacy-view         use legacy View (non-mdspan) implementation"
     echo -e " -v --verbose          Adds verbosity to CMake build phase"
     echo -e " -h --help             Display this help message"
 }
@@ -49,6 +50,7 @@ build_kokkos()
     local __uvm="OFF"
     local __distribute="ON"
     local __static_wd="OFF"
+    local __legacy_view="OFF"
 
     # parameter while-loop
     while [[ $# -gt 0 ]] ; do
@@ -87,6 +89,9 @@ build_kokkos()
             ;;
         --static-wd)
             __static_wd="ON"
+            ;;
+        --legacy-view)
+            __legacy_view="ON"
             ;;
         -v | --verbose)
             __verbose="--verbose"
@@ -138,7 +143,7 @@ build_kokkos()
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
-        -DKokkos_ENABLE_IMPL_VIEW_LEGACY=TRUE \
+        -DKokkos_ENABLE_IMPL_VIEW_LEGACY=$__legacy_view \
         -DKokkos_ENABLE_COMPILER_WARNINGS=ON \
         -DCMAKE_CXX_FLAGS="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
