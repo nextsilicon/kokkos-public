@@ -88,9 +88,6 @@ class NextSilicon {
   Impl::NextSiliconInternal* impl_internal_space_instance() const {
     return m_space_instance.get();
   }
-
-  [[nodiscard]] std::lock_guard<std::recursive_mutex> impl_acquire_device()
-      const noexcept;
 };
 
 constexpr size_t align_to_multiple(size_t n, size_t multiple) {

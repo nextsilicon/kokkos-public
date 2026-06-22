@@ -94,7 +94,7 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
     const std::lock_guard<std::recursive_mutex> device_lock =
-        this->m_policy.space().impl_acquire_device();
+        this->m_policy.space().impl_internal_space_instance()->lock_device();
 
     int leagueSize = m_policy.league_size();
     int teamSize   = m_policy.team_size();

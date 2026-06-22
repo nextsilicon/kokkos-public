@@ -48,7 +48,7 @@ class NextSiliconInternal {
   void* impl_resize_scratch_buffer(size_t requested);
   void* impl_resize_reduce_scratch_buffer(size_t requested);
 
-  [[nodiscard]] std::lock_guard<std::recursive_mutex> impl_lock_device();
+  [[nodiscard]] std::lock_guard<std::recursive_mutex> lock_device();
 };
 
 }  // namespace Kokkos::Experimental::Impl

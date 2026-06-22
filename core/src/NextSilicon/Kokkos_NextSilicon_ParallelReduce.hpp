@@ -58,7 +58,7 @@ struct NextSiliconParallelReduceImpl {
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins
     const std::lock_guard<std::recursive_mutex> device_lock =
-        this->m_policy.space().impl_acquire_device();
+        this->m_policy.space().impl_internal_space_instance()->lock_device();
 
     IndexType begin = m_policy.begin();
     IndexType end   = m_policy.end();

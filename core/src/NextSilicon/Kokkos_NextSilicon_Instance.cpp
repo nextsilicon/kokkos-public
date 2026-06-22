@@ -79,10 +79,9 @@ nextsilicon_global_unique_token_locks(bool deallocate) {
 }
 
 std::lock_guard<std::recursive_mutex>
-Kokkos::Experimental::Impl::NextSiliconInternal::impl_lock_device() {
+Kokkos::Experimental::Impl::NextSiliconInternal::lock_device() {
   KOKKOS_IF_ON_DEVICE(
-      (KOKKOS_ASSERT(false &&
-                     "impl_lock_device should never be called on device");))
+      (KOKKOS_ASSERT(false && "lock_device should never be called on device");))
   return std::lock_guard<std::recursive_mutex>(this->device_mutex_);
 }
 
