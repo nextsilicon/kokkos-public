@@ -4,7 +4,6 @@
 #ifndef KOKKOS_NEXTSILICON_THREAD_SPACE_GUARD_HPP
 #define KOKKOS_NEXTSILICON_THREAD_SPACE_GUARD_HPP
 
-#include <cstdint>
 #include <nextapi/intrinsics.h>
 #include <NextSilicon/Kokkos_NextSilicon_PageAlignedData.hpp>
 
@@ -54,7 +53,7 @@ namespace Kokkos::Impl {
 // short-circuiting on the __next_is_in_handed_off_code() intrinsic, which
 // allows us to determine whether we are actually executing on the device
 // without touching any thread_local flags.
-class NextSiliconThreadSpaceGuard {
+class [[nodiscard]] NextSiliconThreadSpaceGuard {
  private:
   static thread_local PageAlignedData<bool, PageLocation::Host>
       thread_is_on_device;
@@ -67,15 +66,19 @@ class NextSiliconThreadSpaceGuard {
   // so the speculation never reaches the load. `weak` is what prevents
   // inlining (its primary side effect is that the linker may interpose the
   // body, so the optimizer must treat it as opaque).
+  //
+  // FIXME_NEXTSILICON: __attribute__((noinline)) prevents scheduling to grid;
+  // when ticket https://nextsilicon.atlassian.net/browse/SW-25677 is resolved,
+  // __attribute__((weak)) can be switched to __attribute__((noinline)).
   static __attribute__((weak)) bool host_thread_is_on_device() {
     return thread_is_on_device;
   }
 
  public:
-  [[nodiscard]] explicit NextSiliconThreadSpaceGuard() noexcept;
+  explicit NextSiliconThreadSpaceGuard() noexcept;
   ~NextSiliconThreadSpaceGuard() noexcept;
 
-  static inline __attribute__((weak)) bool is_on_device() noexcept;
+  static __attribute__((weak)) bool is_on_device() noexcept;
 
   // Copy and move operations are deleted to emulate semantics of
   // std::lock_guard.
@@ -89,7 +92,7 @@ class NextSiliconThreadSpaceGuard {
 
 inline __attribute__((weak)) bool
 NextSiliconThreadSpaceGuard::is_on_device() noexcept {
-  // We are either really hannded off to the device, or should pretend to be
+  // We are either really handed off to the device, or should pretend to be
   // (for training mode).
   return __next_is_in_handed_off_code() || host_thread_is_on_device();
 }

@@ -24,7 +24,7 @@ NextSiliconThreadSpaceGuard::~NextSiliconThreadSpaceGuard() noexcept {
   // We assume the invariant that __next_is_in_handed_off_code's result
   // cannot change mid-scope, otherwise it will break the counter.
   if (!__next_is_in_handed_off_code()) {
-    // Catch the underflow if the invariant doesnt hold
+    // Catch if the invariant doesn't hold
     KOKKOS_ASSERT(thread_is_on_device);
     thread_is_on_device = false;
   }
