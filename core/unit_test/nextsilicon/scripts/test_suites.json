@@ -359,6 +359,14 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.join_backward_compatibility --handoff"
     ],
     [
+      "local_deepcopy_teampolicy_layoutleft",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutleft --handoff"
+    ],
+    [
+      "local_deepcopy_rangepolicy_layoutleft",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutleft --handoff"
+    ],
+    [
       "local_deepcopy_teampolicy_layoutright",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutright --handoff"
     ],
@@ -665,6 +673,10 @@
     [
       "viewctorpop_view_allocate_without_initializing_backward_compatility",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.viewctorpop_view_allocate_without_initializing_backward_compatility"
+    ],
+    [
+      "parallel_scan_range_policy",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.parallel_scan_range_policy --handoff"
     ],
     [
       "customscalar_parallel_scan",
@@ -1185,10 +1197,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_policy_minmax_scalar_without_plus_equal_k --handoff"
     ],
     [
-      "team_teamvector_range",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
-    ],
-    [
       "timer",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.timer"
     ],
@@ -1631,14 +1639,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.host_shared_ptr_tracking --handoff"
     ],
     [
-      "local_deepcopy_teampolicy_layoutleft",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutleft --handoff"
-    ],
-    [
-      "local_deepcopy_rangepolicy_layoutleft",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutleft --handoff"
-    ],
-    [
       "view_layoutstride_right_to_layoutleft_assignment",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon_DeathTest.view_layoutstride_right_to_layoutleft_assignment --handoff"
     ],
@@ -1683,10 +1683,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_exponential_functions --handoff"
     ],
     [
-      "parallel_scan_range_policy",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.parallel_scan_range_policy --handoff"
-    ],
-    [
       "kokkos_printf",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.kokkos_printf --handoff"
     ],
@@ -1729,6 +1725,10 @@
     [
       "team_vector",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_vector --handoff"
+    ],
+    [
+      "team_teamvector_range",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_teamvector_range --handoff"
     ],
     [
       "multi_level_scratch",
