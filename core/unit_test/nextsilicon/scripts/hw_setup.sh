@@ -273,6 +273,7 @@ get_status() {
 wait_for_handoff() {
     local max_attempts=750  # 45 minutes total timeout
     local attempt=0
+    local seen_optimizing=0
 
     while ((attempt < max_attempts)); do
         # Check status using nextcli in JSON mode
@@ -282,9 +283,19 @@ wait_for_handoff() {
             if [ "$cleaned_output" = "IMPROVED" ]; then
                 success_nextcli "Handoff ready (Optimization state: IMPROVED)"
                 return 0
+            elif [ "$cleaned_output" = "OPTIMIZING" ]; then
+                seen_optimizing=1
+                debug_nextcli "wait_for_handoff: Current Optimization state: 'OPTIMIZING'"
             elif [ "$cleaned_output" = "IDLE" ]; then
-                error_systemd "wait_for_handoff: Handoff is IDLE (probably because No slots were provided)"
-                return 1
+                # IDLE before OPTIMIZING is the startup window: the optimizer pulls PGO
+                # telemetry from InfluxDB on a poll interval, so it stays IDLE briefly after
+                # the run before any snapshot is processed. Only IDLE *after* OPTIMIZING means
+                # the optimizer ran and produced no slots.
+                if ((seen_optimizing)); then
+                    error_systemd "wait_for_handoff: Handoff is IDLE (probably because No slots were provided)"
+                    return 1
+                fi
+                debug_nextcli "wait_for_handoff: Waiting for telemetry (Optimization state: 'IDLE')"
             elif [ "$cleaned_output" = "FAILED" ]; then
                 error_systemd "wait_for_handoff: Optimization or projection failed"
                 return 1
