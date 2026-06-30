@@ -194,7 +194,7 @@ run_test() {
 
         # Record start time for state loading
         local load_start_time=$(date +%s)
-        if nextcli application load "$saved_state_dir"; then
+        if nextcli application load --app "$test_exe" --saved-state-path "%p.next-saved-state" "$saved_state_dir"; then
             local load_end_time=$(date +%s)
             local load_duration=$((load_end_time - load_start_time))
             log "SUCCESS" "LOAD-STATE" "✅ $test_name state loaded successfully (took ${load_duration}s)"
@@ -204,6 +204,14 @@ run_test() {
             error "❌ $test_name state load failed (took ${load_duration}s)"
             return 1
         fi
+
+        # Run the test after state is loaded (state replaces first run + handoff wait)
+        log "INFO" "LOAD-STATE" "🚀 Running test after state load..."
+        if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "handoff_forwarded" "true" "$test_name"; then
+            error "❌ $test_name test execution after state load failed"
+            return 1
+        fi
+        log "SUCCESS" "LOAD-STATE" "✅ $test_name test execution after state load completed"
     else
         # Normal execution: run the test
         if ! execute_test_run "$test_exe" "$base_bin" "loader_args" "forwarded" "false" "$test_name"; then
@@ -362,7 +370,7 @@ parse_arguments() {
     local -n no_hardware_ref=$9
     local -n load_state_ref=${10}
     local -n keep_nextsystemd_ref=${11}
-    local -n no_device_ref=${12}
+    local -n host_only_ref=${12}
     shift 12
 
     while [[ $# -gt 0 ]]; do
@@ -399,8 +407,8 @@ parse_arguments() {
                 no_hardware_ref="true"
                 shift
                 ;;
-            --no-device)
-                no_device_ref="true"
+            --host-only)
+                host_only_ref="true"
                 shift
                 ;;
             --load-state)
@@ -887,14 +895,14 @@ main() {
     local handoff="false"
     local no_systemd="false"
     local no_hardware="false"
-    local no_device="false"
+    local host_only="false"
     local load_state="false"
     local keep_nextsystemd="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
 
     # Parse arguments
-    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd no_device "$@"
+    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd host_only "$@"
 
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"
@@ -904,7 +912,7 @@ main() {
 
     # Export flags for log file naming
     export NO_HARDWARE="$no_hardware"
-    export NO_DEVICE="$no_device"
+    export HOST_ONLY="$host_only"
     export LOAD_STATE="$load_state"
 
     # Determine if nextsilicon logs config should be used (default: false, can be set by --cfg-logs or environment variable)
