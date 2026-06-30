@@ -284,8 +284,12 @@ wait_for_handoff() {
                 success_nextcli "Handoff ready (Optimization state: IMPROVED)"
                 return 0
             elif [ "$cleaned_output" = "OPTIMIZING" ]; then
+                # Log only on the first transition into OPTIMIZING to avoid spamming
+                # the debug log on every poll (this loop polls every 3 seconds).
+                if ((!seen_optimizing)); then
+                    debug_nextcli "wait_for_handoff: Current Optimization state: 'OPTIMIZING'"
+                fi
                 seen_optimizing=1
-                debug_nextcli "wait_for_handoff: Current Optimization state: 'OPTIMIZING'"
             elif [ "$cleaned_output" = "IDLE" ]; then
                 # IDLE before OPTIMIZING is the startup window: the optimizer pulls PGO
                 # telemetry from InfluxDB on a poll interval, so it stays IDLE briefly after

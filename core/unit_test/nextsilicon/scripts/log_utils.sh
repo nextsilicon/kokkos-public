@@ -15,6 +15,11 @@ log() {
     local color=""
     local reset=""
 
+    # Suppress DEBUG output unless LOG_DEBUG=1 (default: enabled to preserve behavior)
+    if [ "$level" = "DEBUG" ] && [ "${LOG_DEBUG:-1}" -eq 0 ]; then
+        return 0
+    fi
+
     # Apply colors only if CLEAN_OUTPUT is 0 (or not set)
     if [ "${CLEAN_OUTPUT:-0}" -eq 0 ]; then
         case "$level" in
