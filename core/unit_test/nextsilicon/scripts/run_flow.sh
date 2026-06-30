@@ -468,6 +468,13 @@ start_systemd_with_config() {
         fi
     else
         info "Skipping systemd startup (--no-systemd flag set)"
+
+        # Soft-reset the already-running nextsystemd so it has no stale optimization
+        # state or residual InfluxDB telemetry. Without this, the optimizer may process
+        # old telemetry and cycle OPTIMIZING→IDLE before the current test's telemetry
+        # is picked up, causing wait_for_handoff to fail prematurely.
+        section_separator "Resetting existing nextsystemd"
+        systemd_soft_reset
     fi
 }
 
