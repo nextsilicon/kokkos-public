@@ -67,12 +67,8 @@ run_cmd() {
     info_nextloader "Running command: ${cmd[*]}"
     print_systemd_separator start
 
-    if [[ -n "${RUN_CMD_TIMEOUT:-}" ]]; then
-        # SIGTERM at the limit, SIGKILL 30s later if it ignores TERM.
-        timeout --kill-after=30s "$RUN_CMD_TIMEOUT" "${cmd[@]}"
-    else
-        "${cmd[@]}"
-    fi
+    # SIGTERM at the limit, SIGKILL 30s later if it ignores TERM.
+    run_with_timeout "${RUN_CMD_TIMEOUT_SECS:-}" 30s "${cmd[@]}"
     ret_val=$?
     print_systemd_separator end
 
@@ -131,7 +127,7 @@ start_systemd() {
     local cmd=("$NEXT_SYSTEMD")
     if [ -n "$SYSTEMD_CONF_PATH" ]; then
         cmd+=("$CFG_FILE_ARG" "$SYSTEMD_CONF_PATH")
-        info_systemd "Running in telemless mode with systemd config file: $SYSTEMD_CONF_PATH"
+        info_systemd "Running with systemd config file: $SYSTEMD_CONF_PATH"
     fi
 
     # Run systemd without the device for host-only tests
@@ -229,7 +225,12 @@ wait_for_systemd_ready() {
     local attempt=0
 
     while ((attempt < max_attempts)); do
-        if ! is_systemd_up; then
+        # Only check process liveness when this process started systemd
+        # itself (SYSTEMD_PID set by start_systemd). When systemd is
+        # externally-managed (SYSTEMD_PID still -1, e.g. --reset-only against
+        # a --no-systemd instance), we have no local PID to check and can
+        # only observe readiness via nextcli status below.
+        if [ $SYSTEMD_PID -ne -1 ] && ! is_systemd_up; then
             error_systemd "Systemd process terminated while waiting for ready state"
             return 1
         fi

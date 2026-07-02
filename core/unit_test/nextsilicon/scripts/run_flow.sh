@@ -81,22 +81,24 @@ execute_test_run() {
     info_nextloader "Test output will be saved to: $log_file"
 
     # Bound the handoff execution run so a kernel that deadlocks on device fails
-    # the test (exit 124) instead of hanging forever. Configurable via env.
-    local run_timeout=""
+    # the test (exit 124) instead of hanging forever. Set via
+    # --handoff-timeout-secs (default 90s); the actual timeout(1) invocation
+    # happens in hw_setup.sh's run_cmd, not here.
+    local run_timeout_secs=""
     if [[ "$is_handoff" == "true" ]]; then
-        run_timeout="${HANDOFF_TIMEOUT_SECS:-90}s"   # 1.5 min default
+        run_timeout_secs="${HANDOFF_TIMEOUT_SECS:-90}"
     fi
 
     # Execute loader_run and capture output with tee, preserving exit code
-    RUN_CMD_TIMEOUT="$run_timeout" \
+    RUN_CMD_TIMEOUT_SECS="$run_timeout_secs" \
         loader_run "${loader_args_copy[@]}" -- "$test_exe" "${forwarded_copy[@]}" 2>&1 | tee -a "$log_file"
     local exit_code=${PIPESTATUS[0]}
 
     # timeout(1) exits 124 when it had to kill the run. Record a durable marker in
     # the handoff log so the suite summary can flag it (like inline warnings).
     if [[ "$is_handoff" == "true" && $exit_code -eq 124 ]]; then
-        echo "HANDOFF_TIMEOUT: ${test_name} exceeded handoff timeout of ${run_timeout}" >> "$log_file"
-        error "⏱️  $test_name handoff timed out (limit ${run_timeout})"
+        echo "HANDOFF_TIMEOUT: ${test_name} exceeded handoff timeout of ${run_timeout_secs}s" >> "$log_file"
+        error "⏱️  $test_name handoff timed out (limit ${run_timeout_secs}s)"
         return 1
     fi
 
@@ -142,7 +144,10 @@ run_test() {
     # default), so all gtest filters that run against the same binary share one
     # folder instead of creating a fresh `<bin>.next-saved-state` in whatever
     # CWD the test happens to start from. Avoids ~400 duplicate folders.
-    loader_args+=("--saved-state-path" "%p.next-saved-state")
+    # Callers that run multiple independent groups against the same binary
+    # (e.g. test_new.sh) can set NEXT_SAVED_STATE_SUFFIX to keep each group's
+    # loader state separate instead of overwriting one shared file.
+    loader_args+=("--saved-state-path" "%p${NEXT_SAVED_STATE_SUFFIX:-.next-saved-state}")
 
     # Determine test type
     local is_gtest=0
@@ -210,7 +215,7 @@ run_test() {
 
         # Record start time for state loading
         local load_start_time=$(date +%s)
-        if nextcli application load --app "$test_exe" --saved-state-path "%p.next-saved-state" "$saved_state_dir"; then
+        if nextcli application load --app "$test_exe" --saved-state-path "%p${NEXT_SAVED_STATE_SUFFIX:-.next-saved-state}" "$saved_state_dir"; then
             local load_end_time=$(date +%s)
             local load_duration=$((load_end_time - load_start_time))
             log "SUCCESS" "LOAD-STATE" "✅ $test_name state loaded successfully (took ${load_duration}s)"
@@ -248,6 +253,8 @@ run_test() {
             error "Failed to wait for handoff. Cannot proceed with test."
             return 1
         fi
+
+        log_info "Training run for $test_name complete; starting handoff run"
 
         if [[ "$no_hardware" == "true" ]]; then
             # If --no-hardware is set, save state instead of running handoff execution
@@ -308,6 +315,51 @@ parse_test_arguments() {
     done
 }
 
+# Merge every gtest filter targeting the same binary into one combined
+# filter (GoogleTest joins positive patterns with ':'). Used to batch
+# --name filters into a single run in the save-state-only flow, so the
+# optimizer sees all requested tests at once instead of once per filter.
+#
+# NOTE: does not handle filters that already contain a negative pattern
+# (e.g. "Foo.*-Foo.Bad") -- joining several of those with ':' would produce
+# an invalid combined filter, since only the first '-' in the whole string
+# separates positive from negative patterns.
+combine_gtest_filters() {
+    local -n input_cases_ref=$1
+    local -n output_cases_ref=$2
+
+    local -A filters_by_bin=()
+    local -A run_all_bin=()
+    local -a bin_order=()
+
+    for test_case in "${input_cases_ref[@]}"; do
+        local bin="${test_case%%:*}"
+        local filter="${test_case#*:}"
+
+        if [[ -z "${filters_by_bin[$bin]+x}" ]]; then
+            bin_order+=("$bin")
+            filters_by_bin[$bin]=""
+        fi
+
+        if [[ "$filter" == "$bin" ]]; then
+            # Sentinel for "no filter, run everything" (see nextqa_runner.sh
+            # build_test_cases). Already covers any other filter for this
+            # binary, so it wins over any specific filters collected so far.
+            run_all_bin[$bin]=1
+        elif [[ ":${filters_by_bin[$bin]}:" != *":${filter}:"* ]]; then
+            filters_by_bin[$bin]+="${filters_by_bin[$bin]:+:}${filter}"
+        fi
+    done
+
+    for bin in "${bin_order[@]}"; do
+        if [[ -n "${run_all_bin[$bin]:-}" || -z "${filters_by_bin[$bin]}" ]]; then
+            output_cases_ref+=("${bin}:${bin}")
+        else
+            output_cases_ref+=("${bin}:${filters_by_bin[$bin]}")
+        fi
+    done
+}
+
 # Reset systemd between tests
 reset_systemd_between_tests() {
     local idx="$1"
@@ -342,16 +394,29 @@ run_all_tests() {
     local -a test_cases=()
     parse_test_arguments forwarded_args test_cases "$@"
 
+    # Save-state flow (handoff + no-hardware + host-only) never touches real
+    # hardware -- it just needs the optimizer to have seen all requested
+    # tests before state is saved. Batch every gtest filter targeting the
+    # same binary into a single run so the optimizer can work over them
+    # together instead of resetting systemd and waiting for handoff once per
+    # --name filter.
+    local -a effective_test_cases=("${test_cases[@]}")
+    if [[ "$test_type" == "test" && "$handoff" == "true" && "$no_hardware" == "true" && "${HOST_ONLY:-false}" == "true" ]]; then
+        effective_test_cases=()
+        combine_gtest_filters test_cases effective_test_cases
+        info "Save-state flow (host-only, no-hardware, handoff): batching ${#test_cases[@]} test filter(s) into ${#effective_test_cases[@]} run(s)"
+    fi
+
     local failed=0
 
     # Run tests
     info "Running tests..."
 
-    local last_idx=$((${#test_cases[@]} - 1))
+    local last_idx=$((${#effective_test_cases[@]} - 1))
     local idx=0
 
     # Execute each test case and track failures
-    for test_case in "${test_cases[@]}"; do
+    for test_case in "${effective_test_cases[@]}"; do
         # Split test_case into executable name and test filter (format: "binary:filter")
         local test_exe="${test_case%%:*}"
         local test_name="${test_case#*:}"
@@ -387,7 +452,8 @@ parse_arguments() {
     local -n load_state_ref=${10}
     local -n keep_nextsystemd_ref=${11}
     local -n host_only_ref=${12}
-    shift 12
+    local -n reset_only_ref=${13}
+    shift 13
 
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -435,6 +501,10 @@ parse_arguments() {
                 keep_nextsystemd_ref="true"
                 shift
                 ;;
+            --reset-only)
+                reset_only_ref="true"
+                shift
+                ;;
             --test-type)
                 test_type_ref="$2"
                 shift 2
@@ -446,6 +516,10 @@ parse_arguments() {
             --cfg-logs)
                 NEXTSILICON_LOGS_CONFIG="true"
                 shift
+                ;;
+            --handoff-timeout-secs)
+                HANDOFF_TIMEOUT_SECS="$2"
+                shift 2
                 ;;
             *)
                 error "Unknown option: $1"
@@ -916,9 +990,43 @@ main() {
     local keep_nextsystemd="false"
     local test_type="app"  # test, app, application, bench
     local gtest_format="xml"  # xml or json
+    local reset_only="false"
 
     # Parse arguments
-    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd host_only "$@"
+    parse_arguments output_dir build_dir test_cases extra_args handoff no_systemd test_type gtest_format no_hardware load_state keep_nextsystemd host_only reset_only "$@"
+
+    # If this script is signaled (e.g. by nextqa_runner.sh's e2e timeout),
+    # nextsystemd -- in the same process group -- gets that same signal
+    # directly and starts its own graceful shutdown, but timeout(1) only
+    # waits on *this* process to reap it; it does not wait for nextsystemd
+    # to actually finish exiting. Without this trap, this script would die
+    # to the default SIGTERM action immediately, timeout(1) would return
+    # right away, and the caller would move on to start a new nextsystemd
+    # while the old one is still mid-shutdown and still holding its socket
+    # lock. Blocking here on the same wait shutdown_systemd/systemd_shutdown
+    # normally does makes timeout(1)'s wait on this process transitively
+    # wait for nextsystemd's shutdown too.
+    trap '
+        if is_systemd_up; then
+            error "Received termination signal -- shutting down nextsystemd gracefully before exiting"
+            systemd_shutdown
+        fi
+        exit 143
+    ' TERM INT
+
+    # Reset-only mode: caller (e.g. test_new.sh, when it's running with an
+    # externally-managed --no-systemd instance) just wants the device's
+    # application state cleared between its own separate test invocations,
+    # without booting/running/tearing down a whole test.
+    if [[ "$reset_only" == "true" ]]; then
+        systemd_soft_reset
+        if ! wait_for_systemd_ready; then
+            error "Failed to reset systemd."
+            exit 1
+        fi
+        info "Systemd reset complete."
+        exit 0
+    fi
 
     info "Test results will be saved in: $output_dir"
     info "Using build directory: $build_dir"

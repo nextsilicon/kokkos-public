@@ -7,7 +7,8 @@ IFS=$'\n\t'
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_FLOW="$ROOT_DIR/scripts/run_flow.sh"
 
-# Source logging utilities
+# Source logging utilities (also provides run_with_timeout, used for the
+# e2e budget below)
 source "$ROOT_DIR/scripts/log_utils.sh"
 LOG_COMPONENT="NEXTQA-RUNNER"
 
@@ -42,7 +43,11 @@ GENERAL OPTIONS:
     --log-systemd                   Print systemd logs to terminal (default: disabled, logs only saved to file)
     --no-hardware                   Skip handoff execution and save application state instead
     --host-only                     Run nextsystemd without the device (host-only mode)
+    --e2e-timeout <seconds>         Bound the whole run (systemd start/train/handoff/shutdown); 0/omitted = no bound
+    --handoff-timeout <seconds>     Bound just the handoff execution phase; 0/omitted = no bound
     --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
+    --reset-only                    Reset the (externally-managed, --no-systemd) device's
+                                     application state and exit; runs no test
     -h, --help                      Show this help and exit
 
 ENVIRONMENT:
@@ -91,6 +96,9 @@ BUILD_DIR="${KOKKOS_TEST_BUILD_DIR:-build/core/unit_test}"
 TEST_TYPE="app"
 GTEST_FORMAT="xml"
 CONFIGURE_NEXTSILICON_LOGS=0
+RESET_ONLY=0
+E2E_TIMEOUT=""
+HANDOFF_TIMEOUT=""
 
 PASS_THROUGH_ARGS=() # Arguments after -- to forward to each test executable (non-gtest binaries mainly)
 
@@ -174,6 +182,14 @@ parse_args() {
                 BUILD_DIR="$2"; shift 2 ;;
             --cfg-logs)
                 CONFIGURE_NEXTSILICON_LOGS=1; shift ;;
+            --reset-only)
+                RESET_ONLY=1; shift ;;
+            --e2e-timeout)
+                [[ $# -lt 2 ]] && { log_error "--e2e-timeout requires an argument"; exit 2; }
+                E2E_TIMEOUT="$2"; shift 2 ;;
+            --handoff-timeout)
+                [[ $# -lt 2 ]] && { log_error "--handoff-timeout requires an argument"; exit 2; }
+                HANDOFF_TIMEOUT="$2"; shift 2 ;;
             *)
                 log_error "Unknown option: $1"
                 log_error "Try --help for usage."
@@ -564,6 +580,9 @@ EOF
     if [[ $KEEP_NEXTSYSTEMD -eq 1 ]]; then
         FLOW_ARGS+=(--keep-nextsystemd)
     fi
+    if [[ -n "$HANDOFF_TIMEOUT" ]]; then
+        FLOW_ARGS+=(--handoff-timeout-secs "$HANDOFF_TIMEOUT")
+    fi
     if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
         FLOW_ARGS+=(--cfg-logs)
     fi
@@ -582,6 +601,11 @@ main() {
 
     # Validate run_flow.sh
     validate_run_flow
+
+    if [[ "$RESET_ONLY" -eq 1 ]]; then
+        "$RUN_FLOW" --reset-only
+        return $?
+    fi
 
     # Prepare output directory
     prepare_output_dir
@@ -602,8 +626,14 @@ main() {
     # Build flow arguments
     build_flow_args
 
-    # Run tests
-    "$RUN_FLOW" "${FLOW_ARGS[@]}"
+    # Run tests, bounded by the e2e budget. kill-after is generous (60s):
+    # the SIGTERM sent at the e2e deadline reaches nextsystemd too (it's in
+    # this same process group), which needs real time to release
+    # device/lock state gracefully -- a nextsystemd that gets SIGKILLed
+    # mid-shutdown can leave state behind that breaks the *next*
+    # invocation. A too-short kill-after trades a slightly slower timeout
+    # for a much worse failure mode.
+    run_with_timeout "${E2E_TIMEOUT:-}" 60s "$RUN_FLOW" "${FLOW_ARGS[@]}"
 
     log_info "Finished tests execution."
 }

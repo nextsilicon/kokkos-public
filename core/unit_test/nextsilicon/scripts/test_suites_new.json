@@ -1,0 +1,279 @@
+{
+  "pre_merge": {
+    "proj_1": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 72,
+        "slots": 36
+      },
+      "tests": {
+        "passing": [
+          "atomic_operations_double",
+          "double_reduce_dynamic",
+          "local_deepcopy_teampolicy_layoutright",
+          "mdrange_array_reduce"
+        ]
+      }
+    },
+    "proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 132,
+        "slots": 66
+      },
+      "tests": {
+        "passing": [
+          "bit_manip_bit_cast",
+          "bit_manip_bit_ceil",
+          "bit_manip_bit_floor",
+          "bit_manip_bit_width",
+          "bit_manip_byeswap",
+          "bit_manip_countl_one",
+          "bit_manip_countl_zero",
+          "bit_manip_countr_one",
+          "bit_manip_countr_zero",
+          "bit_manip_has_single_bit",
+          "bit_manip_popcount",
+          "bit_manip_rotl",
+          "bit_manip_rotr"
+        ]
+      }
+    },
+    "proj_3": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon_ViewSupport",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "parallel": false,
+      "fom": {
+        "mills": 14,
+        "slots": 7
+      },
+      "tests": {
+        "passing": [
+          "basic_view_atomic_accessor"
+        ]
+      }
+    },
+    "proj_4": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon2",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "parallel": false,
+      "fom": {
+        "mills": 20,
+        "slots": 10
+      },
+      "tests": {
+        "passing": [
+          "view_api_b"
+        ]
+      }
+    }
+  },
+  "nightly01": {
+    "no_proj": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "tests": {
+        "passing": [
+          "array_capacity",
+          "array_element_access",
+          "array_operator_equal",
+          "array_zero_capacity",
+          "array_zero_data_nullptr",
+          "array_stl_compatibility",
+          "checked_integer_operations_multiply_overflow",
+          "execution_policy_occupancy_and_hint",
+          "complex_io",
+          "complex_operations_arithmetic_types_overloads"
+        ]
+      }
+    },
+    "proj_1": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 116,
+        "slots": 58
+      },
+      "tests": {
+        "passing": [
+          "atomic_operations_complexdouble",
+          "atomic_operations_complexfloat",
+          "atomic_operations_double",
+          "atomic_operations_float",
+          "atomic_operations_unsigned",
+          "test_block_deduction_bug_pr_3103",
+          "complex_construction",
+          "complex_basic_math",
+          "complex_special_funtions",
+          "complex_issue_3865",
+          "complex_structured_bindings"
+        ]
+      }
+    },
+    "proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 108,
+        "slots": 54
+      },
+      "tests": {
+        "passing": [
+          "atomic_operations_int8",
+          "atomic_operations_int16",
+          "atomic_operations_int",
+          "atomic_shared",
+          "atomics_tpetra_max_abs",
+          "atomic_view_api"
+        ]
+      }
+    },
+    "proj_3": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 106,
+        "slots": 53
+      },
+      "tests": {
+        "passing": [
+          "atomic_operations_long",
+          "atomic_operations_longlong",
+          "atomic_operations_unsignedlong"
+        ]
+      }
+    },
+    "proj_4": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 128,
+        "slots": 64
+      },
+      "tests": {
+        "passing": [
+          "atomics",
+          "atomic_views_integral",
+          "atomic_views_nonintegral"
+        ]
+      }
+    },
+    "proj_5": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 132,
+        "slots": 66
+      },
+      "tests": {
+        "passing": [
+          "bit_manip_countl_zero",
+          "bit_manip_countl_one",
+          "bit_manip_countr_zero",
+          "bit_manip_countr_one",
+          "bit_manip_popcount",
+          "bit_manip_has_single_bit",
+          "bit_manip_bit_floor",
+          "bit_manip_bit_ceil",
+          "bit_manip_bit_width",
+          "bit_manip_rotl",
+          "bit_manip_rotr",
+          "bit_manip_byeswap",
+          "bit_manip_bit_cast"
+        ]
+      }
+    }
+  },
+  "nightly03": {
+    "proj_1": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "tests": {
+        "passing": [
+          "deep_copy_scratch",
+          "mathematical_constants_e",
+          "mathematical_constants_log2e",
+          "mathematical_constants_log10e",
+          "mathematical_constants_pi",
+          "mathematical_constants_inv_pi",
+          "mathematical_constants_inv_sqrtpi",
+          "mathematical_constants_ln2",
+          "mathematical_constants_ln10",
+          "mathematical_constants_sqrt2",
+          "mathematical_constants_sqrt3",
+          "mathematical_constants_inv_sqrt3",
+          "mathematical_constants_egamma",
+          "mathematical_constants_phi",
+          "mathematical_functions_frexp",
+          "mathematical_functions_fma",
+          "mathematical_functions_remquo"
+        ]
+      }
+    },
+    "proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "parallel": false,
+      "tests": {
+        "failing": [
+          "mathematical_functions_power_functions"
+        ]
+      }
+    },
+    "proj_3": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "tests": {
+        "passing": [
+          "mathematical_functions_non_standard",
+          "mathematical_functions_fmax_fmin",
+          "mathematical_functions_floating_point_manipulation_functions",
+          "mathematical_functions_absolute_value",
+          "mathematical_functions_floating_point_absolute_value",
+          "mathematical_functions_remainder_function",
+          "mathematical_functions_isfinite",
+          "mathematical_functions_isinf",
+          "mathematical_functions_fpclassify",
+          "mathematical_functions_isnan"
+        ]
+      }
+    },
+    "proj_4": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "tests": {
+        "passing": [
+          "mathematical_functions_isnormal",
+          "mathematical_functions_signbit",
+          "mathematical_functions_binary_predicates",
+          "mathematical_functions_impl_half_fallback",
+          "mathspecialfunc_expint1",
+          "mathspecialfunc_cbesselj0y0",
+          "mathspecialfunc_cbesselj1y1",
+          "mathspecialfunc_cbesseli0k0",
+          "mathspecialfunc_cbesseli1k1",
+          "mathspecialfunc_cbesselh1stkind",
+          "mathspecialfunc_cbesselh2ndkind",
+          "mdrange_5d",
+          "mdrange_6d",
+          "mdrange_2d"
+        ]
+      }
+    }
+  }
+}
