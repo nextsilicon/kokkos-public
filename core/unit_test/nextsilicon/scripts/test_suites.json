@@ -395,7 +395,9 @@
     [
       "local_deepcopy_rangepolicy_layoutright",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_rangepolicy_layoutright --handoff"
-    ],
+    ]
+  ],
+  "nightly03": [
     [
       "deep_copy_scratch",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.deep_copy_scratch --handoff"
@@ -459,9 +461,7 @@
     [
       "mathematical_functions_fpclassify",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_fpclassify --handoff"
-    ]
-  ],
-  "nightly03": [
+    ],
     [
       "mathematical_functions_isnan",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_isnan --handoff"
@@ -577,7 +577,9 @@
     [
       "mdspan_minimal_functional",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdspan_minimal_functional --handoff"
-    ],
+    ]
+  ],
+  "nightly04": [
     [
       "mdspan_atomic_accessor",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdspan_atomic_accessor --handoff"
@@ -685,9 +687,7 @@
     [
       "cxx11",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.cxx11 --handoff"
-    ]
-  ],
-  "nightly04": [
+    ],
     [
       "viewctorprop_embedded_dim",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.viewctorprop_embedded_dim --handoff"
@@ -775,7 +775,9 @@
     [
       "reducers_complex_double",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reducers_complex_double --handoff"
-    ],
+    ]
+  ],
+  "nightly05": [
     [
       "reducers_struct",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reducers_struct --handoff"
@@ -843,9 +845,7 @@
     [
       "reduction_identity_bitwise_and_or_integral_types",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduction_identity_bitwise_and_or_integral_types"
-    ]
-  ],
-  "nightly05": [
+    ],
     [
       "reduction_deduction",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.reduction_deduction --handoff"
@@ -993,7 +993,9 @@
     [
       "RefCountedDataHandleConversion",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon_ViewSupport:nextsilicon.RefCountedDataHandleConversion"
-    ],
+    ]
+  ],
+  "nightly06": [
     [
       "view_required_span_size",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon_ViewSupport:nextsilicon.view_required_span_size"
@@ -1065,9 +1067,7 @@
     [
       "triple_nested_parallelism",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.triple_nested_parallelism --handoff"
-    ]
-  ],
-  "nightly06": [
+    ],
     [
       "parallel_scan_with_reducers",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.parallel_scan_with_reducers --handoff"
@@ -1123,7 +1123,9 @@
     [
       "team_reduction_scan",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_reduction_scan --handoff"
-    ],
+    ]
+  ],
+  "nightly07": [
     [
       "team_long_reduce",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_long_reduce --handoff"
@@ -1171,9 +1173,7 @@
     [
       "team_lambda_shared_request",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.team_lambda_shared_request --handoff"
-    ]
-  ],
-  "nightly07": [
+    ],
     [
       "scratch_align",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.scratch_align --handoff"
@@ -1229,7 +1229,9 @@
     [
       "view_api_c",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_c --handoff"
-    ],
+    ]
+  ],
+  "nightly08": [
     [
       "view_api_d",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_d --handoff"
@@ -1361,9 +1363,7 @@
     [
       "view_mapping_trivially_copyable",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_trivially_copyable"
-    ]
-  ],
-  "nightly08": [
+    ],
     [
       "view_move_use_count_and_label",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_move_use_count_and_label"
@@ -1499,7 +1499,9 @@
     [
       "view_subview_layoutleft_to_layoutleft",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_layoutleft_to_layoutleft --handoff"
-    ],
+    ]
+  ],
+  "nightly09": [
     [
       "view_subview_layoutright_to_layoutright",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_layoutright_to_layoutright --handoff"
@@ -1523,9 +1525,7 @@
     [
       "view_subview_2d_from_3d_atomic",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_2d_from_3d_atomic --handoff"
-    ]
-  ],
-  "nightly09": [
+    ],
     [
       "view_subview_2d_from_3d_randomaccess",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_subview_2d_from_3d_randomaccess --handoff"
