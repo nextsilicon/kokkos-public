@@ -1265,6 +1265,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_is_assignable"
     ],
     [
+      "view_bad_alloc",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_bad_alloc"
+    ],
+    [
       "view_copy_tests",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_copy_tests --handoff"
     ],
@@ -1761,10 +1765,6 @@
     [
       "multi_level_scratch",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.multi_level_scratch --handoff"
-    ],
-    [
-      "view_bad_alloc",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_bad_alloc --handoff"
     ]
   ],
   "nightly_hangs": [
