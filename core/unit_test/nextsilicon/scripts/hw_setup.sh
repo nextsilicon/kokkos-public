@@ -67,7 +67,12 @@ run_cmd() {
     info_nextloader "Running command: ${cmd[*]}"
     print_systemd_separator start
 
-    "${cmd[@]}"
+    if [[ -n "${RUN_CMD_TIMEOUT:-}" ]]; then
+        # SIGTERM at the limit, SIGKILL 30s later if it ignores TERM.
+        timeout --kill-after=30s "$RUN_CMD_TIMEOUT" "${cmd[@]}"
+    else
+        "${cmd[@]}"
+    fi
     ret_val=$?
     print_systemd_separator end
 

@@ -80,9 +80,25 @@ execute_test_run() {
     info_nextloader "Executing command: nextloader ${loader_args_copy[*]} -- $test_exe ${forwarded_copy[*]}"
     info_nextloader "Test output will be saved to: $log_file"
 
+    # Bound the handoff execution run so a kernel that deadlocks on device fails
+    # the test (exit 124) instead of hanging forever. Configurable via env.
+    local run_timeout=""
+    if [[ "$is_handoff" == "true" ]]; then
+        run_timeout="${HANDOFF_TIMEOUT_SECS:-90}s"   # 1.5 min default
+    fi
+
     # Execute loader_run and capture output with tee, preserving exit code
-    loader_run "${loader_args_copy[@]}" -- "$test_exe" "${forwarded_copy[@]}" 2>&1 | tee -a "$log_file"
+    RUN_CMD_TIMEOUT="$run_timeout" \
+        loader_run "${loader_args_copy[@]}" -- "$test_exe" "${forwarded_copy[@]}" 2>&1 | tee -a "$log_file"
     local exit_code=${PIPESTATUS[0]}
+
+    # timeout(1) exits 124 when it had to kill the run. Record a durable marker in
+    # the handoff log so the suite summary can flag it (like inline warnings).
+    if [[ "$is_handoff" == "true" && $exit_code -eq 124 ]]; then
+        echo "HANDOFF_TIMEOUT: ${test_name} exceeded handoff timeout of ${run_timeout}" >> "$log_file"
+        error "⏱️  $test_name handoff timed out (limit ${run_timeout})"
+        return 1
+    fi
 
     if [[ $exit_code -eq 0 ]]; then
         log "SUCCESS" "NEXT-LOADER" "✅ $test_name completed successfully"

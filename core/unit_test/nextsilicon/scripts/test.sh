@@ -433,6 +433,19 @@ check_inline_warnings() {
     fi
 }
 
+# Check for handoff timeout marker in test_handoff.log
+check_handoff_timeout() {
+    local test_name="$1"
+    local log_file="${TEST_RESULTS_DIR}/${test_name}/test_handoff.log"
+
+    # Check if log file exists and contains the handoff timeout marker
+    if [[ -f "$log_file" ]] && grep -qF "HANDOFF_TIMEOUT:" "$log_file" 2>/dev/null; then
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
 # Check for zero tests ran in test.log
 check_zero_tests_warning() {
     local test_name="$1"
@@ -477,8 +490,8 @@ generate_junit_xml() {
 EOF
 
     # Read test results from file and write test cases
-    # Format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests
-    while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests; do
+    # Format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests|has_handoff_timeout
+    while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests has_handoff_timeout; do
         # Escape XML special characters in test name
         local escaped_name=$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')
 
@@ -486,8 +499,8 @@ EOF
         local timing_data_file="${TEST_RESULTS_DIR}/${name}/timing_data.txt"
         local properties_section=""
 
-        # Check if we have timing data or inline warnings or zero tests warning
-        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${has_zero_tests:-0}" == "1" ]]; then
+        # Check if we have timing data or inline warnings or zero tests warning or handoff timeout
+        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${has_zero_tests:-0}" == "1" ]] || [[ "${has_handoff_timeout:-0}" == "1" ]]; then
             properties_section="
       <properties>"
 
@@ -501,6 +514,12 @@ EOF
             if [[ "${has_zero_tests:-0}" == "1" ]]; then
                 properties_section="${properties_section}
         <property name=\"warning\" value=\"0 tests from 0 test suites ran\" />"
+            fi
+
+            # Add handoff timeout warning property if present
+            if [[ "${has_handoff_timeout:-0}" == "1" ]]; then
+                properties_section="${properties_section}
+        <property name=\"warning\" value=\"handoff timed out\" />"
             fi
 
             # Add timing data properties
@@ -719,8 +738,11 @@ run_test_suite() {
         # Check for zero tests warning in test.log
         local has_zero_tests=$(check_zero_tests_warning "${test_names[$i]}")
 
-        # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests)
-        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}|${has_zero_tests}" >> "$results_file"
+        # Check for handoff timeout marker in test_handoff.log
+        local has_handoff_timeout=$(check_handoff_timeout "${test_names[$i]}")
+
+        # Store test results in temporary file (format: name|duration|exit_code|total|failed|has_inline_warnings|has_zero_tests|has_handoff_timeout)
+        echo "${test_names[$i]}|${TEST_DURATION:-0}|$test_exit_code|${TEST_TOTAL:-0}|${TEST_FAILED:-0}|${has_inline_warnings}|${has_zero_tests}|${has_handoff_timeout}" >> "$results_file"
 
         # Aggregate test statistics
         suite_total_tests=$((suite_total_tests + TEST_TOTAL))
@@ -768,7 +790,7 @@ run_test_suite() {
         # List all test groups with their individual execution times
         echo "Test Groups:"
         echo "------------"
-        while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests; do
+        while IFS='|' read -r name duration result test_total test_failed has_inline_warnings has_zero_tests has_handoff_timeout; do
             # Convert duration to integer (remove any decimal part)
             local duration_int=${duration%.*}
             local test_duration_formatted=$(format_duration ${duration_int:-0})
@@ -789,6 +811,11 @@ run_test_suite() {
             # Add zero tests warning indicator if present
             if [[ "${has_zero_tests:-0}" == "1" ]]; then
                 warning_text="${warning_text} ⚠️  0 tests from 0 test suites ran"
+            fi
+
+            # Add handoff timeout indicator if present
+            if [[ "${has_handoff_timeout:-0}" == "1" ]]; then
+                warning_text="${warning_text} ⏱️  handoff timed out"
             fi
 
             echo "  $status_icon $name (${test_duration_formatted})${warning_text}"
