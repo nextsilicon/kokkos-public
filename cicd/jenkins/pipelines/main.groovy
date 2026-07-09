@@ -83,13 +83,28 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     }
 
     stage('Download and Install sw-kit') {
-        sh label: "Downloading stable sw-kit for ${PLATFORM}, version ${runtime_version}",
+        // Grab the newest nightly sw-kit built from nextutils master, regardless of its
+        // testing status (untested/verified/unstable/stable), skipping only broken- kits.
+        // Selection is by the trailing build id, not by artifact timestamp: promotions
+        // re-create older builds under a new prefix, so "most recent file" can point to
+        // an older build.
+        sh label: "Downloading latest sw-kit for ${PLATFORM}, version ${runtime_version}",
            script: """
-        cing-artifactory search -pattern 'generic-repo/nextsilicon-files/rc/${PLATFORM}/${runtime_version}/stable-next-sw-kit*${runtime_version}*.sh' -latest -download
+        latest_kit=\$(cing-artifactory search -pattern 'generic-repo/nextsilicon-files/swkits/nightly/${PLATFORM}/${runtime_version}/*next-sw-kit-${PLATFORM}-${runtime_version}-*.sh' 2>&1 \\
+            | grep -oE '[^ ]*next-sw-kit-[^ ]*\\.sh' \\
+            | grep -v '/broken-' \\
+            | sed -E 's/.*-([0-9]+)\\.sh\$/\\1 &/' \\
+            | sort -n | tail -1 | cut -d' ' -f2)
+        if [ -z "\${latest_kit}" ]; then
+            echo "No non-broken sw-kit found for version ${runtime_version}"
+            exit 1
+        fi
+        echo "Latest sw-kit is \${latest_kit}"
+        cing-artifactory search -pattern "\${latest_kit}" -download
         """
 
         sh label: "Installing sw-kit for ${PLATFORM}",
-           script: "${permissionCommand} bash ./stable-next-sw-kit*${runtime_version}*.sh ${noHardwareFlag}"
+           script: "${permissionCommand} bash ./*next-sw-kit*${runtime_version}*.sh ${noHardwareFlag}"
     }
     println "After 'Download and Install sw-kit' stage"
 
