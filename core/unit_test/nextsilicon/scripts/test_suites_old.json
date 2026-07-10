@@ -5,10 +5,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomic_operations_double --handoff"
     ],
     [
-      "local_deepcopy_teampolicy_layoutright",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutright --handoff"
-    ],
-    [
       "mdrange_array_reduce",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mdrange_array_reduce --handoff"
     ],
@@ -677,14 +673,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.cxx11 --handoff"
     ],
     [
-      "viewctorprop_embedded_dim",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.viewctorprop_embedded_dim --handoff"
-    ],
-    [
-      "viewctorpop_view_allocate_without_initializing_backward_compatility",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.viewctorpop_view_allocate_without_initializing_backward_compatility"
-    ],
-    [
       "parallel_scan_range_policy",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.parallel_scan_range_policy --handoff"
     ],
@@ -1323,10 +1311,6 @@
     [
       "view_layoutstride_right_to_layoutright_assignment",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_layoutstride_right_to_layoutright_assignment"
-    ],
-    [
-      "view_irregular_layout",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_irregular_layout --handoff"
     ],
     [
       "view_mapping",

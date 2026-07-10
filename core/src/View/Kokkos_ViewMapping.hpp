@@ -2283,10 +2283,15 @@ struct ViewDataHandle<
                               (!Traits::memory_traits::is_aligned) &&
                               Traits::memory_traits::is_restrict &&
                               (!Traits::memory_traits::is_atomic))>> {
-  using value_type  = typename Traits::value_type;
+  using value_type = typename Traits::value_type;
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  using handle_type = typename Traits::value_type* KOKKOS_IMPL_ASSUME_NOALIAS;
+  using return_type = typename Traits::value_type& KOKKOS_IMPL_ASSUME_NOALIAS;
+#else
   using handle_type = typename Traits::value_type* KOKKOS_RESTRICT;
   using return_type = typename Traits::value_type& KOKKOS_RESTRICT;
-  using track_type  = Kokkos::Impl::SharedAllocationTracker;
+#endif
+  using track_type = Kokkos::Impl::SharedAllocationTracker;
 
   KOKKOS_INLINE_FUNCTION
   static value_type* assign(value_type* arg_data_ptr,
@@ -2347,10 +2352,17 @@ struct ViewDataHandle<
   // typedef work-around for intel compilers error #3186: expected typedef
   // declaration
   // NOLINTNEXTLINE(modernize-use-using)
+
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  typedef value_type* KOKKOS_IMPL_ASSUME_NOALIAS
+      KOKKOS_IMPL_ALIGN_PTR(Impl::MEMORY_ALIGNMENT) handle_type;
+  using return_type = typename Traits::value_type& KOKKOS_IMPL_ASSUME_NOALIAS;
+#else
   typedef value_type* KOKKOS_RESTRICT
       KOKKOS_IMPL_ALIGN_PTR(Impl::MEMORY_ALIGNMENT) handle_type;
-  using return_type = typename Traits::value_type& KOKKOS_RESTRICT;
-  using track_type  = Kokkos::Impl::SharedAllocationTracker;
+  using return_type   = typename Traits::value_type& KOKKOS_RESTRICT;
+#endif
+  using track_type = Kokkos::Impl::SharedAllocationTracker;
 
   KOKKOS_INLINE_FUNCTION
   static value_type* assign(value_type* arg_data_ptr,
