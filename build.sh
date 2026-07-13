@@ -142,11 +142,10 @@ build_kokkos()
     fi
 
     cmake -S . -B "$__build_path"  \
+        -DCMAKE_TOOLCHAIN_FILE="$NEXT_HOME/share/cmake/Modules/next-toolchain.cmake" \
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_BUILD_TYPE=$__build_type \
         -DCMAKE_INSTALL_PREFIX="$__install_path" \
-        -DCMAKE_CXX_COMPILER="$NEXT_HOME/bin/nextcxx" \
-        -DCMAKE_AR="$NEXT_HOME/llvm/bin/llvm-ar" \
         -DKokkos_ENABLE_BENCHMARKS=$__build_benchmarks \
         -DKokkos_ENABLE_TESTS=$__build_tests \
         -DKokkos_ENABLE_SERIAL=ON  \
