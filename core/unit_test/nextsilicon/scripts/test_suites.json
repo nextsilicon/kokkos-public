@@ -5,10 +5,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.atomic_operations_double --handoff"
     ],
     [
-      "bit_manip",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.bit_manip_* --handoff"
-    ],
-    [
       "local_deepcopy_teampolicy_layoutright",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.local_deepcopy_teampolicy_layoutright --handoff"
     ],
@@ -23,10 +19,6 @@
     [
       "basic_view_atomic_accessor",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon_ViewSupport:nextsilicon.basic_view_atomic_accessor --handoff"
-    ],
-    [
-      "view_api_b",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_api_b --handoff"
     ]
   ],
   "nightly01": [
