@@ -27,7 +27,7 @@ class NextSiliconInternal {
   std::unique_ptr<::Kokkos::Impl::NextSiliconScratchBuffer>
       reduce_scratch_buffer_;
   ::Kokkos::Impl::PageAlignedData<std::recursive_mutex,
-                                  ::Kokkos::Impl::PageLocation::Device>
+                                  ::Kokkos::Impl::PageLocation::Host>
       device_mutex_;
 
   NextSiliconInternal(const NextSiliconInternal&)            = delete;
