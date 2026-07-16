@@ -364,12 +364,20 @@
 
 #if (defined(KOKKOS_ENABLE_NEXTSILICON))
 // This marks Kokkos Views as dereferenceable up to the size of the
-// pointed type.
+// pointed type. clang::dereferenceable is deprecated, use
+// next::dereferenceable.
+#if __has_cpp_attribute(next::dereferenceable)
+#define KOKKOS_IMPL_DEREFERENCEABLE [[next::dereferenceable]]
+#else
 #define KOKKOS_IMPL_DEREFERENCEABLE [[clang::dereferenceable]]
-
+#endif
 // This marks Kokkos Views as non-aliasing with other pointers in the same
-// scope.
+// scope. clang::assume_noalias is deprecated, use next::assume_noalias.
+#if __has_cpp_attribute(next::assume_noalias)
+#define KOKKOS_IMPL_ASSUME_NOALIAS [[next::assume_noalias]]
+#else
 #define KOKKOS_IMPL_ASSUME_NOALIAS [[clang::assume_noalias]]
+#endif
 #endif
 
 //----------------------------------------------------------------------------
@@ -377,6 +385,13 @@
 
 #if !defined(KOKKOS_RESTRICT)
 #define KOKKOS_RESTRICT
+#endif
+
+//----------------------------------------------------------------------------
+// Define empty macro for assume_noalias if necessary:
+
+#if !defined(KOKKOS_IMPL_ASSUME_NOALIAS)
+#define KOKKOS_IMPL_ASSUME_NOALIAS
 #endif
 
 //----------------------------------------------------------------------------
