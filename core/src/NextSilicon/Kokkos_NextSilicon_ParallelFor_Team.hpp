@@ -40,12 +40,7 @@ class NextSiliconParallelForTeamPolicyFunctor {
         L1size_(L1size) {}
 
   KOKKOS_INLINE_FUNCTION void operator()(
-      const LeagueIndexType globalLeagueId) const {
-    // league rank calculation
-    const LeagueIndexType leagueRank =
-        globalLeagueId /
-        Kokkos::Impl::NextSiliconTeamMember::TEAM_SIZE;  // team size always 1
-
+      const LeagueIndexType leagueRank) const {
     char* teamScratchBuffer = static_cast<char*>(globalScratchBuffer_) +
                               leagueRank * (L0size_ + L1size_);
 
@@ -87,29 +82,22 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
     const std::lock_guard<std::recursive_mutex> device_lock =
         this->m_policy.space().impl_internal_space_instance()->lock_device();
 
-    // FIXME_NEXTSILICON:
-    // This is mostly just a bunch of machinery to convert a TeamPolicy
-    // parallel_for into a Range policy parallel_for. Ultimately we probably
-    // want to use some NS APIs here to group a team of threads, get a slice of
-    // local scratch memory, etc.
+    // FIXME_NEXTSILICON: when hierarchical parallel_for available in NextAPI,
+    // use that here instead
 
     const auto leagueSize = m_policy.league_size();
-    const auto teamSize   = m_policy.team_size();
-    const auto totalThreads =
-        leagueSize * teamSize;  // total number of threads in the parallel_for
 
     const auto L0size =
-        m_policy.scratch_size(0, teamSize) +
-        FunctorTeamShmemSize<FunctorType>::value(m_functor, teamSize);
+        m_policy.scratch_size(0, 1 /*team size */) +
+        FunctorTeamShmemSize<FunctorType>::value(m_functor, 1 /*team size */);
 
-    const auto L1size = m_policy.scratch_size(1, teamSize);
+    const auto L1size = m_policy.scratch_size(1, 1 /*team size */);
 
     Experimental::Impl::NextSiliconInternal* ns =
         Kokkos::Experimental::NextSilicon{}.impl_internal_space_instance();
 
     // Make sure there's a scratch allocation big enough for all our teams
-    // TODO: support alignment of scratch memory?
-    // TODO: Move L0 to local allocation. L1 can stay in global.
+    // FIXME_NEXTSILICON: Move L0 to local allocation. L1 can stay in global.
     void* scratchData =
         ns->impl_resize_scratch_buffer(leagueSize * (L0size + L1size));
 
@@ -119,7 +107,7 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
     NextSiliconParallelForTeamPolicyFunctor<Member, decltype(leagueSize),
                                             decltype(wrappedFunctor)>
         op(wrappedFunctor, leagueSize, scratchData, L0size, L1size);
-    Kokkos::parallel_for(totalThreads, op);
+    Kokkos::parallel_for(leagueSize, op);
   }
 
   inline ParallelFor(const FunctorType& arg_functor, Policy arg_policy)
@@ -134,11 +122,9 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::TeamThreadRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType threadIdx = loop_boundaries.team.team_rank();
-  iType j_start   = threadIdx + loop_boundaries.start;
-  iType j_end     = loop_boundaries.end;
-  iType j_step    = loop_boundaries.team.team_size();
-  for (iType j = j_start; j < j_end; j += j_step) {
+  iType j_start = loop_boundaries.start;
+  iType j_end   = loop_boundaries.end;
+  for (iType j = j_start; j < j_end; ++j /* team size 1 */) {
     lambda(j);
   }
 }
@@ -151,7 +137,7 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Lambda& lambda) {
   iType j_start = loop_boundaries.start;
   iType j_end   = loop_boundaries.end;
-  for (iType j = j_start; j < j_end; ++j) {
+  for (iType j = j_start; j < j_end; ++j /* vector size 1 */) {
     lambda(j);
   }
 }
@@ -162,15 +148,12 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::TeamVectorRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType team_chunk_size = loop_boundaries.end - loop_boundaries.start;
   iType thread_chunk_size =
-      (team_chunk_size + loop_boundaries.team.team_size() - 1) /
-      loop_boundaries.team.team_size();
-  iType j_start = loop_boundaries.start +
-                  loop_boundaries.team.team_rank() * thread_chunk_size;
-  iType j_end = (j_start + thread_chunk_size) > loop_boundaries.end
-                    ? loop_boundaries.end
-                    : (j_start + thread_chunk_size);
+      loop_boundaries.end - loop_boundaries.start;  // team size 1
+  iType j_start = loop_boundaries.start;
+  iType j_end   = (j_start + thread_chunk_size) > loop_boundaries.end
+                      ? loop_boundaries.end
+                      : (j_start + thread_chunk_size);
   for (iType j = j_start; j < j_end; ++j) {
     lambda(j);
   }
