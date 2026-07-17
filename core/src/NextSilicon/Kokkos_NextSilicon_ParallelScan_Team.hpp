@@ -23,17 +23,16 @@ parallel_scan(const Impl::ThreadVectorRangeBoundariesStruct<
       typename Impl::FunctorAnalysis<Impl::FunctorPatternInterface::SCAN, void,
                                      ReducerType, value_type>;
   using WrappedReducer = typename functor_analysis_type::Reducer;
-  if (0 == loop_boundaries.team.team_rank()) {
-    WrappedReducer wrappedReducer(reducer);
-    value_type val;
-    wrappedReducer.init(&val);
+  // vector size always 1
+  WrappedReducer wrappedReducer(reducer);
+  value_type val;
+  wrappedReducer.init(&val);
 
-    for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
-      lambda(i, val, /*final*/ true);
+  for (iType i = loop_boundaries.start; i < loop_boundaries.end; i++)
+    lambda(i, val, /*final*/ true);
 
-    wrappedReducer.final(&val);
-    reducer.reference() = val;
-  }
+  wrappedReducer.final(&val);
+  reducer.reference() = val;
 }
 
 template <typename iType, class Lambda>
@@ -81,21 +80,20 @@ KOKKOS_INLINE_FUNCTION void parallel_scan(
   static_assert(std::is_same_v<closure_value_type, ValueType>,
                 "Non-matching value types of closure and return type");
 
-  if (loop_bounds.team.team_rank() == 0) {
-    auto scan_val = ValueType{};
+  // team size always 1
+  auto scan_val = ValueType{};
 
-    for (iType i = loop_bounds.start; i < loop_bounds.end; i++)
-      lambda(i, scan_val, false);
+  for (iType i = loop_bounds.start; i < loop_bounds.end; i++)
+    lambda(i, scan_val, false);
 
-    // 'scan_val' output is the exclusive prefix sum
-    scan_val = loop_bounds.team.team_scan(scan_val);
+  // 'scan_val' output is the exclusive prefix sum
+  scan_val = loop_bounds.team.team_scan(scan_val);
 
-    for (iType i = loop_bounds.start; i < loop_bounds.end; i++)
-      lambda(i, scan_val, true);
+  for (iType i = loop_bounds.start; i < loop_bounds.end; i++)
+    lambda(i, scan_val, true);
 
-    loop_bounds.team.team_broadcast(scan_val, loop_bounds.team.team_size() - 1);
-    return_val = scan_val;
-  }
+  loop_bounds.team.team_broadcast(scan_val, loop_bounds.team.team_size() - 1);
+  return_val = scan_val;
 }
 
 template <typename iType, class FunctorType>
