@@ -94,17 +94,15 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         this->m_policy.space().impl_internal_space_instance()->lock_device();
 
     int leagueSize = m_policy.league_size();
-    constexpr int teamSize =
-        Policy::member_type::TEAM_SIZE;  // team size always 1
 
     auto const& functor = m_functor_reducer.get_functor();
     auto const& reducer = m_functor_reducer.get_reducer();
 
     const auto L0size =
-        m_policy.scratch_size(0, teamSize) +
-        FunctorTeamShmemSize<FunctorType>::value(functor, teamSize);
+        m_policy.scratch_size(0, 1 /* team size */) +
+        FunctorTeamShmemSize<FunctorType>::value(functor, 1 /* team size */);
 
-    const auto L1size = m_policy.scratch_size(1, teamSize);
+    const auto L1size = m_policy.scratch_size(1, 1 /* team size */);
 
     Experimental::Impl::NextSiliconInternal* ns =
         Kokkos::Experimental::NextSilicon{}.impl_internal_space_instance();
@@ -125,8 +123,8 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
     CombinedFunctorReducer<decltype(wrapped_functor), ReducerType>
         combinedWrappedFunctorReducer(wrapped_functor, reducer);
 
-    auto total_range = leagueSize * teamSize;
-    auto policy      = RangePolicy<Experimental::NextSilicon>(0, total_range);
+    auto policy = RangePolicy<Experimental::NextSilicon>(
+        0, leagueSize);  // team size always 1
 
     NextSiliconParallelReduceImpl<decltype(combinedWrappedFunctorReducer)> impl(
         combinedWrappedFunctorReducer, policy, m_result_ptr,
