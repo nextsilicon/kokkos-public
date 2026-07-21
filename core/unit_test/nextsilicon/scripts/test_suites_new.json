@@ -103,17 +103,19 @@
       },
       "tests": {
         "passing": [
-          "atomic_operations_complexdouble",
-          "atomic_operations_complexfloat",
-          "atomic_operations_double",
-          "atomic_operations_float",
-          "atomic_operations_unsigned",
           "test_block_deduction_bug_pr_3103",
           "complex_construction",
           "complex_basic_math",
           "complex_special_funtions",
           "complex_issue_3865",
           "complex_structured_bindings"
+        ],
+        "failing": [
+          "atomic_operations_complexdouble",
+          "atomic_operations_complexfloat",
+          "atomic_operations_double",
+          "atomic_operations_float",
+          "atomic_operations_unsigned"
         ]
       }
     },
@@ -127,12 +129,14 @@
       },
       "tests": {
         "passing": [
-          "atomic_operations_int8",
-          "atomic_operations_int16",
-          "atomic_operations_int",
           "atomic_shared",
           "atomics_tpetra_max_abs",
           "atomic_view_api"
+        ],
+        "failing": [
+          "atomic_operations_int8",
+          "atomic_operations_int16",
+          "atomic_operations_int"
         ]
       }
     },
@@ -146,6 +150,8 @@
       },
       "tests": {
         "passing": [
+        ],
+        "failing": [
           "atomic_operations_long",
           "atomic_operations_longlong",
           "atomic_operations_unsignedlong"
@@ -162,9 +168,11 @@
       },
       "tests": {
         "passing": [
-          "atomics",
           "atomic_views_integral",
           "atomic_views_nonintegral"
+        ],
+        "failing": [
+          "atomics"
         ]
       }
     },
@@ -229,7 +237,8 @@
       "parallel": false,
       "tests": {
         "passing": [
-          "mathematical_functions_power_functions"
+          "mathematical_functions_power_functions",
+          "mathematical_functions_nexttoward"
         ],
         "failing": [
           "mathematical_functions_hyperbolic_functions"

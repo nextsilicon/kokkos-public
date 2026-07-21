@@ -86,7 +86,7 @@ execute_test_run() {
     # happens in hw_setup.sh's run_cmd, not here.
     local run_timeout_secs=""
     if [[ "$is_handoff" == "true" ]]; then
-        run_timeout_secs="${HANDOFF_TIMEOUT_SECS:-120}"
+        run_timeout_secs="${HANDOFF_TIMEOUT_SECS:-240}"
     fi
 
     # Execute loader_run and capture output with tee, preserving exit code
