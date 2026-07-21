@@ -614,10 +614,64 @@ KOKKOS_IMPL_MATH_TERNARY_FUNCTION(hypot)
 // Trigonometric functions
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(sin)
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(cos)
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+// The NextSilicon device math library provides the double-precision `tan`
+// symbol but not the single-precision `tanf`. If we let the generic macro
+// expand, the float overloads would resolve `std::tan(float x)` to a call to
+// `tanf`, which is unresolved on device and fails at link/handoff time. To
+// avoid emitting any reference to that missing symbol, the float paths (both
+// Kokkos::tan(float) and Kokkos::tanf) widen their argument to double and call
+// the available `tan`, then narrow the result back to float. The extra
+// precision is harmless and the widen/narrow is cheap; the double, long double,
+// and integral overloads keep the normal std:: routing since those symbols
+// exist.
+KOKKOS_INLINE_FUNCTION double tan(double x) { return std::tan(x); }
+KOKKOS_INLINE_FUNCTION float tan(float x) {
+  return static_cast<float>(std::tan(static_cast<double>(x)));
+}
+KOKKOS_INLINE_FUNCTION float tanf(float x) {
+  return static_cast<float>(std::tan(static_cast<double>(x)));
+}
+KOKKOS_INLINE_FUNCTION long double tan(long double x) { return std::tan(x); }
+KOKKOS_INLINE_FUNCTION long double tanl(long double x) { return std::tan(x); }
+template <class T>
+KOKKOS_INLINE_FUNCTION std::enable_if_t<std::is_integral_v<T>, double> tan(
+    T x) {
+  return std::tan(static_cast<double>(x));
+}
+#else
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(tan)
+#endif
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(asin)
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(acos)
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+// The NextSilicon device math library provides the double-precision `atan`
+// symbol but not the single-precision `atanf`. If we let the generic macro
+// expand, the float overloads would resolve `std::atan(float x)` to a call to
+// `atanf`, which is unresolved on device and fails at link/handoff time. To
+// avoid emitting any reference to that missing symbol, the float paths (both
+// Kokkos::atan(float) and Kokkos::atanf) widen their argument to double and
+// call the available `atan`, then narrow the result back to float. The extra
+// precision is harmless and the widen/narrow is cheap; the double, long double,
+// and integral overloads keep the normal std:: routing since those symbols
+// exist.
+KOKKOS_INLINE_FUNCTION double atan(double x) { return std::atan(x); }
+KOKKOS_INLINE_FUNCTION float atan(float x) {
+  return static_cast<float>(std::atan(static_cast<double>(x)));
+}
+KOKKOS_INLINE_FUNCTION float atanf(float x) {
+  return static_cast<float>(std::atan(static_cast<double>(x)));
+}
+KOKKOS_INLINE_FUNCTION long double atan(long double x) { return std::atan(x); }
+KOKKOS_INLINE_FUNCTION long double atanl(long double x) { return std::atan(x); }
+template <class T>
+KOKKOS_INLINE_FUNCTION std::enable_if_t<std::is_integral_v<T>, double> atan(
+    T x) {
+  return std::atan(static_cast<double>(x));
+}
+#else
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(atan)
+#endif
 KOKKOS_IMPL_MATH_BINARY_FUNCTION(atan2)
 // Hyperbolic functions
 KOKKOS_IMPL_MATH_UNARY_FUNCTION(sinh)
