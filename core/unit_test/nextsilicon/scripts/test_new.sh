@@ -302,6 +302,12 @@ load_group() {
     group_handoff=$(jq -r 'if has("handoff") then .handoff else false end' <<< "$group_json")
     group_parallel=$(jq -r 'if has("parallel") then .parallel else true end' <<< "$group_json")
     group_telemless=$(jq -r 'if has("telemless") then .telemless else false end' <<< "$group_json")
+    # When a parallel batch fails, the default is to re-run that subset
+    # serially to identify which test(s) failed. "repeat_serially": false
+    # skips that re-run and instead determines each test's pass/fail
+    # directly from the failed batch's own GoogleTest output (see
+    # _run_group_parallel_batch_from_log).
+    group_repeat_serially=$(jq -r 'if has("repeat_serially") then .repeat_serially else true end' <<< "$group_json")
 
     # Per-test timeout budgets (seconds), read from the group's "timeout"
     # object -- {"e2e": N, "overhead": N, "handoff": N}, any field optional.
@@ -472,6 +478,38 @@ check_inline_warnings() {
     fi
 }
 
+# Checks a single log file for the GoogleTest "[ RUN ]" line for one test.
+# Building block for check_test_actually_ran (which requires this across
+# every log a handed-off group's test is expected to appear in) and for
+# _diagnose_test_result (which needs the per-log, per-phase answer).
+# Usage: _test_ran_in_single_log <test_name> <test_fixture> <log_file> ; echoes 1 or 0
+_test_ran_in_single_log() {
+    local test_name="$1"
+    local test_fixture="$2"
+    local log_file="$3"
+
+    [[ -f "$log_file" ]] || { echo "0"; return; }
+    local run_count
+    run_count=$(grep -c "^\[ RUN      \] $test_fixture\.$test_name$" "$log_file" 2>/dev/null) || run_count=0
+    [[ "$run_count" -ge 1 ]] && echo "1" || echo "0"
+}
+
+# Checks a single log file for the GoogleTest "[  FAILED  ]" line for one
+# test. Building block for check_test_failed_in_log (which checks across
+# every log a handed-off group's test could have failed in) and for
+# _diagnose_test_result (which needs the per-log, per-phase answer).
+# Usage: _test_failed_in_single_log <test_name> <test_fixture> <log_file> ; echoes 1 or 0
+_test_failed_in_single_log() {
+    local test_name="$1"
+    local test_fixture="$2"
+    local log_file="$3"
+
+    [[ -f "$log_file" ]] || { echo "0"; return; }
+    local failed_count
+    failed_count=$(grep -c "^\[  FAILED  \] $test_fixture\.$test_name " "$log_file" 2>/dev/null) || failed_count=0
+    [[ "$failed_count" -ge 1 ]] && echo "1" || echo "0"
+}
+
 # Checks a test's test.log for the GoogleTest "[ RUN ]" line to confirm the
 # named test was actually invoked (a stale/mistyped gtest filter can
 # otherwise exit 0 having run nothing). Says nothing about pass/fail/skip --
@@ -488,15 +526,9 @@ check_test_actually_ran() {
     local -a log_files=("${output_dir}/test.log")
     [[ "$group_handoff" == true ]] && log_files+=("${output_dir}/test_handoff.log")
 
-    local log_file run_count
+    local log_file
     for log_file in "${log_files[@]}"; do
-        if [[ ! -f "$log_file" ]]; then
-            echo "0"
-            return
-        fi
-
-        run_count=$(grep -c "^\[ RUN      \] $test_fixture\.$test_name$" "$log_file" 2>/dev/null) || run_count=0
-        if [[ "$run_count" -lt 1 ]]; then
+        if [[ "$(_test_ran_in_single_log "$test_name" "$test_fixture" "$log_file")" != "1" ]]; then
             echo "0"
             return
         fi
@@ -533,15 +565,56 @@ check_test_skipped() {
     echo "0"
 }
 
+# Checks a test's test.log for the GoogleTest "[  FAILED  ]" line to
+# determine pass/fail directly from a batch's shared log, without re-running
+# the test on its own -- used when a parallel batch fails and the group has
+# "repeat_serially": false (see _run_group_parallel_batch_from_log). Checked
+# only in the log(s) where the test actually ran, so callers should call
+# this after confirming check_test_actually_ran == 1.
+# Usage: check_test_failed_in_log <test_name> <test_fixture> <output_dir> ; echoes 1 or 0
+check_test_failed_in_log() {
+    local test_name="$1"
+    local test_fixture="$2"
+    local output_dir="$3"
+
+    local -a log_files=("${output_dir}/test.log")
+    [[ "$group_handoff" == true ]] && log_files+=("${output_dir}/test_handoff.log")
+
+    local log_file
+    for log_file in "${log_files[@]}"; do
+        if [[ "$(_test_failed_in_single_log "$test_name" "$test_fixture" "$log_file")" == "1" ]]; then
+            echo "1"
+            return
+        fi
+    done
+
+    echo "0"
+}
+
 # Checks whether GoogleTest itself reached its own end-of-run banner
-# ("[==========] N tests from M test suites ran.") in the given log file --
+# ("[==========] N tests from M test suites ran.") in a single log file --
 # i.e. the test binary executed properly and exited on its own terms,
-# regardless of which individual tests it ran. Used to tell "the binary ran
-# fine but this test's filter just didn't match" (a benign skip) apart from
-# "the harness never got this far" (e.g. the handoff run's nextloader
-# invocation was never reached because optimization/projection crashed
-# first) -- the latter is a real failure, not a skip, even though neither
-# one has a "[ RUN ]" line for the test.
+# regardless of which individual tests it ran. Building block for
+# check_test_binary_completed (all logs a group is expected to appear in)
+# and for _diagnose_test_result (one phase's log at a time).
+# Usage: _log_reached_completion_banner <log_file> ; echoes 1 or 0
+_log_reached_completion_banner() {
+    local log_file="$1"
+
+    if [[ -f "$log_file" ]] && grep -Eq '^\[==========\] [0-9]+ tests? from [0-9]+ test suites? ran\.' "$log_file" 2>/dev/null; then
+        echo "1"
+    else
+        echo "0"
+    fi
+}
+
+# Checks whether GoogleTest reached its own end-of-run banner in every log
+# a test's group is expected to appear in. Used to tell "the binary ran fine
+# but this test's filter just didn't match" (a benign skip) apart from "the
+# harness never got this far" (e.g. the handoff run's nextloader invocation
+# was never reached because optimization/projection crashed first) -- the
+# latter is a real failure, not a skip, even though neither one has a
+# "[ RUN ]" line for the test.
 # Usage: check_test_binary_completed <output_dir> ; echoes 1 or 0
 check_test_binary_completed() {
     local output_dir="$1"
@@ -551,7 +624,7 @@ check_test_binary_completed() {
 
     local log_file
     for log_file in "${log_files[@]}"; do
-        if [[ ! -f "$log_file" ]] || ! grep -Eq '^\[==========\] [0-9]+ tests? from [0-9]+ test suites? ran\.' "$log_file" 2>/dev/null; then
+        if [[ "$(_log_reached_completion_banner "$log_file")" != "1" ]]; then
             echo "0"
             return
         fi
@@ -560,13 +633,94 @@ check_test_binary_completed() {
     echo "1"
 }
 
+# Builds a one-line, human-readable explanation of *why* a test's run ended
+# up the way it did, beyond the bare pass/fail exit code -- for JUnit
+# failure/skipped messages and the terminal summary. Checked in priority
+# order: an e2e timeout outranks everything else (the run never got a
+# chance to tell us anything more specific); then whether the training run
+# itself even completed (a crash there, e.g. during IR
+# extraction/optimization/projection, taints everything downstream); then,
+# for handed-off groups, whether the handoff run completed (a
+# HANDOFF_TIMEOUT marker means it specifically timed out; otherwise
+# training's own pass/fail tells us whether handoff was skipped as a direct
+# consequence of a training failure, or crashed independently after a clean
+# training pass); finally, once both phases are confirmed complete, a
+# side-by-side comparison of which phase(s) actually failed. Echoes "" when
+# there's nothing more useful to say than the plain pass/fail verdict.
+# Usage: _diagnose_test_result <test_name> <test_fixture> <output_dir> <timed_out:true|false>
+_diagnose_test_result() {
+    local test_name="$1"
+    local test_fixture="$2"
+    local output_dir="$3"
+    local timed_out="$4"
+
+    if [[ "$timed_out" == true ]]; then
+        echo "Timed out: the run exceeded its configured E2E time budget"
+        return
+    fi
+
+    local training_log="${output_dir}/test.log"
+    local training_completed
+    training_completed="$(_log_reached_completion_banner "$training_log")"
+
+    if [[ "$training_completed" != "1" ]]; then
+        echo "Crashed before the training run completed (likely during IR extraction/optimization/projection)"
+        return
+    fi
+
+    local training_failed
+    training_failed=$(_test_failed_in_single_log "$test_name" "$test_fixture" "$training_log")
+
+    if [[ "$group_handoff" != true ]]; then
+        echo ""
+        return
+    fi
+
+    local handoff_log="${output_dir}/test_handoff.log"
+    local handoff_completed
+    handoff_completed="$(_log_reached_completion_banner "$handoff_log")"
+
+    if [[ "$handoff_completed" != "1" ]]; then
+        if grep -q "HANDOFF_TIMEOUT:" "$handoff_log" 2>/dev/null; then
+            echo "Handoff timed out before completing"
+        elif [[ "$training_failed" == "1" ]]; then
+            echo "Failed during training; handoff was never attempted for this batch as a result"
+        else
+            echo "Passed during training, but the handoff run crashed before completing"
+        fi
+        return
+    fi
+
+    local handoff_failed
+    handoff_failed=$(_test_failed_in_single_log "$test_name" "$test_fixture" "$handoff_log")
+
+    if [[ "$training_failed" == "1" && "$handoff_failed" == "1" ]]; then
+        echo "Failed in both the training run and the handoff run"
+    elif [[ "$training_failed" == "1" ]]; then
+        echo "Failed during training"
+    elif [[ "$handoff_failed" == "1" ]]; then
+        echo "Passed during training but failed during handoff"
+    else
+        echo ""
+    fi
+}
+
 # Appends one row to RESULTS_FILE for generate_junit_xml/generate_csv_from_xml.
-# Usage: _record_test_result <test_name> <duration> <exit_code> <output_dir>
+# timed_out (default false, pass the caller's last_timed_out) feeds
+# _diagnose_test_result's e2e-timeout check. contaminated is derived here
+# (not passed in) from check_test_binary_completed -- true whenever this
+# test's own run never reached a clean GoogleTest completion in every log
+# it's expected to appear in, regardless of why. The test still counts as a
+# normal pass/fail/tolerated result based on exit_code/class as usual;
+# contaminated and the diagnosis message are purely annotations on top of
+# that verdict, surfaced in JUnit/summary output.
+# Usage: _record_test_result <test_name> <duration> <exit_code> <output_dir> [timed_out]
 _record_test_result() {
     local name="$1"
     local duration="$2"
     local exit_code="$3"
     local output_dir="$4"
+    local timed_out="${5:-false}"
 
     local test_failed=0
     [[ "$exit_code" -ne 0 ]] && test_failed=1
@@ -577,6 +731,12 @@ _record_test_result() {
     skipped=0
     [[ "$actually_ran" == "1" ]] && skipped=$(check_test_skipped "$name" "$group_fixture" "$output_dir")
 
+    local contaminated=0
+    [[ "$(check_test_binary_completed "$output_dir")" != "1" ]] && contaminated=1
+
+    local diagnosis=""
+    [[ "$test_failed" -eq 1 ]] && diagnosis=$(_diagnose_test_result "$name" "$group_fixture" "$output_dir" "$timed_out")
+
     local class
     class=$(_test_class "$name")
 
@@ -586,8 +746,12 @@ _record_test_result() {
     # class ("passing"/"may_fail"/"failing"/"hanging") lets consumers tell a
     # tolerated failure apart from a real one. skipped (distinct from
     # actually_ran) flags a GTEST_SKIP() -- the test ran but never reached
-    # OK/FAILED.
-    echo "${name}|${duration}|${exit_code}|1|${test_failed}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}" >> "$RESULTS_FILE"
+    # OK/FAILED. contaminated (see above) and diagnosis are purely
+    # annotations on top of the real pass/fail/tolerated verdict. diagnosis
+    # is the last field since it's free-form text (may itself contain '|');
+    # `read` assigns all trailing input to the last requested variable, so
+    # as long as no field is read after it, that's safe.
+    echo "${name}|${duration}|${exit_code}|1|${test_failed}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}|${contaminated}|${diagnosis}" >> "$RESULTS_FILE"
 }
 
 # Appends one row to GROUP_RESULTS_FILE for print_summary's Groups: section.
@@ -753,7 +917,10 @@ run_test_group() {
 
 # Runs a subset of a group's tests together in one parallel nextqa_runner.sh
 # invocation. On failure, re-runs just that subset serially (via
-# _run_group_serially) to identify which test(s) actually failed. Returns 0
+# _run_group_serially) to identify which test(s) actually failed -- unless
+# the group has "repeat_serially": false, in which case each test's
+# pass/fail is instead read directly off the failed batch's own GoogleTest
+# output (via _run_group_parallel_batch_from_log), with no re-run. Returns 0
 # iff every passing-class test in the subset ultimately passed.
 # Usage: _run_group_parallel_batch <suite> <group> <test_list> <test_count> <batch_label>
 # batch_label tags log lines, e.g. "may_fail"; "" (passing batch) displays as "passing".
@@ -823,8 +990,152 @@ _run_group_parallel_batch() {
     fi
     popd >/dev/null
 
+    if [[ "$group_repeat_serially" == false ]]; then
+        log_warn "⚠️ Group '$group' batch failed while parallel${label_suffix}; reading individual result(s) from the batch's GoogleTest output instead of re-running serially (repeat_serially=false)"
+        _run_group_parallel_batch_from_log "$suite" "$group" "$test_list" "$batch_label" "$group_output_dir"
+        return $?
+    fi
+
     log_warn "⚠️ Group '$group' batch failed while parallel${label_suffix}; re-running serially to identify which test(s) failed"
     _run_group_serially "$suite" "$group" true " (serial re-run${label_suffix})" "$test_list"
+}
+
+# Determines each test's real pass/fail outcome from a failed parallel
+# batch's own GoogleTest logs (test.log / test_handoff.log), instead of
+# re-running the subset serially -- for groups with "repeat_serially":
+# false. Reuses the same per-test log checks _run_group_serially uses
+# (actually-ran, binary-completed, skipped), plus check_test_failed_in_log
+# for the raw pass/fail verdict, and shares _account_test_outcome for
+# class-based counting. All tests in the batch share last_duration/
+# last_mills/last_slots from the one nextqa_runner.sh invocation that
+# already ran (set by the caller's _run_measured_test), same caveat as the
+# success path re: per-testcase timing not being a real breakdown.
+#
+# If the batch's own harness never reached GoogleTest's completion banner at
+# all (check_test_binary_completed == 0 -- e.g. optimization/projection
+# crashed before the handoff run's test binary could even start), there is
+# no per-test log data to read for ANY test in the batch: every test in it
+# is marked failed and flagged contaminated (its verdict rides along with
+# the batch-level crash rather than reflecting its own run) instead of being
+# individually inspected.
+# Usage: _run_group_parallel_batch_from_log <suite> <group> <test_list> <batch_label> <output_dir>
+_run_group_parallel_batch_from_log() {
+    local suite="$1"
+    local group="$2"
+    local test_list="$3"
+    local batch_label="$4"
+    local output_dir="$5"
+
+    local label_suffix=", ${batch_label:-passing} batch"
+    local overall_status=0
+    local test_name
+    while IFS= read -r test_name; do
+        [[ -z "$test_name" ]] && continue
+
+        if [[ "$(check_test_actually_ran "$test_name" "$group_fixture" "$output_dir")" != "1" ]]; then
+            if [[ "$(check_test_binary_completed "$output_dir")" == "1" ]]; then
+                log_error "❓ Test '$test_name' did not get executed (parallel${label_suffix})"
+                _record_test_result "$test_name" 0 0 "$output_dir"
+                continue
+            fi
+            # The batch's own harness never reached a clean GoogleTest
+            # completion (e.g. optimization/projection/handoff crashed) --
+            # every test sharing this output_dir hits this same branch, so
+            # _diagnose_test_result's message (via _record_test_result) is
+            # what actually distinguishes them (e.g. "passed training, but
+            # handoff crashed" vs "crashed before training completed").
+            log_warn "⚠️  Test '$test_name' never got a chance to run to completion -- harness did not complete (check nextsystemd.log) (parallel${label_suffix})"
+            _account_test_outcome "$test_name" 1 "$last_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" || overall_status=1
+            continue
+        fi
+
+        if [[ "$(check_test_skipped "$test_name" "$group_fixture" "$output_dir")" == "1" ]]; then
+            log_warn "⏭️  Test '$test_name' was skipped (parallel${label_suffix})"
+            _record_test_result "$test_name" "$last_duration" 0 "$output_dir"
+            suite_total_tests=$((suite_total_tests + 1))
+            continue
+        fi
+
+        local test_status=0
+        [[ "$(check_test_failed_in_log "$test_name" "$group_fixture" "$output_dir")" == "1" ]] && test_status=1
+        _account_test_outcome "$test_name" "$test_status" "$last_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" || overall_status=1
+    done <<< "$test_list"
+
+    # FOM is only meaningful for the passing batch, same as the success path.
+    [[ -z "$batch_label" ]] && _report_group_fom "$group" "$last_mills" "$last_slots"
+
+    return "$overall_status"
+}
+
+# Applies a test's class (passing/may_fail/failing/hanging) to its raw
+# pass/fail outcome: logs the right message, records the result row, and
+# updates the group/suite-level counters (dynamic scoping -- reads/writes
+# group_real_failure/group_tolerated_event/suite_total_tests/
+# suite_failed_tests from the caller, same as _run_group_serially always
+# has). Shared between _run_group_serially (per-test runs) and
+# _run_group_parallel_batch_from_log (reading outcomes off a failed batch's
+# shared log instead of re-running). test_status is the test's raw exit
+# status (0 pass, nonzero fail) regardless of class; log_suffix tags log
+# lines with context (e.g. ", parallel batch"); timed_out/e2e_seconds are
+# only meaningful for the "hanging" class's own timeout message.
+# Returns 1 (via exit code, for the caller's `|| counts_as_failure=1`) if
+# this outcome counts as a real (passing-class) failure, 0 otherwise.
+# timed_out is also forwarded to _record_test_result (see
+# there) so _diagnose_test_result's e2e-timeout check applies; it doesn't
+# change any of the class-based accounting here.
+# Usage: _account_test_outcome <test_name> <test_status> <duration> <output_dir> [log_suffix] [timed_out] [e2e_seconds]
+_account_test_outcome() {
+    local test_name="$1"
+    local test_status="$2"
+    local duration="$3"
+    local output_dir="$4"
+    local log_suffix="${5:-}"
+    local timed_out="${6:-false}"
+    local e2e_seconds="${7:-0}"
+
+    local class
+    class=$(_test_class "$test_name")
+    local counts_as_failure=0
+    if [[ "$test_status" -eq 0 ]]; then
+        if [[ "$class" == "failing" ]]; then
+            log_warn "👀  Test '$test_name' unexpectedly passed (declared 'failing' -- consider promoting it to 'may_fail')$log_suffix"
+        elif [[ "$class" == "hanging" ]]; then
+            log_warn "👀  Test '$test_name' finished without hanging (declared 'hanging' -- consider promoting it to 'may_fail')$log_suffix"
+        else
+            log_success "✅ Test '$test_name' passed$log_suffix"
+        fi
+    else
+        case "$class" in
+            may_fail)
+                log_warn "⚠️  Test '$test_name' failed but is marked may_fail — not counting as a failure$log_suffix"
+                ;;
+            failing)
+                log_warn "⚠️  Test '$test_name' failed as expected (declared 'failing')$log_suffix"
+                ;;
+            hanging)
+                if [[ "$timed_out" == true ]]; then
+                    log_warn "⏱️  Test '$test_name' hung and was killed after ${e2e_seconds}s (declared 'hanging' -- not counting as a failure)$log_suffix"
+                else
+                    log_warn "⚠️  Test '$test_name' failed but is marked hanging — not counting as a failure$log_suffix"
+                fi
+                ;;
+            *)
+                log_error "🛑 Test '$test_name' failed$log_suffix"
+                counts_as_failure=1
+                ;;
+        esac
+    fi
+
+    [[ "$counts_as_failure" -eq 1 ]] && group_real_failure=true
+    if [[ "$class" == "failing" ]] || { [[ "$class" == "may_fail" || "$class" == "hanging" ]] && [[ "$test_status" -ne 0 ]]; }; then
+        group_tolerated_event=true
+    fi
+
+    _record_test_result "$test_name" "$duration" "$test_status" "$output_dir" "$timed_out"
+    suite_total_tests=$((suite_total_tests + 1))
+    [[ "$counts_as_failure" -eq 1 ]] && suite_failed_tests=$((suite_failed_tests + 1))
+
+    return "$counts_as_failure"
 }
 
 # Runs every test in the given list one at a time via nextqa_runner.sh,
@@ -897,61 +1208,20 @@ _run_group_serially() {
             continue
         fi
 
-        # test_status/_record_test_result always reflect the test's real,
-        # raw outcome -- only whether it counts against the group/suite
-        # (and how it's logged) depends on its declared class.
+        # test_status always reflects the test's real, raw outcome -- only
+        # whether it counts against the group/suite (and how it's logged)
+        # depends on its declared class, handled by _account_test_outcome.
         local class
         class=$(_test_class "$test_name")
         local counts_as_failure=0
-        if [[ "$test_status" -eq 0 ]]; then
-            if [[ "$class" == "failing" ]]; then
-                log_warn "👀  Test '$test_name' unexpectedly passed (declared 'failing' -- consider promoting it to 'passing')"
-            elif [[ "$class" == "hanging" ]]; then
-                log_warn "👀  Test '$test_name' finished without hanging (declared 'hanging' -- consider promoting it to 'passing')"
-            else
-                log_success "✅ Test '$test_name' passed on its own"
-            fi
-        else
-            case "$class" in
-                may_fail)
-                    log_warn "⚠️  Test '$test_name' failed but is marked may_fail — not counting as a failure"
-                    ;;
-                failing)
-                    log_warn "⚠️  Test '$test_name' failed as expected (declared 'failing')"
-                    ;;
-                hanging)
-                    if [[ "$last_timed_out" == true ]]; then
-                        log_warn "⏱️  Test '$test_name' hung and was killed after ${e2e_seconds}s (declared 'hanging' -- not counting as a failure)"
-                    else
-                        log_warn "⚠️  Test '$test_name' failed but is marked hanging — not counting as a failure"
-                    fi
-                    ;;
-                *)
-                    log_error "🛑 Test '$test_name' failed"
-                    counts_as_failure=1
-                    ;;
-            esac
-        fi
+        _account_test_outcome "$test_name" "$test_status" "$last_duration" "$test_output_dir" "" "$last_timed_out" "$e2e_seconds" || counts_as_failure=1
 
         [[ "$counts_as_failure" -eq 1 ]] && status=1
-        # Surface this test's outcome to run_test_group's group-level
-        # classification (dynamic scoping -- these aren't declared local
-        # here). A real (passing-class) failure marks the group failed; a
-        # may_fail/hanging failure or any failing (xfail) run marks it as
-        # having a tolerated event, distinct from a fully clean pass.
-        [[ "$counts_as_failure" -eq 1 ]] && group_real_failure=true
-        if [[ "$class" == "failing" ]] || { [[ "$class" == "may_fail" || "$class" == "hanging" ]] && [[ "$test_status" -ne 0 ]]; }; then
-            group_tolerated_event=true
-        fi
         if [[ "$class" == "passing" ]]; then
             total_mills_passing=$((total_mills_passing + last_mills))
             total_slots_passing=$((total_slots_passing + last_slots))
             passing_test_count=$((passing_test_count + 1))
         fi
-        _record_test_result "$test_name" "$last_duration" "$test_status" "$test_output_dir"
-
-        suite_total_tests=$((suite_total_tests + 1))
-        [[ "$counts_as_failure" -eq 1 ]] && suite_failed_tests=$((suite_failed_tests + 1))
     done <<< "$test_list"
 
     # Nothing to compare against expected FOM if this list had no passing
@@ -997,6 +1267,13 @@ format_duration() {
     fi
 }
 
+# Escapes XML special characters in free-form text for safe use inside XML
+# attributes/text nodes (test names, diagnosis messages, property values).
+# Usage: _xml_escape <text> ; echoes the escaped text
+_xml_escape() {
+    echo "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g'
+}
+
 # Generate JUnit XML for the test suite
 # Uses a temporary file to pass arrays between functions
 generate_junit_xml() {
@@ -1033,11 +1310,14 @@ generate_junit_xml() {
 EOF
 
     # Read test results from file and write test cases
-    # Format: name|duration|exit_code|total|failed|has_inline_warnings|actually_ran|output_dir|class|skipped
-    while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped; do
+    # Format: name|duration|exit_code|total|failed|has_inline_warnings|actually_ran|output_dir|class|skipped|contaminated|diagnosis
+    # diagnosis is last and free-form (see _record_test_result) -- `read`
+    # dumps all remaining fields into it uninterpreted, so it's safe even if
+    # it contains '|'.
+    while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated diagnosis; do
         # Escape XML special characters in test name
         local escaped_name
-        escaped_name="$(echo "$name" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')"
+        escaped_name="$(_xml_escape "$name")"
 
         # Read timing data for this test and build properties section.
         # For a passing/may_fail parallel batch, output_dir is the whole
@@ -1047,6 +1327,12 @@ EOF
         # a real per-test breakdown.
         local timing_data_file="${output_dir}/timing_data.txt"
         local properties_section=""
+
+        # diagnosis is plain text built by _diagnose_test_result -- escape
+        # it the same way escaped_name/property values are escaped, since
+        # it can embed a log path and ends up inside XML attributes/text.
+        local escaped_diagnosis=""
+        [[ -n "${diagnosis:-}" ]] && escaped_diagnosis="$(_xml_escape "$diagnosis")"
 
         # Check if we have timing data or inline warnings or zero tests warning
         if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${actually_ran:-1}" == "0" ]]; then
@@ -1066,7 +1352,7 @@ EOF
                     [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
                     # Escape XML special characters in value
                     local escaped_value
-                    escaped_value="$(echo "$value" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g')"
+                    escaped_value="$(_xml_escape "$value")"
                     properties_section="${properties_section}
         <property name=\"${key}\" value=\"${escaped_value}\" />"
                 done < "$timing_data_file"
@@ -1097,24 +1383,50 @@ EOF
     </testcase>
 EOF
         elif [[ "$result" == "0" ]]; then
-            # Test passed
+            # Test passed. A pass on a failing/hanging-declared test is
+            # itself noteworthy (it's expected to fail/hang), so call it out
+            # rather than silently reporting a plain green testcase.
+            local system_out_section=""
+            if [[ "$class" == "failing" || "$class" == "hanging" ]]; then
+                system_out_section="
+      <system-out>Note: unexpectedly passed (declared '$class' -- consider promoting it)</system-out>"
+            fi
+            if [[ "${contaminated:-0}" == "1" ]]; then
+                system_out_section="${system_out_section}
+      <system-out>Note: contaminated -- the batch crashed before completing; this result may not be reliable</system-out>"
+            fi
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
+    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}${system_out_section}
     </testcase>
 EOF
         elif [[ "$class" != "passing" ]]; then
             # Failed, but tolerated (may_fail/failing) -- skipped, not failed.
+            local tolerated_message="Test failed but is declared '$class' -- not counted as a failure"
+            [[ "${contaminated:-0}" == "1" ]] && tolerated_message="${tolerated_message} (contaminated: batch crashed before completing)"
+            [[ -n "$escaped_diagnosis" ]] && tolerated_message="${tolerated_message}. ${escaped_diagnosis}"
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="skipped" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
-      <skipped message="Test failed but is declared '$class' -- not counted as a failure" />
+      <skipped message="$tolerated_message" />
     </testcase>
 EOF
         else
-            # Test failed
+            # Test failed. diagnosis (see _diagnose_test_result) explains
+            # *why* when we could determine more than the bare exit code --
+            # e.g. which of training/handoff actually failed, a timeout, or
+            # a batch-level crash (contaminated) -- falling back to a plain
+            # exit-code message when there's nothing more specific to say.
+            local failure_message="Test group failed"
+            local failure_body="Test group '$escaped_name' failed with exit code $result"
+            if [[ -n "$escaped_diagnosis" ]]; then
+                failure_body="$escaped_diagnosis"
+            fi
+            if [[ "${contaminated:-0}" == "1" ]]; then
+                failure_message="Test group failed (contaminated)"
+            fi
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
-      <failure message="Test group failed" type="test_failure">
-        Test group '$escaped_name' failed with exit code $result
+      <failure message="$failure_message" type="test_failure">
+        $failure_body
       </failure>
     </testcase>
 EOF
@@ -1256,7 +1568,7 @@ print_summary() {
         # List every individual test with its execution time and any warnings
         echo "Tests:"
         echo "------"
-        while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped; do
+        while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated diagnosis; do
             # Convert duration to integer (remove any decimal part)
             local duration_int
             local test_duration_formatted
@@ -1301,6 +1613,17 @@ print_summary() {
             if [[ "${actually_ran:-1}" == "0" && "$result" == "0" ]]; then
                 warning_text="${warning_text} 🚨  test did not actually get executed"
             fi
+
+            # Contaminated -- this verdict rode along with a parallel batch
+            # that crashed before completing, rather than an isolated run.
+            if [[ "${contaminated:-0}" == "1" ]]; then
+                warning_text="${warning_text} ☣️  contaminated (batch crashed before completion)"
+            fi
+
+            # diagnosis (see _diagnose_test_result) explains *why* a failure
+            # happened -- e.g. which of training/handoff actually failed, or
+            # a timeout -- when there's more to say than the bare verdict.
+            [[ -n "${diagnosis:-}" ]] && warning_text="${warning_text} — ${diagnosis}"
 
             echo "  $status_icon $name${class_tag} (${test_duration_formatted})${warning_text}"
         done < "$RESULTS_FILE"

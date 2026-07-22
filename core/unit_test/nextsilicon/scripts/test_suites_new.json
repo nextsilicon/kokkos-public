@@ -4,6 +4,7 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
+      "repeat_serially": false,
       "fom": {
         "mills": 72,
         "slots": 36
