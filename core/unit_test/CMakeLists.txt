@@ -731,6 +731,22 @@ if(KOKKOS_ENABLE_NEXTSILICON)
 
   kokkos_add_executable_and_test(CoreUnitTest_NextSilicon1 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES1})
   kokkos_add_executable_and_test(CoreUnitTest_NextSilicon2 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES2})
+
+  set(NextSilicon_PREMERGE_SOURCES
+      UnitTestMainInit.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_AtomicOperations_double.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_MathematicalFunctions2.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_MDRange_c.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_MDRangeReduce.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_Reductions.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_ParallelScanRangePolicy.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_SubView_c11.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_SubView_c13.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_View_BasicView.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_ViewAPI_c.cpp
+  )
+
+  kokkos_add_executable_and_test(CoreUnitTest_NextSilicon_Premerge SOURCES ${NextSilicon_PREMERGE_SOURCES})
 endif(KOKKOS_ENABLE_NEXTSILICON)
 
 set(DEFAULT_DEVICE_SOURCES

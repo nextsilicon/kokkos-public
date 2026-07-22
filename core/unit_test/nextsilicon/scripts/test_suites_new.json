@@ -1,76 +1,24 @@
 {
   "pre_merge": {
     "proj_1": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "executable": "Kokkos_CoreUnitTest_NextSilicon_Premerge",
       "fixture": "nextsilicon",
       "handoff": true,
       "repeat_serially": false,
       "fom": {
-        "mills": 72,
-        "slots": 36
+        "mills": 306,
+        "slots": 153
       },
       "tests": {
         "passing": [
           "atomic_operations_double",
           "double_reduce_dynamic",
-          "local_deepcopy_teampolicy_layoutright",
-          "mdrange_array_reduce"
-        ]
-      }
-    },
-    "proj_2": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
-      "fixture": "nextsilicon",
-      "handoff": true,
-      "fom": {
-        "mills": 132,
-        "slots": 66
-      },
-      "tests": {
-        "passing": [
-          "bit_manip_bit_cast",
-          "bit_manip_bit_ceil",
-          "bit_manip_bit_floor",
-          "bit_manip_bit_width",
-          "bit_manip_byeswap",
-          "bit_manip_countl_one",
-          "bit_manip_countl_zero",
-          "bit_manip_countr_one",
-          "bit_manip_countr_zero",
-          "bit_manip_has_single_bit",
-          "bit_manip_popcount",
-          "bit_manip_rotl",
-          "bit_manip_rotr"
-        ]
-      }
-    },
-    "proj_3": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon_ViewSupport",
-      "fixture": "nextsilicon",
-      "handoff": true,
-      "parallel": false,
-      "fom": {
-        "mills": 14,
-        "slots": 7
-      },
-      "tests": {
-        "passing": [
-          "basic_view_atomic_accessor"
-        ]
-      }
-    },
-    "proj_4": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon2",
-      "fixture": "nextsilicon",
-      "handoff": true,
-      "parallel": false,
-      "fom": {
-        "mills": 20,
-        "slots": 10
-      },
-      "tests": {
-        "passing": [
-          "view_api_b"
+          "mathematical_functions_power_functions",
+          "mdrange_array_reduce",
+          "basic_view_atomic_accessor",
+          "view_api_c",
+          "view_subview_3d_from_5d_right_atomic",
+          "view_test_unmanaged_subview_reset"
         ]
       }
     }

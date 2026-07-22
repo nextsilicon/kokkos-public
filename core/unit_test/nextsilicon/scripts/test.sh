@@ -26,7 +26,7 @@ for ((i = 1; i <= $#; i++)); do
     esac
 done
 
-if [[ "$suite" == "nightly01" ]] || [[ "$suite" == "nightly03" ]]; then
+if [[ "$suite" == "pre_merge" ]] || [[ "$suite" == "nightly01" ]] || [[ "$suite" == "nightly03" ]]; then
     exec "$NEW_SCRIPT" "$@" --quiet
 else
     exec "$OLD_SCRIPT" "$@"
