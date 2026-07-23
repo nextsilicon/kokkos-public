@@ -239,26 +239,26 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   TeamPolicyInternal(const TeamPolicyInternal<OtherProperties...>& p)
       : m_league_size(p.m_league_size),
         m_team_alloc(p.m_team_alloc),
-        // m_team_iter(p.m_team_iter),
         m_team_scratch_size(p.m_team_scratch_size),
         m_thread_scratch_size(p.m_thread_scratch_size),
         m_chunk_size(p.m_chunk_size) {}
 
   /** \brief  Specify league size, request team size */
-  TeamPolicyInternal(const typename traits::execution_space&,
-                     int league_size_request, int team_size_request,
-                     int vector_length_request = 1)
+  TeamPolicyInternal(
+      const typename traits::execution_space&, int league_size_request,
+      int team_size_request,
+      int vector_length_request = NextSiliconTeamMember::VECTOR_LENGTH)
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
     init(league_size_request, team_size_request, vector_length_request);
   }
 
-  TeamPolicyInternal(const typename traits::execution_space&,
-                     int league_size_request,
-                     const Kokkos::AUTO_t& /* team_size_request */
-                     ,
-                     int vector_length_request = 1)
+  TeamPolicyInternal(
+      const typename traits::execution_space&, int league_size_request,
+      const Kokkos::AUTO_t& /* team_size_request */
+      ,
+      int vector_length_request = NextSiliconTeamMember::VECTOR_LENGTH)
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
@@ -314,7 +314,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE, 1);
+    init(league_size_request, NextSiliconTeamMember::TEAM_SIZE,
+         NextSiliconTeamMember::VECTOR_LENGTH);
   }
   TeamPolicyInternal(int league_size_request, int team_size_request,
                      const Kokkos::AUTO_t& /* vector_length_request */)
@@ -334,7 +335,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     return NextSiliconTeamMember::VECTOR_LENGTH;
   }
   int team_alloc() const { return m_team_alloc; }
-  // int team_iter() const { return m_team_iter; } // TODO: unused?
+  // FIXME_NEXTSILICON: unused?
+  // int team_iter() const { return m_team_iter; }
   int chunk_size() const { return m_chunk_size; }
 
   /** \brief set chunk_size to a discrete value*/
