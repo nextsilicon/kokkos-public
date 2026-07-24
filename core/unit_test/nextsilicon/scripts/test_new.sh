@@ -1170,29 +1170,29 @@ _account_test_outcome() {
     local counts_as_failure=0
     if [[ "$test_status" -eq 0 ]]; then
         if [[ "$class" == "failing" ]]; then
-            log_warn "👀  Test '$test_name' unexpectedly passed (declared 'failing' -- consider promoting it to 'may_fail')$log_suffix"
+            log_warn "👀  Test '$test_name' unexpectedly passed (declared 'failing' -- consider promoting it to 'may_fail')${time_note}$log_suffix"
         elif [[ "$class" == "hanging" ]]; then
-            log_warn "👀  Test '$test_name' finished without hanging (declared 'hanging' -- consider promoting it to 'may_fail')$log_suffix"
+            log_warn "👀  Test '$test_name' finished without hanging (declared 'hanging' -- consider promoting it to 'may_fail')${time_note}$log_suffix"
         else
             log_success "✅ Test '$test_name' passed${time_note}$log_suffix"
         fi
     else
         case "$class" in
             may_fail)
-                log_warn "⚠️  Test '$test_name' failed but is marked may_fail — not counting as a failure$log_suffix"
+                log_warn "⚠️  Test '$test_name' failed but is marked may_fail — not counting as a failure${time_note}$log_suffix"
                 ;;
             failing)
-                log_warn "⚠️  Test '$test_name' failed as expected (declared 'failing')$log_suffix"
+                log_warn "⚠️  Test '$test_name' failed as expected (declared 'failing')${time_note}$log_suffix"
                 ;;
             hanging)
                 if [[ "$timed_out" == true ]]; then
-                    log_warn "⏱️  Test '$test_name' hung and was killed after ${e2e_seconds}s (declared 'hanging' -- not counting as a failure)$log_suffix"
+                    log_warn "⏱️  Test '$test_name' hung and was killed after ${e2e_seconds}s (declared 'hanging' -- not counting as a failure)${time_note}$log_suffix"
                 else
-                    log_warn "⚠️  Test '$test_name' failed but is marked hanging — not counting as a failure$log_suffix"
+                    log_warn "⚠️  Test '$test_name' failed but is marked hanging — not counting as a failure${time_note}$log_suffix"
                 fi
                 ;;
             *)
-                log_error "🛑 Test '$test_name' failed$log_suffix"
+                log_error "🛑 Test '$test_name' failed${time_note}$log_suffix"
                 counts_as_failure=1
                 ;;
         esac
@@ -1419,16 +1419,18 @@ EOF
         local escaped_diagnosis=""
         [[ -n "${diagnosis:-}" ]] && escaped_diagnosis="$(_xml_escape "$diagnosis")"
 
-        # batch_size > 1 means <duration> (a.k.a "time" below) is not a real
-        # per-test measurement -- it's the parallel batch's total time
-        # divided evenly across its tests (see _batch_avg_duration). Note
-        # that plainly so JUnit consumers don't mistake it for an isolated
-        # measurement; the batch's own real total is reported separately at
-        # the group level.
+        # batch_size > 1 means <duration> (a.k.a "time" below), as well as
+        # every "*_time" property read from timing_data.txt further down,
+        # aren't real per-test measurements -- they're the parallel batch's
+        # shared totals divided evenly across its tests (see
+        # _batch_avg_duration and the timing-property division below). Note
+        # that plainly so JUnit consumers don't mistake them for isolated
+        # measurements; the batch's own real totals are reported separately
+        # at the group level.
         local batch_note_section=""
         if [[ "${batch_size:-1}" -gt 1 ]]; then
             batch_note_section="
-      <system-out>Note: time is the divided average across ${batch_size} tests in this parallel batch (batch total time split evenly), not an individually measured duration</system-out>"
+      <system-out>Note: time and *_time properties are divided averages across ${batch_size} tests in this parallel batch (batch totals split evenly), not individually measured values</system-out>"
         fi
 
         # Check if we have timing data or inline warnings or zero tests warning
@@ -1447,6 +1449,18 @@ EOF
                 while IFS='=' read -r key value; do
                     # Skip empty lines and comments
                     [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
+
+                    # timing_data.txt is per-batch, not per-test (see the
+                    # comment on timing_data_file above), so a "*_time"
+                    # property here is the batch's shared measurement --
+                    # divide it the same way _batch_avg_duration divides the
+                    # testcase's own "time" attribute. number_of_slots (and
+                    # any other non-"_time" key) is a count, not a duration,
+                    # so it's left as-is.
+                    if [[ "$key" == *_time && "${batch_size:-1}" -gt 1 ]]; then
+                        value=$(awk -v v="$value" -v n="$batch_size" 'BEGIN { printf "%.3f", v / n }')
+                    fi
+
                     # Escape XML special characters in value
                     local escaped_value
                     escaped_value="$(_xml_escape "$value")"
@@ -1739,7 +1753,7 @@ print_summary() {
             # time divided evenly across its tests. The batch/group's own
             # real total is still reported as-is in the Groups: section above.
             if [[ "${batch_size:-1}" -gt 1 ]]; then
-                warning_text="${warning_text} ⚖️ divided average of ${batch_size}-test batch (not an individual measurement)"
+                warning_text="${warning_text} ⚖️"
             fi
 
             echo "  $status_icon $name${class_tag} (${test_duration_formatted})${warning_text}"
