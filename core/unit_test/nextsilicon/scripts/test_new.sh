@@ -47,6 +47,11 @@ OPTIONS:
     -o, --output-dir <path>     Base output directory; each test writes to <path>/<suite>/<group>/<test>
     --telemless                 Run in telemless mode (optimize the executable without a training run)
     --serialize                 Serialize test execution in parallel groups
+    --never-repeat-serially     Force repeat_serially=false for every parallel group,
+                                 regardless of its own JSON setting -- a failed batch's
+                                 result is read directly from its GoogleTest output
+                                 instead of being re-run serially to identify the
+                                 failing test(s)
     --no-handoff                Skip running groups with handed off test execution
     --no-device                 Groups with handed off execution will do the test run only
     --no-systemd                User will provide the nextsystemd instance
@@ -56,6 +61,11 @@ OPTIONS:
     --only-may-fail             Only run each group's "may_fail" tests
     --only-failing              Only run each group's "failing" (xfail) tests
     --only-hanging              Only run each group's "hanging" tests
+    --skip-known-failures       Report may_fail/failing/hanging test failures as
+                                 <skipped> in the JUnit XML instead of <failure>.
+                                 Without this flag, they're reported as <failure>
+                                 (their failure is still tolerated in the suite's
+                                 own pass/fail verdict either way).
     -h, --help                  Show this help and exit
 
 EXAMPLES:
@@ -77,7 +87,7 @@ EOF
 # Parses CLI arguments into global cfg_* variables.
 parse_args() {
     local short_opts="ls:g:qo:h"
-    local long_opts="list-all,suite:,group:,quiet,output-dir:,telemless,serialize,no-handoff,no-device,no-systemd,save-state,load-state,only-passing,only-may-fail,only-failing,only-hanging,help"
+    local long_opts="list-all,suite:,group:,quiet,output-dir:,telemless,serialize,never-repeat-serially,no-handoff,no-device,no-systemd,save-state,load-state,only-passing,only-may-fail,only-failing,only-hanging,skip-known-failures,help"
     local parsed
 
     if ! parsed=$(getopt --options "$short_opts" --longoptions "$long_opts" --name "$(basename "$0")" -- "$@"); then
@@ -93,6 +103,7 @@ parse_args() {
     cfg_output_dir=""
     cfg_telemless=false
     cfg_serialize=false
+    cfg_never_repeat_serially=false
     cfg_no_handoff=false
     cfg_no_device=false
     cfg_no_systemd=false
@@ -102,6 +113,7 @@ parse_args() {
     cfg_only_may_fail=false
     cfg_only_failing=false
     cfg_only_hanging=false
+    cfg_skip_known_failures=false
 
     while true; do
         case "$1" in
@@ -138,6 +150,10 @@ $2"
                 cfg_serialize=true
                 shift
                 ;;
+            --never-repeat-serially)
+                cfg_never_repeat_serially=true
+                shift
+                ;;
             --no-handoff)
                 cfg_no_handoff=true
                 shift
@@ -172,6 +188,10 @@ $2"
                 ;;
             --only-hanging)
                 cfg_only_hanging=true
+                shift
+                ;;
+            --skip-known-failures)
+                cfg_skip_known_failures=true
                 shift
                 ;;
             -h|--help)
@@ -361,6 +381,22 @@ _group_call_timeouts() {
 # Usage: _test_class <test_name> ; echoes "passing", "may_fail", "failing", or "hanging"
 _test_class() {
     echo "${group_test_class[$1]:-passing}"
+}
+
+# A parallel batch shares one nextqa_runner.sh invocation, so there's no real
+# per-test timing -- only the batch's total duration. This splits that total
+# evenly across the batch's test count (rounded to the nearest second) so
+# per-test reporting (live log lines, JUnit XML, suite summary) shows an
+# approximate per-test share instead of duplicating the whole batch's time
+# onto every test in it. The batch's own total time is left untouched
+# wherever it's reported at the group/batch level (e.g. the
+# "passed all tests in..." line and the Groups: summary section).
+# Usage: _batch_avg_duration <total_duration> <test_count> ; echoes integer seconds
+_batch_avg_duration() {
+    local total="$1"
+    local count="$2"
+    [[ "$count" -gt 0 ]] || { echo "$total"; return; }
+    echo $(( (total + count / 2) / count ))
 }
 
 # Runs NEXTQA_RUNNER with the given --name value and --output-dir, using the
@@ -713,14 +749,19 @@ _diagnose_test_result() {
 # it's expected to appear in, regardless of why. The test still counts as a
 # normal pass/fail/tolerated result based on exit_code/class as usual;
 # contaminated and the diagnosis message are purely annotations on top of
-# that verdict, surfaced in JUnit/summary output.
-# Usage: _record_test_result <test_name> <duration> <exit_code> <output_dir> [timed_out]
+# that verdict, surfaced in JUnit/summary output. batch_size (default 1) is
+# the number of tests <duration> was split across via _batch_avg_duration --
+# 1 means <duration> is this test's own real measurement (a serial run);
+# >1 flags it as a divided average share of a parallel batch's total time,
+# so JUnit/summary consumers can annotate it accordingly.
+# Usage: _record_test_result <test_name> <duration> <exit_code> <output_dir> [timed_out] [batch_size]
 _record_test_result() {
     local name="$1"
     local duration="$2"
     local exit_code="$3"
     local output_dir="$4"
     local timed_out="${5:-false}"
+    local batch_size="${6:-1}"
 
     local test_failed=0
     [[ "$exit_code" -ne 0 ]] && test_failed=1
@@ -746,12 +787,12 @@ _record_test_result() {
     # class ("passing"/"may_fail"/"failing"/"hanging") lets consumers tell a
     # tolerated failure apart from a real one. skipped (distinct from
     # actually_ran) flags a GTEST_SKIP() -- the test ran but never reached
-    # OK/FAILED. contaminated (see above) and diagnosis are purely
-    # annotations on top of the real pass/fail/tolerated verdict. diagnosis
-    # is the last field since it's free-form text (may itself contain '|');
-    # `read` assigns all trailing input to the last requested variable, so
-    # as long as no field is read after it, that's safe.
-    echo "${name}|${duration}|${exit_code}|1|${test_failed}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}|${contaminated}|${diagnosis}" >> "$RESULTS_FILE"
+    # OK/FAILED. contaminated (see above), batch_size, and diagnosis are
+    # purely annotations on top of the real pass/fail/tolerated verdict.
+    # diagnosis is the last field since it's free-form text (may itself
+    # contain '|'); `read` assigns all trailing input to the last requested
+    # variable, so as long as no field is read after it, that's safe.
+    echo "${name}|${duration}|${exit_code}|1|${test_failed}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}|${contaminated}|${batch_size}|${diagnosis}" >> "$RESULTS_FILE"
 }
 
 # Appends one row to GROUP_RESULTS_FILE for print_summary's Groups: section.
@@ -794,6 +835,10 @@ run_test_group() {
 
     if [[ "$cfg_serialize" == true ]]; then
         group_parallel=false
+    fi
+
+    if [[ "$cfg_never_repeat_serially" == true ]]; then
+        group_repeat_serially=false
     fi
 
     if [[ "$cfg_telemless" == true ]]; then
@@ -958,7 +1003,14 @@ _run_group_parallel_batch() {
         # times) will therefore come out identical across every test in a
         # given batch: that's the batch's shared measurement duplicated
         # onto each row, not a genuine per-test breakdown. Only
-        # _run_group_serially's tests get real individual timing data.
+        # _run_group_serially's tests get real individual timing data. Per-
+        # test durations reported below (live log, JUnit XML, summary) are
+        # therefore the batch's total time divided evenly across its tests
+        # (see _batch_avg_duration), not a real measurement -- the batch's
+        # own total is still reported as-is further down and in the
+        # Groups: summary section.
+        local avg_duration
+        avg_duration=$(_batch_avg_duration "$last_duration" "$test_count")
         while IFS= read -r test_name; do
             [[ -z "$test_name" ]] && continue
 
@@ -966,9 +1018,9 @@ _run_group_parallel_batch() {
                 if [[ "$(check_test_skipped "$test_name" "$group_fixture" "$group_output_dir")" == "1" ]]; then
                     log_warn "⏭️  Test '$test_name' was skipped (parallel${label_suffix})"
                 else
-                    log_success "✅ Test '$test_name' passed (parallel${label_suffix})"
+                    log_success "✅ Test '$test_name' passed in $(format_duration "$avg_duration") (parallel${label_suffix}, divided average of ${test_count}-test batch)"
                 fi
-                _record_test_result "$test_name" "$last_duration" 0 "$group_output_dir"
+                _record_test_result "$test_name" "$avg_duration" 0 "$group_output_dir" "false" "$test_count"
             else
                 log_error "❓ Test '$test_name' did not get executed (parallel${label_suffix})"
                 _record_test_result "$test_name" 0 0 "$group_output_dir"
@@ -1028,7 +1080,20 @@ _run_group_parallel_batch_from_log() {
 
     local label_suffix=", ${batch_label:-passing} batch"
     local overall_status=0
+
+    # Same caveat as _run_group_parallel_batch: there's only one real
+    # duration for the whole batch, so per-test durations reported below are
+    # last_duration divided evenly across the batch's test count (see
+    # _batch_avg_duration), not a genuine per-test measurement.
+    local test_count=0
     local test_name
+    while IFS= read -r test_name; do
+        [[ -z "$test_name" ]] && continue
+        test_count=$((test_count + 1))
+    done <<< "$test_list"
+    local avg_duration
+    avg_duration=$(_batch_avg_duration "$last_duration" "$test_count")
+
     while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
 
@@ -1045,20 +1110,20 @@ _run_group_parallel_batch_from_log() {
             # what actually distinguishes them (e.g. "passed training, but
             # handoff crashed" vs "crashed before training completed").
             log_warn "⚠️  Test '$test_name' never got a chance to run to completion -- harness did not complete (check nextsystemd.log) (parallel${label_suffix})"
-            _account_test_outcome "$test_name" 1 "$last_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" || overall_status=1
+            _account_test_outcome "$test_name" 1 "$avg_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" "" "$test_count" || overall_status=1
             continue
         fi
 
         if [[ "$(check_test_skipped "$test_name" "$group_fixture" "$output_dir")" == "1" ]]; then
             log_warn "⏭️  Test '$test_name' was skipped (parallel${label_suffix})"
-            _record_test_result "$test_name" "$last_duration" 0 "$output_dir"
+            _record_test_result "$test_name" "$avg_duration" 0 "$output_dir" "false" "$test_count"
             suite_total_tests=$((suite_total_tests + 1))
             continue
         fi
 
         local test_status=0
         [[ "$(check_test_failed_in_log "$test_name" "$group_fixture" "$output_dir")" == "1" ]] && test_status=1
-        _account_test_outcome "$test_name" "$test_status" "$last_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" || overall_status=1
+        _account_test_outcome "$test_name" "$test_status" "$avg_duration" "$output_dir" " (parallel${label_suffix})" "$last_timed_out" "" "$test_count" || overall_status=1
     done <<< "$test_list"
 
     # FOM is only meaningful for the passing batch, same as the success path.
@@ -1082,8 +1147,11 @@ _run_group_parallel_batch_from_log() {
 # this outcome counts as a real (passing-class) failure, 0 otherwise.
 # timed_out is also forwarded to _record_test_result (see
 # there) so _diagnose_test_result's e2e-timeout check applies; it doesn't
-# change any of the class-based accounting here.
-# Usage: _account_test_outcome <test_name> <test_status> <duration> <output_dir> [log_suffix] [timed_out] [e2e_seconds]
+# change any of the class-based accounting here. batch_size (default 1, see
+# _record_test_result) is forwarded verbatim and, when >1, also appended to
+# the live log line so it's clear <duration> is a divided average share of a
+# parallel batch's total time rather than a real per-test measurement.
+# Usage: _account_test_outcome <test_name> <test_status> <duration> <output_dir> [log_suffix] [timed_out] [e2e_seconds] [batch_size]
 _account_test_outcome() {
     local test_name="$1"
     local test_status="$2"
@@ -1092,6 +1160,10 @@ _account_test_outcome() {
     local log_suffix="${5:-}"
     local timed_out="${6:-false}"
     local e2e_seconds="${7:-0}"
+    local batch_size="${8:-1}"
+
+    local time_note=""
+    [[ "$batch_size" -gt 1 ]] && time_note=" (in $(format_duration "$duration"), divided average of ${batch_size}-test batch)"
 
     local class
     class=$(_test_class "$test_name")
@@ -1102,7 +1174,7 @@ _account_test_outcome() {
         elif [[ "$class" == "hanging" ]]; then
             log_warn "👀  Test '$test_name' finished without hanging (declared 'hanging' -- consider promoting it to 'may_fail')$log_suffix"
         else
-            log_success "✅ Test '$test_name' passed$log_suffix"
+            log_success "✅ Test '$test_name' passed${time_note}$log_suffix"
         fi
     else
         case "$class" in
@@ -1131,7 +1203,7 @@ _account_test_outcome() {
         group_tolerated_event=true
     fi
 
-    _record_test_result "$test_name" "$duration" "$test_status" "$output_dir" "$timed_out"
+    _record_test_result "$test_name" "$duration" "$test_status" "$output_dir" "$timed_out" "$batch_size"
     suite_total_tests=$((suite_total_tests + 1))
     [[ "$counts_as_failure" -eq 1 ]] && suite_failed_tests=$((suite_failed_tests + 1))
 
@@ -1292,15 +1364,28 @@ generate_junit_xml() {
 
     # Calculate total tests and failures
     local total_tests=$suite_total_tests
-    local total_failures=$suite_failed_tests
     local total_errors=0
     local total_disabled=0
 
-    # Failures on a may_fail/failing test are tolerated -- reported as
-    # <skipped> rather than <failure> so JUnit-consuming CI dashboards that
-    # count <failure> elements directly don't go red over them.
-    local total_skipped
-    total_skipped=$(awk -F'|' '($7 == "0" && $3 == 0) || $10 == "1" || ($3 != 0 && $9 != "passing")' "$results_file" | wc -l)
+    # Failures on a may_fail/failing/hanging test are tolerated in the
+    # suite's own pass/fail verdict either way (suite_failed_tests never
+    # counts them) -- but whether they're rendered here as <skipped> or
+    # <failure> depends on --skip-known-failures (cfg_skip_known_failures):
+    # with it, they're <skipped> so JUnit-consuming CI dashboards that count
+    # <failure> elements directly don't go red over a known issue; without
+    # it (the default), they're rendered as genuine <failure> elements. Both
+    # total_skipped/total_failures below are recomputed from the results
+    # file (rather than trusting suite_total_tests/suite_failed_tests
+    # as-is) so the header attributes stay consistent with which element
+    # each per-testcase block below actually emits.
+    local total_skipped total_failures
+    if [[ "$cfg_skip_known_failures" == true ]]; then
+        total_skipped=$(awk -F'|' '($7 == "0" && $3 == 0) || $10 == "1" || ($3 != 0 && $9 != "passing")' "$results_file" | wc -l)
+        total_failures=$suite_failed_tests
+    else
+        total_skipped=$(awk -F'|' '($7 == "0" && $3 == 0) || $10 == "1"' "$results_file" | wc -l)
+        total_failures=$(awk -F'|' '$3 != 0 && $10 != "1" && !($7 == "0" && $3 == 0)' "$results_file" | wc -l)
+    fi
 
     # Write XML header
     cat > "$xml_file" <<EOF
@@ -1310,11 +1395,11 @@ generate_junit_xml() {
 EOF
 
     # Read test results from file and write test cases
-    # Format: name|duration|exit_code|total|failed|has_inline_warnings|actually_ran|output_dir|class|skipped|contaminated|diagnosis
+    # Format: name|duration|exit_code|total|failed|has_inline_warnings|actually_ran|output_dir|class|skipped|contaminated|batch_size|diagnosis
     # diagnosis is last and free-form (see _record_test_result) -- `read`
     # dumps all remaining fields into it uninterpreted, so it's safe even if
     # it contains '|'.
-    while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated diagnosis; do
+    while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated batch_size diagnosis; do
         # Escape XML special characters in test name
         local escaped_name
         escaped_name="$(_xml_escape "$name")"
@@ -1333,6 +1418,18 @@ EOF
         # it can embed a log path and ends up inside XML attributes/text.
         local escaped_diagnosis=""
         [[ -n "${diagnosis:-}" ]] && escaped_diagnosis="$(_xml_escape "$diagnosis")"
+
+        # batch_size > 1 means <duration> (a.k.a "time" below) is not a real
+        # per-test measurement -- it's the parallel batch's total time
+        # divided evenly across its tests (see _batch_avg_duration). Note
+        # that plainly so JUnit consumers don't mistake it for an isolated
+        # measurement; the batch's own real total is reported separately at
+        # the group level.
+        local batch_note_section=""
+        if [[ "${batch_size:-1}" -gt 1 ]]; then
+            batch_note_section="
+      <system-out>Note: time is the divided average across ${batch_size} tests in this parallel batch (batch total time split evenly), not an individually measured duration</system-out>"
+        fi
 
         # Check if we have timing data or inline warnings or zero tests warning
         if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${actually_ran:-1}" == "0" ]]; then
@@ -1371,7 +1468,7 @@ EOF
             # passed/tolerated/failed branches below instead.)
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="skipped" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
-      <skipped message="Test did not actually execute" />
+      <skipped message="Test did not actually execute" />${batch_note_section}
     </testcase>
 EOF
         elif [[ "${skipped:-0}" == "1" ]]; then
@@ -1379,7 +1476,7 @@ EOF
             # it's neither a pass nor a failure either.
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="skipped" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
-      <skipped message="Test was skipped (GTEST_SKIP)" />
+      <skipped message="Test was skipped (GTEST_SKIP)" />${batch_note_section}
     </testcase>
 EOF
         elif [[ "$result" == "0" ]]; then
@@ -1396,17 +1493,20 @@ EOF
       <system-out>Note: contaminated -- the batch crashed before completing; this result may not be reliable</system-out>"
             fi
             cat >> "$xml_file" <<EOF
-    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}${system_out_section}
+    <testcase name="$escaped_name" status="run" result="completed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}${system_out_section}${batch_note_section}
     </testcase>
 EOF
-        elif [[ "$class" != "passing" ]]; then
-            # Failed, but tolerated (may_fail/failing) -- skipped, not failed.
+        elif [[ "$class" != "passing" && "$cfg_skip_known_failures" == true ]]; then
+            # Failed, but tolerated (may_fail/failing/hanging) and
+            # --skip-known-failures was passed -- skipped, not failed.
+            # Without that flag, a failure here falls through to the
+            # <failure> branch below instead (see cfg_skip_known_failures).
             local tolerated_message="Test failed but is declared '$class' -- not counted as a failure"
             [[ "${contaminated:-0}" == "1" ]] && tolerated_message="${tolerated_message} (contaminated: batch crashed before completing)"
             [[ -n "$escaped_diagnosis" ]] && tolerated_message="${tolerated_message}. ${escaped_diagnosis}"
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="skipped" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
-      <skipped message="$tolerated_message" />
+      <skipped message="$tolerated_message" />${batch_note_section}
     </testcase>
 EOF
         else
@@ -1415,19 +1515,28 @@ EOF
             # e.g. which of training/handoff actually failed, a timeout, or
             # a batch-level crash (contaminated) -- falling back to a plain
             # exit-code message when there's nothing more specific to say.
+            # A may_fail/failing/hanging test lands here (instead of the
+            # tolerated <skipped> branch above) whenever
+            # --skip-known-failures was NOT passed -- its failure still
+            # doesn't count against the suite's own pass/fail verdict, but
+            # is reported here as a genuine JUnit <failure> regardless.
             local failure_message="Test group failed"
             local failure_body="Test group '$escaped_name' failed with exit code $result"
             if [[ -n "$escaped_diagnosis" ]]; then
                 failure_body="$escaped_diagnosis"
             fi
+            if [[ "$class" != "passing" ]]; then
+                failure_message="Test group failed (declared '$class')"
+                failure_body="${failure_body} -- declared '$class'; reported as a failure because --skip-known-failures was not set (this test's failure still isn't counted against the suite's own pass/fail verdict)"
+            fi
             if [[ "${contaminated:-0}" == "1" ]]; then
-                failure_message="Test group failed (contaminated)"
+                failure_message="${failure_message} (contaminated)"
             fi
             cat >> "$xml_file" <<EOF
     <testcase name="$escaped_name" status="run" result="failed" time="$duration" timestamp="$timestamp" classname="$suite_name">${properties_section}
       <failure message="$failure_message" type="test_failure">
         $failure_body
-      </failure>
+      </failure>${batch_note_section}
     </testcase>
 EOF
         fi
@@ -1568,7 +1677,7 @@ print_summary() {
         # List every individual test with its execution time and any warnings
         echo "Tests:"
         echo "------"
-        while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated diagnosis; do
+        while IFS='|' read -r name duration result _ _ has_inline_warnings actually_ran output_dir class skipped contaminated batch_size diagnosis; do
             # Convert duration to integer (remove any decimal part)
             local duration_int
             local test_duration_formatted
@@ -1624,6 +1733,14 @@ print_summary() {
             # happened -- e.g. which of training/handoff actually failed, or
             # a timeout -- when there's more to say than the bare verdict.
             [[ -n "${diagnosis:-}" ]] && warning_text="${warning_text} — ${diagnosis}"
+
+            # batch_size > 1 (see _batch_avg_duration) means this isn't a
+            # real per-test measurement -- it's the parallel batch's total
+            # time divided evenly across its tests. The batch/group's own
+            # real total is still reported as-is in the Groups: section above.
+            if [[ "${batch_size:-1}" -gt 1 ]]; then
+                warning_text="${warning_text} ⚖️ divided average of ${batch_size}-test batch (not an individual measurement)"
+            fi
 
             echo "  $status_icon $name${class_tag} (${test_duration_formatted})${warning_text}"
         done < "$RESULTS_FILE"
