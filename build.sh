@@ -31,6 +31,8 @@ usage_kokkos()
     echo -e " --disable-distribute  disable memory distribution on all HBMs"
     echo -e " --static-wd           force static work distribution in parallel_for (default is optimizer's choice)"
     echo -e " --legacy-view         use legacy View (non-mdspan) implementation"
+    echo -e " --configure-only      only run CMake configuration step"
+    echo -e " -t --target           only build the specified target(s)"
     echo -e " -v --verbose          Adds verbosity to CMake build phase"
     echo -e " -h --help             Display this help message"
 }
@@ -51,6 +53,8 @@ build_kokkos()
     local __distribute="ON"
     local __static_wd="OFF"
     local __legacy_view="OFF"
+    local __configure_only=false
+    local __targets=()
 
     # parameter while-loop
     while [[ $# -gt 0 ]] ; do
@@ -93,6 +97,13 @@ build_kokkos()
         --legacy-view)
             __legacy_view="ON"
             ;;
+        --configure-only)
+            __configure_only=true
+            ;;
+        -t | --target)
+            __targets+=("$1")
+            shift
+            ;;
         -v | --verbose)
             __verbose="--verbose"
             ;;
@@ -109,31 +120,33 @@ build_kokkos()
     done
 
     ## verify compiler exists
-    if [ ! -n $NEXT_HOME ]; then
+    if [ ! -n "$NEXT_HOME" ]; then
         echo "\$NEXT_HOME is not defined! please install NextSilicon tools properly"
         return 1;
     fi
-    if [[ ! -f $NEXT_HOME/bin/nextcc       ||
-          ! -f $NEXT_HOME/bin/nextcxx      ||
-          ! -f $NEXT_HOME/llvm/bin/llvm-ar ||
-          ! -f $NEXT_HOME/llvm/bin/llvm-ranlib ]]; then
+    if [[ ! -f "$NEXT_HOME/bin/nextcc"       ||
+          ! -f "$NEXT_HOME/bin/nextcxx"      ||
+          ! -f "$NEXT_HOME/llvm/bin/llvm-ar" ||
+          ! -f "$NEXT_HOME/llvm/bin/llvm-ranlib" ]]; then
          echo "Cannot find compiler bins under $NEXT_HOME/bin and $NEXT_HOME/llvm"
          return 1;
     fi
 
-    local __build_path=`realpath ${__build_dir}`
-    local __install_path=`realpath ${__install_dir}`
+    local __build_path __install_path
+    __build_path="$(realpath "${__build_dir}")"
+    __install_path="$(realpath "${__install_dir}")"
+
     if [ ${__clean_before_build} = true ]; then
         echo "-- Removing ${__build_path}"
         rm -rf "${__build_path}";
     fi
 
-    cmake -S . -B $__build_path  \
+    cmake -S . -B "$__build_path"  \
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_BUILD_TYPE=$__build_type \
-        -DCMAKE_INSTALL_PREFIX=$__install_path \
-        -DCMAKE_CXX_COMPILER=$NEXT_HOME/bin/nextcxx \
-        -DCMAKE_AR=$NEXT_HOME/llvm/bin/llvm-ar \
+        -DCMAKE_INSTALL_PREFIX="$__install_path" \
+        -DCMAKE_CXX_COMPILER="$NEXT_HOME/bin/nextcxx" \
+        -DCMAKE_AR="$NEXT_HOME/llvm/bin/llvm-ar" \
         -DKokkos_ENABLE_BENCHMARKS=$__build_benchmarks \
         -DKokkos_ENABLE_TESTS=$__build_tests \
         -DKokkos_ENABLE_SERIAL=ON  \
@@ -148,13 +161,29 @@ build_kokkos()
         -DCMAKE_CXX_FLAGS="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-    cmake --build $__build_dir --parallel 16 $__verbose
+    local __available_threads
+    __available_threads="$(( $(nproc) > 1 ? $(nproc) - 1 : 1 ))"
 
-    if [[ $__should_install == true ]]; then
-        cmake --install $__build_dir
+    ## skip target building if configure only flag is passed
+    if [[ ${__configure_only} = true ]]; then
+        return
     fi
 
-    printf "\nElapsed time: %02u:%02u:%02u \n\n" $(($SECONDS / 3600)) $((($SECONDS / 60) % 60)) $(($SECONDS % 60))
+    local __target_args=()
+    if [[ ${#__targets[@]} -gt 0 ]]; then
+        for __t in "${__targets[@]}"; do
+            __target_args+=(--target "$__t")
+        done
+    fi
+
+    cmake --build "$__build_dir" --parallel "$__available_threads" $__verbose "${__target_args[@]}"
+
+    ## install if flag is passed
+    if [[ $__should_install == true ]]; then
+        cmake --install "$__build_dir"
+    fi
+
 }
 
-build_kokkos "$@"
+build_kokkos "$@" && \
+printf "\nElapsed time: %02u:%02u:%02u \n\n" $((SECONDS / 3600)) $(((SECONDS / 60) % 60)) $((SECONDS % 60))

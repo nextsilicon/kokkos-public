@@ -22,3 +22,5 @@ CMakeUserPresets.json
 /.vscode
 ## QtCreator
 /CMakeLists.txt.user*
+## clangd configuration
+.clangd
