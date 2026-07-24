@@ -471,10 +471,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_impl_half_fallback --handoff"
     ],
     [
-      "mathematical_functions_nexttoward",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_nexttoward"
-    ],
-    [
       "mathspecialfunc_expint1",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_expint1 --handoff"
     ],
@@ -1689,6 +1685,10 @@
     [
       "mathematical_functions_trigonometric_functions",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_trigonometric_functions --handoff"
+    ],
+    [
+      "mathematical_functions_nexttoward",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_nexttoward"
     ],
     [
       "mathematical_functions_modf",
