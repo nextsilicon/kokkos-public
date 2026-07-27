@@ -12,9 +12,6 @@
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
-  constexpr static inline int TEAM_SIZE = 1;
-  constexpr static inline int TEAM_RANK = 0;
-
   const Functor functor_;
   int leagueSize_;
   void* globalScratchBuffer_;

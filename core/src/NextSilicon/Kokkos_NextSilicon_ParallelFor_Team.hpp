@@ -148,12 +148,8 @@ KOKKOS_INLINE_FUNCTION void parallel_for(
     const Impl::TeamVectorRangeBoundariesStruct<
         iType, Impl::NextSiliconTeamMember>& loop_boundaries,
     const Lambda& lambda) {
-  iType thread_chunk_size =
-      loop_boundaries.end - loop_boundaries.start;  // team size 1
   iType j_start = loop_boundaries.start;
-  iType j_end   = (j_start + thread_chunk_size) > loop_boundaries.end
-                      ? loop_boundaries.end
-                      : (j_start + thread_chunk_size);
+  iType j_end   = loop_boundaries.end;  // team size 1: full range per thread
   for (iType j = j_start; j < j_end; ++j) {
     lambda(j);
   }

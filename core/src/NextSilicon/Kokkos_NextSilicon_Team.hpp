@@ -87,7 +87,8 @@ class NextSiliconTeamMember {
     (void)reducer;
     (void)value;
 
-    // TODO: do we nede to initialize value here?
+    // No-op: team size = 1, value is already the thread's contribution; no
+    // cross-thread merge needed.
   }
 
   template <typename ArgType>
@@ -178,8 +179,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
 
  private:
   int m_league_size;
-  int m_team_alloc;
-  int m_team_iter;
+  int m_team_alloc = 0;
+  int m_team_iter  = 0;
   std::array<size_t, 2> m_team_scratch_size;
   std::array<size_t, 2> m_thread_scratch_size;
   int m_chunk_size;
@@ -296,10 +297,10 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
     init(league_size_request, team_size_request, vector_length_request);
   }
 
-  TeamPolicyInternal(int league_size_request,
-                     const Kokkos::AUTO_t& /* team_size_request */
-                     ,
-                     int vector_length_request = 1)
+  TeamPolicyInternal(
+      int league_size_request, const Kokkos::AUTO_t& /* team_size_request */
+      ,
+      int vector_length_request = NextSiliconTeamMember::VECTOR_LENGTH)
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
@@ -322,7 +323,8 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
       : m_team_scratch_size{0, 0},
         m_thread_scratch_size{0, 0},
         m_chunk_size(0) {
-    init(league_size_request, team_size_request, 1);
+    init(league_size_request, team_size_request,
+         NextSiliconTeamMember::VECTOR_LENGTH);
   }
   TeamPolicyInternal(const PolicyUpdate, const TeamPolicyInternal& other,
                      typename traits::execution_space)
