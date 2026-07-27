@@ -1397,6 +1397,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_realloc"
     ],
     [
+      "workgraph_fib",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.workgraph_fib --handoff"
+    ],
+    [
       "resize_realloc_no_init",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.resize_realloc_no_init --handoff"
     ],

@@ -538,14 +538,6 @@ if(KOKKOS_ENABLE_OPENACC AND KOKKOS_CXX_COMPILER_ID STREQUAL Clang)
   list(REMOVE_ITEM Serial_SOURCES1 ${CMAKE_CURRENT_BINARY_DIR}/serial/TestSerial_Atomics.cpp)
 endif()
 
-if(KOKKOS_ENABLE_NEXTSILICON)
-  list(
-    REMOVE_ITEM
-    NextSilicon_SOURCES2
-    ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_WorkGraph.cpp # FIXME_NEXTSILICON: needs WorkGraphPolicy parallel_for
-  )
-endif()
-
 if(Kokkos_ENABLE_SERIAL)
   kokkos_add_executable_and_test(CoreUnitTest_Serial1 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES1})
   kokkos_add_executable_and_test(CoreUnitTest_Serial2 SOURCES UnitTestMainInit.cpp ${Serial_SOURCES2})

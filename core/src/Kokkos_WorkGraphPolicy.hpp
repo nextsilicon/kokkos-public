@@ -230,4 +230,8 @@ class WorkGraphPolicy : public Kokkos::Impl::PolicyTraits<Properties...> {
 #include "HPX/Kokkos_HPX_WorkGraphPolicy.hpp"
 #endif
 
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+#include "NextSilicon/Kokkos_NextSilicon_WorkGraphPolicy.hpp"
+#endif
+
 #endif /* #define KOKKOS_WORKGRAPHPOLICY_HPP */
