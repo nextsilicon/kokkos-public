@@ -238,7 +238,8 @@
       "parallel": false,
       "tests": {
         "passing": [
-          "mathematical_functions_power_functions"
+          "mathematical_functions_power_functions",
+          "mathematical_functions_trigonometric_functions"
         ],
         "failing": [
           "mathematical_functions_hyperbolic_functions"

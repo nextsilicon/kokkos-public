@@ -391,6 +391,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.deep_copy_scratch --handoff"
     ],
     [
+      "mathematical_functions_trigonometric_functions",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_trigonometric_functions --handoff"
+    ],
+    [
       "mathematical_constants",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_constants_* --handoff"
     ],
@@ -1681,10 +1685,6 @@
     [
       "host_shared_ptr_tracking",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.host_shared_ptr_tracking --handoff"
-    ],
-    [
-      "mathematical_functions_trigonometric_functions",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_trigonometric_functions --handoff"
     ],
     [
       "mathematical_functions_nexttoward",
