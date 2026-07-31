@@ -161,6 +161,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.crs_count_fill --handoff"
     ],
     [
+      "crs_copy_constructor",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.crs_copy_constructor --handoff"
+    ],
+    [
       "deep_copy_assignable_types_rank_0",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.deep_copy_assignable_types_rank_0"
     ],
@@ -441,6 +445,10 @@
     [
       "mathematical_functions_remainder_function",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_remainder_function --handoff"
+    ],
+    [
+      "mathematical_functions_ieee_remainder_function",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_ieee_remainder_function --handoff"
     ],
     [
       "mathematical_functions_isfinite",
@@ -793,6 +801,10 @@
     [
       "double_reduce",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.double_reduce --handoff"
+    ],
+    [
+      "int64_t_reduce_dynamic",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.int64_t_reduce_dynamic --handoff"
     ],
     [
       "double_reduce_dynamic",
@@ -1345,6 +1357,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_trivially_copyable"
     ],
     [
+      "view_mapping_subview",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_subview --handoff"
+    ],
+    [
       "view_move_use_count_and_label",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_move_use_count_and_label"
     ],
@@ -1703,10 +1719,6 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_nearest_interger_floating_point_operations --handoff"
     ],
     [
-      "mathematical_functions_ieee_remainder_function",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_ieee_remainder_function --handoff"
-    ],
-    [
       "mathematical_functions_nextafter_fp16",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathematical_functions_nextafter_fp16 --handoff"
     ],
@@ -1717,10 +1729,6 @@
     [
       "kokkos_printf",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.kokkos_printf --handoff"
-    ],
-    [
-      "int64_t_reduce_dynamic",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.int64_t_reduce_dynamic --handoff"
     ],
     [
       "graph_repeat_chain",
@@ -1751,14 +1759,6 @@
     [
       "memory_pool",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.memory_pool --handoff"
-    ],
-    [
-      "view_mapping_subview",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon2:nextsilicon.view_mapping_subview --handoff"
-    ],
-    [
-      "crs_copy_constructor",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.crs_copy_constructor --handoff"
     ]
   ],
   "incremental": [
