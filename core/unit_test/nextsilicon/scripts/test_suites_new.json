@@ -336,6 +336,7 @@
           "mathematical_functions_signbit",
           "mathematical_functions_binary_predicates",
           "mathematical_functions_impl_half_fallback",
+          "mathematical_functions_nextafter_fp16",
           "mathspecialfunc_expint1",
           "mathspecialfunc_cbesselj0y0",
           "mathspecialfunc_cbesselj1y1",
