@@ -61,9 +61,6 @@ class ParallelFor<FunctorType, Kokkos::RangePolicy<Traits...>, Kokkos::OpenMP> {
   execute_parallel() const {
     // prevent bug in NVHPC 21.9/CUDA 11.4 (entering zero iterations loop)
     if (m_policy.begin() >= m_policy.end()) return;
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel for schedule(dynamic KOKKOS_OPENMP_OPTIONAL_CHUNK_SIZE) \
     num_threads(m_instance->thread_pool_size())
     KOKKOS_PRAGMA_IVDEP_IF_ENABLED
@@ -78,9 +75,6 @@ class ParallelFor<FunctorType, Kokkos::RangePolicy<Traits...>, Kokkos::OpenMP> {
   execute_parallel() const {
 // Specifying an chunksize with GCC compiler leads to performance regression
 // with static schedule.
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #ifdef KOKKOS_COMPILER_GNU
 #pragma omp parallel for schedule(static) \
     num_threads(m_instance->thread_pool_size())
@@ -109,9 +103,6 @@ class ParallelFor<FunctorType, Kokkos::RangePolicy<Traits...>, Kokkos::OpenMP> {
     constexpr bool is_dynamic =
         std::is_same<typename Policy::schedule_type::type,
                      Kokkos::Dynamic>::value;
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel num_threads(m_instance->thread_pool_size())
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());
@@ -175,9 +166,6 @@ class ParallelFor<FunctorType, Kokkos::MDRangePolicy<Traits...>,
   typename std::enable_if_t<
       std::is_same_v<typename Policy::schedule_type::type, Kokkos::Dynamic>>
   execute_parallel() const {
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel for schedule(dynamic, 1) \
     num_threads(m_instance->thread_pool_size())
     KOKKOS_PRAGMA_IVDEP_IF_ENABLED
@@ -190,9 +178,6 @@ class ParallelFor<FunctorType, Kokkos::MDRangePolicy<Traits...>,
   std::enable_if_t<
       !std::is_same_v<typename Policy::schedule_type::type, Kokkos::Dynamic>>
   execute_parallel() const {
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel for schedule(static, 1) \
     num_threads(m_instance->thread_pool_size())
     KOKKOS_PRAGMA_IVDEP_IF_ENABLED
@@ -218,9 +203,6 @@ class ParallelFor<FunctorType, Kokkos::MDRangePolicy<Traits...>,
         std::is_same<typename Policy::schedule_type::type,
                      Kokkos::Dynamic>::value;
 
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel num_threads(m_instance->thread_pool_size())
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());
@@ -352,9 +334,6 @@ class ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
       return;
     }
 
-#ifdef __NEXTSILICON__
-#pragma next location(host)
-#endif
 #pragma omp parallel num_threads(m_instance->thread_pool_size())
     {
       HostThreadTeamData& data = *(m_instance->get_thread_data());
