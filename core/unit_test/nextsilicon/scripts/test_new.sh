@@ -773,7 +773,7 @@ _record_test_result() {
     [[ "$actually_ran" == "1" ]] && skipped=$(check_test_skipped "$name" "$group_fixture" "$output_dir")
 
     local contaminated=0
-    [[ "$(check_test_binary_completed "$output_dir")" != "1" ]] && contaminated=1
+    [[ "$batch_size" -gt 1 && "$(check_test_binary_completed "$output_dir")" != "1" ]] && contaminated=1
 
     local diagnosis=""
     [[ "$test_failed" -eq 1 ]] && diagnosis=$(_diagnose_test_result "$name" "$group_fixture" "$output_dir" "$timed_out")

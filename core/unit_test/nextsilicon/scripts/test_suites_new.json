@@ -152,6 +152,118 @@
       }
     }
   },
+  "nightly02": {
+    "no_proj_1": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "tests": {
+        "passing": [
+          "deep_copy_assignable_types_rank_0",
+          "deep_copy_assignable_types_rank_1_half",
+          "deep_copy_assignable_types_rank_1",
+          "deep_copy_assignable_types_rank_2_half",
+          "deep_copy_assignable_types_rank_2",
+          "deep_copy_assignable_types_rank_3_half",
+          "deep_copy_assignable_types_rank_3",
+          "deep_copy_assignable_types_rank_4",
+          "deep_copy_assignable_types_rank_5",
+          "deep_copy_assignable_types_rank_6",
+          "deep_copy_assignable_types_rank_7",
+          "deep_copy_assignable_types_rank_8",
+          "deep_copy_narrowing_rank_0",
+          "deep_copy_narrowing_rank_1",
+          "deep_copy_narrowing_rank_2",
+          "deep_copy_narrowing_rank_3",
+          "deep_copy_narrowing_rank_4",
+          "deep_copy_narrowing_rank_5",
+          "deep_copy_narrowing_rank_6",
+          "deep_copy_narrowing_rank_7",
+          "deep_copy_narrowing_rank_8"
+        ]
+      }
+    },
+    "no_proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "tests": {
+        "passing": [
+          "execution_space_fence_on_destruction",
+          "execution_space_moved_from",
+          "functor_analysis",
+          "host_shared_ptr_get",
+          "host_shared_ptr_use_count",
+          "node_props_device_handle_label",
+          "node_props_device_handle",
+          "node_props_empty",
+          "node_props_get_property",
+          "node_props_label_device_handle",
+          "node_props_label",
+          "node_props_with_properties_if_unset",
+          "when_all_type"
+        ]
+      }
+    },
+    "proj_1": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 120,
+        "slots": 60
+      },
+      "tests": {
+        "passing": [
+          "crs_copy_constructor",
+          "crs_count_fill",
+          "deep_copy_alignment",
+          "deep_copy_conversion",
+          "exec_space_thread_safety_mdrange_reduce",
+          "exec_space_thread_safety_mdrange",
+          "exec_space_thread_safety_range_reduce",
+          "exec_space_thread_safety_range_scan",
+          "exec_space_thread_safety_range",
+          "exec_space_thread_safety_team_policy",
+          "execution_space_as_class_data_member",
+          "graph_then_tag",
+          "graph_then",
+          "mixed_then_host_device_nodes",
+          "partitioning_by_args",
+          "partitioning_by_vector"
+        ],
+        "skipped": [
+          "graph_capture",
+          "graph_force_global_launch",
+          "graph_repeat_chain"
+        ]
+      }
+    },
+    "proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "mills": 144,
+        "slots": 4
+      },
+      "timeout": {
+        "e2e": 1800
+      },
+      "tests": {
+        "passing": [
+          "host_shared_ptr_dereference_on_device",
+          "host_shared_ptr_special_members_on_device",
+          "join_backward_compatibility"
+        ],
+        "failing": [
+          "host_shared_ptr_tracking",
+          "local_deepcopy_rangepolicy_layoutleft",
+          "local_deepcopy_rangepolicy_layoutright",
+          "local_deepcopy_teampolicy_layoutleft",
+          "local_deepcopy_teampolicy_layoutright"
+        ]
+      }
+    }
+  },
   "nightly03": {
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
