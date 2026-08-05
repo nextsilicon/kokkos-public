@@ -261,6 +261,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args --handoff"
     ],
     [
+      "partitioning_by_args_with_structured_bindings",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args_with_structured_bindings --handoff"
+    ],
+    [
       "partitioning_by_vector",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_vector --handoff"
     ],
@@ -1685,10 +1689,6 @@
     [
       "mdspan_space_aware_accessor_invalid_access_from_device",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon_DeathTest.mdspan_space_aware_accessor_invalid_access_from_device --handoff"
-    ],
-    [
-      "partitioning_by_args_with_structured_bindings",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.partitioning_by_args_with_structured_bindings --handoff"
     ],
     [
       "graph_capture",
