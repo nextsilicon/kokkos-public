@@ -16,6 +16,7 @@ import groovy.transform.Field
 @Field def ALL_TEST_SUITES = [
     // suite_name to is_maverick_needed mapping
     prhead:   false,
+    pre_merge: true,
     nightly01: true,
     nightly02: true,
     nightly03: true,
@@ -289,11 +290,15 @@ def specForPRHead() {
 def specForCyclic() {
     // only one nightly run with all "nightly*" for now
     TEST_SUITES_TO_RUN_NOW = [
-        "nightly1",
-        "nightly2",
-        "nightly3",
-        "nightly4",
-        "nightly5",
+        "nightly01",
+        "nightly02",
+        "nightly03",
+        "nightly04",
+        "nightly05",
+        "nightly06",
+        "nightly07",
+        "nightly08",
+        "nightly09",
         "nightly_death",
     ]
 }

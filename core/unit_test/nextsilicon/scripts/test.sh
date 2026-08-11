@@ -29,7 +29,14 @@ done
 if [[ "$suite" == "pre_merge" ]] || \
     [[ "$suite" == "nightly01" ]] || \
     [[ "$suite" == "nightly02" ]] || \
-    [[ "$suite" == "nightly03" ]]; then
+    [[ "$suite" == "nightly03" ]] || \
+    [[ "$suite" == "nightly04" ]] || \
+    [[ "$suite" == "nightly05" ]] || \
+    [[ "$suite" == "nightly06" ]] || \
+    [[ "$suite" == "nightly07" ]] || \
+    [[ "$suite" == "nightly08" ]] || \
+    [[ "$suite" == "nightly09" ]] || \
+    [[ "$suite" == "nightly_death" ]]; then
     exec "$NEW_SCRIPT" "$@" --quiet
 else
     exec "$OLD_SCRIPT" "$@"
