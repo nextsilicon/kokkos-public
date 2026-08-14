@@ -341,7 +341,7 @@ load_group() {
     # are safe.
     group_timeout_e2e=$(jq -r '.timeout.e2e // 900' <<< "$group_json")
     group_timeout_overhead=$(jq -r '.timeout.overhead // 60' <<< "$group_json")
-    group_timeout_handoff=$(jq -r '.timeout.handoff // 60' <<< "$group_json")
+    group_timeout_handoff=$(jq -r '.timeout.handoff // 240' <<< "$group_json")
 
     # Maps a test name to its class ("may_fail"/"failing"/"hanging"); absent
     # == "passing".

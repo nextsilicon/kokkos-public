@@ -337,14 +337,14 @@
           "mathematical_functions_isfinite",
           "mathematical_functions_isinf",
           "mathematical_functions_isnan",
+          "mathematical_functions_modf",
           "mathematical_functions_nearest_interger_floating_point_operations",
           "mathematical_functions_non_standard",
           "mathematical_functions_remainder_function"
         ],
         "failing": [
           "mathematical_functions_error_and_gamma_functions",
-          "mathematical_functions_exponential_functions",
-          "mathematical_functions_modf"
+          "mathematical_functions_exponential_functions"
         ]
       }
     },
@@ -396,7 +396,7 @@
         ],
         "skipped": [
           "md_range_policy_default_tiles_respect_launch_bounds",
-          "viewctorprop_view_allocate_without_initializing_backward_compatility"
+          "viewctorpop_view_allocate_without_initializing_backward_compatility"
         ]
       }
     },
@@ -481,9 +481,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "timeout": {
-        "handoff": 300
-      },
       "fom": {
         "mills": 192,
         "slots": 96
@@ -1149,6 +1146,61 @@
       "tests": {
         "failing": [
           "execution_policy_with_default_execution_space_instance"
+        ]
+      }
+    }
+  },
+  "incremental": {
+    "no_proj": {
+      "executable": "Kokkos_IncrementalTest_NEXTSILICON",
+      "fixture": "NEXTSILICON",
+      "parallel": false,
+      "tests": {
+        "passing": [
+          "IncrTest_01_execspace_typedef",
+          "IncrTest_01_execspace",
+          "IncrTest_02_AtomicExchange",
+          "IncrTest_02_AtomicAdd",
+          "IncrTest_02_AtomicSub",
+          "IncrTest_03a_memspace_malloc",
+          "IncrTest_03b_memspace_free"
+        ]
+      }
+    },
+    "proj": {
+      "executable": "Kokkos_IncrementalTest_NEXTSILICON",
+      "fixture": "NEXTSILICON",
+      "handoff": true,
+      "parallel": false,
+      "fom": {
+        "mills": 76,
+        "slots": 38
+      },
+      "tests": {
+        "passing": [
+          "IncrTest_04_simple_parallelFor",
+          "IncrTest_04_RangePolicy_parallelFor",
+          "IncrTest_05_reduction",
+          "IncrTest_06_mdrange2D",
+          "IncrTest_06_mdrange3D",
+          "IncrTest_06_mdrange4D",
+          "IncrTest_08_deep_copy_2D",
+          "IncrTest_08_deep_copy_3D",
+          "IncrTest_08_deep_copy_4D",
+          "IncrTest_10_Hierarchical_Basics",
+          "IncrTest_11a_Hierarchical_ForLoop",
+          "IncrTest_11b_Hierarchical_ForLoop",
+          "IncrTest_11c_Hierarchical_ForLoop",
+          "IncrTest_12b_TeamScratch",
+          "IncrTest_13a_Hierarchical_Red",
+          "IncrTest_13b_Hierarchical_Red",
+          "IncrTest_13c_Hierarchical_Red",
+          "incr_14_MDrangeReduce",
+          "IncrTest_16_parallelscan",
+          "incr_17_atomicView"
+        ],
+        "failing": [
+          "IncrTest_12a_ThreadScratch"
         ]
       }
     }
