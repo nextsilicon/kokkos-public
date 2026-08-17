@@ -14,8 +14,9 @@ testing/
 /out/mytest
 CMakeUserPresets.json
 
-# build directories in source tree
+# build and install directories in source tree
 /build/*
+/install/*
 
 # IDE-specific files/folders
 ## VSCode
@@ -24,3 +25,5 @@ CMakeUserPresets.json
 /CMakeLists.txt.user*
 ## clangd configuration
 .clangd
+
+*.next-saved-state

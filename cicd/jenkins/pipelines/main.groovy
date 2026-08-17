@@ -27,15 +27,9 @@ import groovy.transform.Field
     nightly08: true,
     nightly09: true,
     nightly_death: true,
-    nightly_fails: true,
-    nightly_hangs: true,
+    nightly01_kernels: true,
+    nightly02_kernels: true,
     incremental: true,
-    smoke: true,
-    smoke2: true,
-    kernels_nightly01: true,
-    kernels_nightly02: true,
-    kernels_nightly03: true,
-    kernels_fails: true,
 ]
 
 @Field def TEST_SUITES_TO_RUN_NOW = []

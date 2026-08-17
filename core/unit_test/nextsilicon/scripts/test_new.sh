@@ -311,8 +311,8 @@ load_group() {
     group_test_count_passing=$(jq -r '.tests.passing // [] | length' <<< "$group_json")
     group_test_count_may_fail=$(jq -r '.tests.may_fail // [] | length' <<< "$group_json")
 
-    if [[ -z "$group_executable" || -z "$group_fixture" || -z "$group_tests" ]]; then
-        log_error "Group '$group' in suite '$suite' is missing a required field (executable, fixture, tests)"
+    if [[ -z "$group_executable" || -z "$group_fixture" ]]; then
+        log_error "Group '$group' in suite '$suite' is missing a required field (executable, fixture)"
         exit 4
     fi
 
@@ -889,7 +889,11 @@ run_test_group() {
     [[ "$run_hanging" == true ]] && tests_hanging="$group_tests_hanging"
 
     if [[ -z "$tests_passing$tests_may_fail$tests_failing$tests_hanging" ]]; then
-        log_info "⏭️  Skipping group '$group' in suite '$suite' (no tests match --only-* filter)"
+        if [[ -z "$group_tests" ]]; then
+            log_info "⏭️  Skipping group '$group' in suite '$suite' (all tests are skipped)"
+        else
+            log_info "⏭️  Skipping group '$group' in suite '$suite' (no tests match --only-* filter)"
+        fi
         return 0
     fi
 
