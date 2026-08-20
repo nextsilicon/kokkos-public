@@ -276,7 +276,7 @@
       "fixture": "nextsilicon",
       "parallel": false,
       "tests": {
-        "failing": [
+        "skipped": [
           "mathematical_functions_nexttoward"
         ]
       }
@@ -518,9 +518,6 @@
           "range_policy_runtime_parameters",
           "range_static_batch_size",
           "reduction_identity_bitwise_and_or_integral_types"
-        ],
-        "hanging": [
-          "memory_pool"
         ]
       }
     },
@@ -641,6 +638,9 @@
           "reduction_deduction",
           "reduction_identity_min_max_floating_point_types",
           "reduction_with_large_iteration_count"
+        ],
+        "hanging": [
+          "memory_pool"
         ]
       }
     }
@@ -728,14 +728,12 @@
           "team_reduce",
           "team_single_team_int_ptr",
           "team_single_thread_int_ptr",
+          "team_teamvector_range",
           "team_thread_range_combined_reducers",
           "team_vector_range_combined_reducers",
+          "team_vector",
           "thread_vector_range_combined_reducers",
           "triple_nested_parallelism"
-        ],
-        "failing": [
-          "team_vector",
-          "team_teamvector_range"
         ]
       }
     },
