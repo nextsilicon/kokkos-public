@@ -326,6 +326,9 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
+      "timeout": {
+        "e2e": 2400
+      },
       "tests": {
         "passing": [
           "mathematical_functions_absolute_value",
