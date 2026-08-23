@@ -102,6 +102,14 @@ HANDOFF_TIMEOUT=""
 
 PASS_THROUGH_ARGS=() # Arguments after -- to forward to each test executable (non-gtest binaries mainly)
 
+if [ -f "${NEXT_HOME}/$(uname -m)/bin/next_toolchain_version.txt" ]; then
+    # Multi-arch (new)
+    __next_home_native="${NEXT_HOME}/$(uname -m)"
+else
+    # Legacy
+    __next_home_native="${NEXT_HOME}"
+fi
+
 # Parse command line arguments
 parse_args() {
     while [[ $# -gt 0 ]]; do
@@ -466,7 +474,7 @@ merge_config() {
     log_info "Merging ${config_type} patch..." >&2
 
     local patched_conf="$output_dir/$output_filename"
-    local merge_script="${NEXT_HOME}/bin/merge_runtime_conf.py"
+    local merge_script="${__next_home_native}/bin/merge_runtime_conf.py"
 
     if [[ ! -f "$merge_script" ]]; then
         log_error "merge_runtime_conf.py not found at:[$merge_script]"

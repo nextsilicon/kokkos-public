@@ -13,6 +13,13 @@ if [ -z "${NEXT_HOME}" ]; then
     echo "Error: NEXT_HOME environment variable is not set"
     exit 1
 fi
+if [ -f "${NEXT_HOME}/$(uname -m)/bin/next_toolchain_version.txt" ]; then
+    # Multi-arch (new)
+    __next_home_native="${NEXT_HOME}/$(uname -m)"
+else
+    # Legacy
+    __next_home_native="${NEXT_HOME}"
+fi
 
 # Source logging utilities
 source "$(dirname "${BASH_SOURCE[0]}")/log_utils.sh"
@@ -47,9 +54,9 @@ GRAY=$'\033[0;90m'  # Medium gray (bright black)
 NC=$'\033[0m'       # No Color (reset)
 
 # Constants
-NEXT_LOADER="${NEXT_HOME}/bin/nextloader"
-NEXT_CLI="${NEXT_HOME}/bin/nextcli"
-NEXT_SYSTEMD="${NEXT_HOME}/bin/nextsystemd"
+NEXT_LOADER="${__next_home_native}/bin/nextloader"
+NEXT_CLI="${__next_home_native}/bin/nextcli"
+NEXT_SYSTEMD="${__next_home_native}/bin/nextsystemd"
 LOADER_SEPARATOR="--"
 CFG_FILE_ARG="--cfg-file"
 LOG_CFG_ARG="--log-cfg"

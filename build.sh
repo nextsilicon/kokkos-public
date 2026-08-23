@@ -41,8 +41,22 @@ build_kokkos()
 {
     SECONDS=0
 
+    if [ -z "$NEXT_HOME" ]; then
+        echo "\$NEXT_HOME is not defined! please install NextSilicon tools properly"
+        return 1;
+    fi
+    local __next_home_native
+    if [ -f "${NEXT_HOME}/$(uname -m)/bin/next_toolchain_version.txt" ]; then
+        # Multi-arch (new)
+        __next_home_native="${NEXT_HOME}/$(uname -m)"
+    else
+        # Legacy
+        __next_home_native="${NEXT_HOME}"
+    fi
+    echo "Native NEXT_HOME path is set to '$__next_home_native'"
+
     local __build_dir="build"
-    local __install_dir="$NEXT_HOME"
+    local __install_dir="$__next_home_native"
     local __build_type="RelWithDebInfo"
     local __verbose=""
     local __build_tests="OFF"
@@ -120,15 +134,11 @@ build_kokkos()
     done
 
     ## verify compiler exists
-    if [ ! -n "$NEXT_HOME" ]; then
-        echo "\$NEXT_HOME is not defined! please install NextSilicon tools properly"
-        return 1;
-    fi
-    if [[ ! -f "$NEXT_HOME/bin/nextcc"       ||
-          ! -f "$NEXT_HOME/bin/nextcxx"      ||
-          ! -f "$NEXT_HOME/llvm/bin/llvm-ar" ||
-          ! -f "$NEXT_HOME/llvm/bin/llvm-ranlib" ]]; then
-         echo "Cannot find compiler bins under $NEXT_HOME/bin and $NEXT_HOME/llvm"
+    if [[ ! -f "$__next_home_native/bin/nextcc"       ||
+          ! -f "$__next_home_native/bin/nextcxx"      ||
+          ! -f "$__next_home_native/llvm/bin/llvm-ar" ||
+          ! -f "$__next_home_native/llvm/bin/llvm-ranlib" ]]; then
+         echo "Cannot find compiler bins under $__next_home_native/bin and $__next_home_native/llvm"
          return 1;
     fi
 
@@ -142,7 +152,7 @@ build_kokkos()
     fi
 
     cmake -S . -B "$__build_path"  \
-        -DCMAKE_TOOLCHAIN_FILE="$NEXT_HOME/share/cmake/Modules/next-toolchain.cmake" \
+        -DCMAKE_TOOLCHAIN_FILE="$__next_home_native/share/cmake/Modules/next-toolchain.cmake" \
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DCMAKE_BUILD_TYPE=$__build_type \
         -DCMAKE_INSTALL_PREFIX="$__install_path" \
@@ -167,7 +177,7 @@ build_kokkos()
     local __nexthome_abs_path
     local __kokkos_src_abs_path
     local __kokkos_build_abs_path
-    __nexthome_abs_path="$(realpath -s "$NEXT_HOME")"
+    __nexthome_abs_path="$(realpath -s "$__next_home_native")"
     __kokkos_src_abs_path="$(realpath -s "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)")"
     __kokkos_build_abs_path="$(realpath -s "$__build_dir")"
 

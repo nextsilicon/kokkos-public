@@ -1,4 +1,4 @@
-@Library('nextci@multiplyrun') _
+@Library('nextci@master') _
 
 import groovy.transform.Field
 
