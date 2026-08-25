@@ -63,7 +63,6 @@
           "test_block_deduction_bug_pr_3103"
         ],
         "failing": [
-          "atomic_operations_complexdouble",
           "atomic_operations_complexfloat",
           "atomic_operations_double",
           "atomic_operations_float",
@@ -100,13 +99,17 @@
         "mills": 106,
         "slots": 53
       },
+      "timeout": {
+        "e2e": 1800
+      },
       "tests": {
         "passing": [
         ],
         "failing": [
           "atomic_operations_long",
           "atomic_operations_longlong",
-          "atomic_operations_unsignedlong"
+          "atomic_operations_unsignedlong",
+          "atomic_operations_complexdouble"
         ]
       }
     },
@@ -873,8 +876,18 @@
           "view_api_b",
           "view_api_c",
           "view_api_d"
-        ],
-        "hanging": [
+        ]
+      }
+    },
+    "proj_3": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon2",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "timeout": {
+        "e2e": 1800
+      },
+      "tests": {
+        "passing": [
           "multi_level_scratch"
         ]
       }
