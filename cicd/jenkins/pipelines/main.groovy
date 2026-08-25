@@ -78,14 +78,14 @@ def doStages(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, Boolean with
     }
 
     stage('Download and Install sw-kit') {
-        // Grab the newest nightly sw-kit built from nextutils master, regardless of its
-        // testing status (untested/verified/unstable/stable), skipping only broken- kits.
+        // Grab the newest nightly sw-kit built from nextutils master.
+        // Skip broken- and ai- prefixed kits; accept unstable-, untested-, stable-, verified-.
         // Selection is by the trailing build id
         sh label: "Downloading latest sw-kit for ${PLATFORM}, version ${runtime_version}",
            script: """
         latest_kit=\$(cing-artifactory search -pattern 'generic-repo/nextsilicon-files/swkits/nightly/${PLATFORM}/${runtime_version}/*next-sw-kit-${PLATFORM}-${runtime_version}-*.sh' 2>&1 \\
             | grep -oE '[^ ]*next-sw-kit-[^ ]*\\.sh' \\
-            | grep -v '/broken-' \\
+            | grep -vE '/(broken|ai)-' \\
             | sed -E 's/.*-([0-9]+)\\.sh\$/\\1 &/' \\
             | sort -n | tail -1 | cut -d' ' -f2)
         if [ -z "\${latest_kit}" ]; then
