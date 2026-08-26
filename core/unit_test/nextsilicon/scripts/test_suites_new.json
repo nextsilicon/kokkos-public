@@ -18,7 +18,7 @@
           "basic_view_atomic_accessor",
           "view_api_c",
           "view_subview_3d_from_5d_right_atomic",
-          "view_test_unmanaged_subview_reset"
+          "team_teamvector_range"
         ]
       }
     }
@@ -628,7 +628,7 @@
           "reduction_identity_min_max_floating_point_types",
           "reduction_with_large_iteration_count"
         ],
-        "hanging": [
+        "skipped": [
           "memory_pool"
         ]
       }
