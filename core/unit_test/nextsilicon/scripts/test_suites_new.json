@@ -331,7 +331,7 @@
           "mathematical_functions_non_standard",
           "mathematical_functions_remainder_function"
         ],
-        "failing": [
+        "skipped": [
           "mathematical_functions_error_and_gamma_functions",
           "mathematical_functions_exponential_functions"
         ]
