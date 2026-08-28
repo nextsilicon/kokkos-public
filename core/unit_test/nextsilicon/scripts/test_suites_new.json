@@ -18,7 +18,7 @@
           "basic_view_atomic_accessor",
           "view_api_c",
           "view_subview_3d_from_5d_right_atomic",
-          "view_test_unmanaged_subview_reset"
+          "team_teamvector_range"
         ]
       }
     }
@@ -40,8 +40,9 @@
           "complex_operations_arithmetic_types_overloads",
           "execution_policy_occupancy_and_hint"
         ],
-        "failing": [
-          "kokkos_printf"
+        "skipped": [
+          "kokkos_printf",
+          "mathematical_functions_nexttoward"
         ]
       }
     },
@@ -55,18 +56,16 @@
       },
       "tests": {
         "passing": [
+          "atomic_operations_complexfloat",
+          "atomic_operations_double",
+          "atomic_operations_float",
+          "atomic_operations_unsigned",
           "complex_basic_math",
           "complex_construction",
           "complex_issue_3865",
           "complex_special_funtions",
           "complex_structured_bindings",
           "test_block_deduction_bug_pr_3103"
-        ],
-        "failing": [
-          "atomic_operations_complexfloat",
-          "atomic_operations_double",
-          "atomic_operations_float",
-          "atomic_operations_unsigned"
         ]
       }
     },
@@ -80,14 +79,12 @@
       },
       "tests": {
         "passing": [
+          "atomic_operations_int",
+          "atomic_operations_int16",
+          "atomic_operations_int8",
           "atomic_shared",
           "atomic_view_api",
           "atomics_tpetra_max_abs"
-        ],
-        "failing": [
-          "atomic_operations_int",
-          "atomic_operations_int16",
-          "atomic_operations_int8"
         ]
       }
     },
@@ -104,8 +101,6 @@
       },
       "tests": {
         "passing": [
-        ],
-        "failing": [
           "atomic_operations_long",
           "atomic_operations_longlong",
           "atomic_operations_unsignedlong",
@@ -124,9 +119,7 @@
       "tests": {
         "passing": [
           "atomic_views_integral",
-          "atomic_views_nonintegral"
-        ],
-        "failing": [
+          "atomic_views_nonintegral",
           "atomics"
         ]
       }
@@ -261,10 +254,10 @@
         "passing": [
           "host_shared_ptr_dereference_on_device",
           "host_shared_ptr_special_members_on_device",
+          "host_shared_ptr_tracking",
           "join_backward_compatibility"
         ],
         "failing": [
-          "host_shared_ptr_tracking",
           "local_deepcopy_rangepolicy_layoutleft",
           "local_deepcopy_rangepolicy_layoutright",
           "local_deepcopy_teampolicy_layoutleft",
@@ -274,16 +267,6 @@
     }
   },
   "nightly03": {
-    "no_proj": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
-      "fixture": "nextsilicon",
-      "parallel": false,
-      "tests": {
-        "skipped": [
-          "mathematical_functions_nexttoward"
-        ]
-      }
-    },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
@@ -421,12 +404,12 @@
           "mdrange_array_reduce",
           "mdrange_large_deep_copy",
           "mdrange_neg_idx",
+          "mdrange_parallel_reduce_primitive_types",
           "mdrange_scalar",
           "mdspan_atomic_accessor",
           "mdspan_minimal_functional"
         ],
-        "failing": [
-          "mdrange_parallel_reduce_primitive_types",
+        "skipped": [
           "mdspan_space_aware_accessor_invalid_access_from_device"
         ]
       }
@@ -645,7 +628,7 @@
           "reduction_identity_min_max_floating_point_types",
           "reduction_with_large_iteration_count"
         ],
-        "hanging": [
+        "skipped": [
           "memory_pool"
         ]
       }
@@ -845,12 +828,10 @@
           "team_long_array_reduce",
           "team_long_reduce",
           "team_parallel_dummy_with_reducer_and_scratch_space",
+          "team_reduction_scan",
           "team_scan_ret_val",
           "team_scan",
           "team_shared_request"
-        ],
-        "failing": [
-          "team_reduction_scan"
         ]
       }
     },
@@ -1112,7 +1093,7 @@
           "range_policy_invalid_bounds",
           "range_policy_round_trip_conversion_fires"
         ],
-        "failing": [
+        "skipped": [
           "abort_from_device",
           "mdspan_space_aware_accessor_invalid_access_from_device"
         ]
@@ -1158,7 +1139,7 @@
       "handoff": true,
       "parallel": false,
       "tests": {
-        "failing": [
+        "skipped": [
           "execution_policy_with_default_execution_space_instance"
         ]
       }
@@ -1215,6 +1196,92 @@
         ],
         "failing": [
           "IncrTest_12a_ThreadScratch"
+        ]
+      }
+    }
+  },
+  "nightly01_kernels": {
+    "proj_blas_1": {
+      "executable": "KokkosKernels_blas_nextsilicon",
+      "fixture": "nextsilicon_test",
+      "handoff": true,
+      "fom": {
+        "mills": 34,
+        "slots": 17
+      },
+      "tests": {
+        "passing": [
+          "dot_double",
+          "dot_mv_double",
+          "mult_double",
+          "mult_mv_double",
+          "nrm2_double",
+          "nrm2_mv_double",
+          "scal_double",
+          "scal_mv_double",
+          "update_double",
+          "update_mv_double"
+        ]
+      }
+    },
+    "proj_blas_2": {
+      "executable": "KokkosKernels_blas_nextsilicon",
+      "fixture": "nextsilicon_test",
+      "handoff": true,
+      "fom": {
+        "mills": 110,
+        "slots": 55
+      },
+      "tests": {
+        "passing": [
+          "axpby_mv_double",
+          "axpby_mv_unification_double",
+          "axpby_unification_double"
+        ]
+      }
+    },
+    "proj_sparse_1": {
+      "executable": "KokkosKernels_sparse_nextsilicon",
+      "fixture": "nextsilicon_test",
+      "handoff": true,
+      "parallel": false,
+      "fom": {
+        "mills": 82,
+        "slots": 41
+      },
+      "tests": {
+        "passing": [
+          "sparse_transpose_bsr_matrix",
+          "sparse_transpose_graph",
+          "sparse_transpose_matrix"
+        ]
+      }
+    }
+  },
+  "nightly02_kernels": {
+    "proj_sparse_1": {
+      "executable": "KokkosKernels_sparse_nextsilicon",
+      "fixture": "nextsilicon_test",
+      "handoff": true,
+      "parallel": false,
+      "timeout": {
+        "e2e": 3600,
+        "handoff": 2400
+      },
+      "fom": {
+        "mills": 414,
+        "slots": 156
+      },
+      "tests": {
+        "passing": [
+          "sparse_spgemm_double_int_int_TestDevice",
+          "sparse_spmv_double_int_int_TestDevice",
+          "sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice",
+          "sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice",
+          "sparse_spmv_struct_double_int_int_TestDevice"
+        ],
+        "hanging": [
+          "sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice"
         ]
       }
     }

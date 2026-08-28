@@ -720,6 +720,12 @@ if(KOKKOS_ENABLE_NEXTSILICON)
   kokkos_add_executable_and_test(
     CoreUnitTest_NextSiliconParallelScan SOURCES UnitTestMainInit.cpp nextsilicon/TestNextSilicon_Scan.cpp
   )
+  if(KOKKOS_ENABLE_OPENMP)
+    kokkos_add_executable_and_test(
+      CoreUnitTest_NextSiliconMixedExecspaceHandoff SOURCES UnitTestMainInit.cpp
+      nextsilicon/TestNextSilicon_Mixed_Execspace_Handoff.cpp
+    )
+  endif()
 
   kokkos_add_executable_and_test(CoreUnitTest_NextSilicon1 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES1})
   kokkos_add_executable_and_test(CoreUnitTest_NextSilicon2 SOURCES UnitTestMainInit.cpp ${NextSilicon_SOURCES2})
@@ -733,7 +739,7 @@ if(KOKKOS_ENABLE_NEXTSILICON)
       ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_Reductions.cpp
       ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_ParallelScanRangePolicy.cpp
       ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_SubView_c11.cpp
-      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_SubView_c13.cpp
+      ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_TeamVectorRange.cpp
       ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_View_BasicView.cpp
       ${CMAKE_CURRENT_BINARY_DIR}/nextsilicon/TestNextSilicon_ViewAPI_c.cpp
   )

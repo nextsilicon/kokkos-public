@@ -37,6 +37,8 @@ if [[ "$suite" == "pre_merge" ]] || \
     [[ "$suite" == "nightly08" ]] || \
     [[ "$suite" == "nightly09" ]] || \
     [[ "$suite" == "nightly_death" ]] || \
+    [[ "$suite" == "nightly01_kernels" ]] || \
+    [[ "$suite" == "nightly02_kernels" ]] || \
     [[ "$suite" == "incremental" ]]; then
     exec "$NEW_SCRIPT" "$@" --quiet
 else

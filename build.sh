@@ -160,14 +160,14 @@ build_kokkos()
         -DKokkos_ENABLE_TESTS=$__build_tests \
         -DKokkos_ENABLE_SERIAL=ON  \
         -DKokkos_ENABLE_NEXTSILICON=ON \
-        -DKokkos_ENABLE_OPENMP=OFF \
+        -DKokkos_ENABLE_OPENMP=ON \
         -DKokkos_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS=ON \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
         -DKokkos_ENABLE_IMPL_VIEW_LEGACY=$__legacy_view \
         -DKokkos_ENABLE_COMPILER_WARNINGS=ON \
-        -DCMAKE_CXX_FLAGS="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type" \
+        -DCMAKE_CXX_FLAGS="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type -fopenmp-host-default" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
     local __available_threads
