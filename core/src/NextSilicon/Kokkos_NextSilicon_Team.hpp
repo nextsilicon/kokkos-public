@@ -7,8 +7,10 @@
 #include <Kokkos_BitManipulation.hpp>
 #include <Kokkos_ExecPolicy.hpp>
 #include <NextSilicon/Kokkos_NextSilicon.hpp>
+#include <impl/Kokkos_Error.hpp>
 
 #include <iostream>
+#include <sstream>
 
 //----------------------------------------------------------------------------
 //----------------------------------------------------------------------------
@@ -203,11 +205,13 @@ class TeamPolicyInternal<Kokkos::Experimental::NextSilicon, Properties...>
   }
   bool impl_auto_vector_length() const { return false; }
   void impl_set_team_size(const int size) {
-    if (NextSiliconTeamMember::TEAM_SIZE != size) {
-      std::cerr
-          << "Kokkos::Impl::NextSiliconTeamMember::impl_set_team_size WARNING: "
-          << "Requested team size " << size << " is not "
-          << NextSiliconTeamMember::TEAM_SIZE << ". Ignored.\n";
+    if (size > NextSiliconTeamMember::TEAM_SIZE) {
+      std::stringstream error;
+      error
+          << "Kokkos::TeamPolicy<NextSilicon>: Requested too large team size. "
+             "Requested: "
+          << size << ", Maximum: " << NextSiliconTeamMember::TEAM_SIZE;
+      Kokkos::Impl::throw_runtime_exception(error.str());
     }
   }
   void impl_set_vector_length(const int length) {

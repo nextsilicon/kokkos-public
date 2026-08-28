@@ -289,9 +289,6 @@ void test_exceed_max_team_size() {
 }
 
 TEST(TEST_CATEGORY_DEATH, exceed_max_team_size) {
-#ifdef KOKKOS_ENABLE_NEXTSILICON
-  GTEST_SKIP() << "FIXME_NEXTSILICON: fix team size";
-#endif
   ::testing::FLAGS_gtest_death_test_style = "threadsafe";
   test_exceed_max_team_size();
 }
