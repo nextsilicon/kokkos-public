@@ -9,6 +9,7 @@
 #include <NextSilicon/Kokkos_NextSilicon_Macros.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_ParallelReduce.hpp>
 #include <mutex>
+#include <sstream>
 
 template <typename Functor, typename ReducerValueType>
 class NextSiliconParallelReduceTeamPolicyFunctor {
@@ -83,7 +84,28 @@ class Kokkos::Impl::ParallelReduce<CombinedFunctorReducerType,
         m_result_ptr(arg_result_view.data()),
         m_result_ptr_on_device(
             MemorySpaceAccess<Kokkos::Experimental::NextSiliconSpace,
-                              typename ViewType::memory_space>::accessible) {}
+                              typename ViewType::memory_space>::accessible) {
+    // Team size is always 1 on the NextSilicon backend.
+    const size_t level0_scratch =
+        m_policy.scratch_size(0, 1 /* team size */) +
+        FunctorTeamShmemSize<FunctorType>::value(
+            m_functor_reducer.get_functor(), 1 /* team size */);
+    if (level0_scratch > static_cast<size_t>(Policy::scratch_size_max(0))) {
+      std::stringstream error;
+      error << "Kokkos::parallel_reduce<NextSilicon>: Requested too much "
+               "scratch memory on level 0. Requested: "
+            << level0_scratch << ", Maximum: " << Policy::scratch_size_max(0);
+      Kokkos::Impl::throw_runtime_exception(error.str());
+    }
+    const size_t level1_scratch = m_policy.scratch_size(1, 1 /* team size */);
+    if (level1_scratch > static_cast<size_t>(Policy::scratch_size_max(1))) {
+      std::stringstream error;
+      error << "Kokkos::parallel_reduce<NextSilicon>: Requested too much "
+               "scratch memory on level 1. Requested: "
+            << level1_scratch << ", Maximum: " << Policy::scratch_size_max(1);
+      Kokkos::Impl::throw_runtime_exception(error.str());
+    }
+  }
 
   void execute() const {
     // Acquire the device for potential handoff before kernel execution begins

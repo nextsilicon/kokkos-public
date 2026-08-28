@@ -24,6 +24,7 @@ The vector rank of a hardware thread is T % N
 #include <NextSilicon/Kokkos_NextSilicon_FunctorAdapter.hpp>
 #include <NextSilicon/Kokkos_NextSilicon_Instance.hpp>
 #include <mutex>
+#include <sstream>
 
 template <typename Member, typename LeagueIndexType, typename Functor>
 class NextSiliconParallelForTeamPolicyFunctor {
@@ -111,7 +112,27 @@ class Kokkos::Impl::ParallelFor<FunctorType, Kokkos::TeamPolicy<Properties...>,
   }
 
   inline ParallelFor(const FunctorType& arg_functor, Policy arg_policy)
-      : m_functor(arg_functor), m_policy(arg_policy) {}
+      : m_functor(arg_functor), m_policy(arg_policy) {
+    // Team size is always 1 on the NextSilicon backend.
+    const size_t level0_scratch =
+        m_policy.scratch_size(0, 1 /* team size */) +
+        FunctorTeamShmemSize<FunctorType>::value(m_functor, 1 /* team size */);
+    if (level0_scratch > static_cast<size_t>(Policy::scratch_size_max(0))) {
+      std::stringstream error;
+      error << "Kokkos::parallel_for<NextSilicon>: Requested too much scratch "
+               "memory on level 0. Requested: "
+            << level0_scratch << ", Maximum: " << Policy::scratch_size_max(0);
+      Kokkos::Impl::throw_runtime_exception(error.str());
+    }
+    const size_t level1_scratch = m_policy.scratch_size(1, 1 /* team size */);
+    if (level1_scratch > static_cast<size_t>(Policy::scratch_size_max(1))) {
+      std::stringstream error;
+      error << "Kokkos::parallel_for<NextSilicon>: Requested too much scratch "
+               "memory on level 1. Requested: "
+            << level1_scratch << ", Maximum: " << Policy::scratch_size_max(1);
+      Kokkos::Impl::throw_runtime_exception(error.str());
+    }
+  }
 };
 
 namespace Kokkos {
