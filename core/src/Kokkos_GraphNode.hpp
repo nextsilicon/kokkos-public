@@ -361,6 +361,56 @@ class GraphNodeRef {
   }
 #endif
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // Kept separate from the CUDA/HIP/SYCL chain above rather than folded into
+  // it: those backends record into a native graph object and hand it a native
+  // stream, whereas NextSilicon uses the default (eager replay) GraphImpl and
+  // only has to remember the instance the user captured with. See
+  // Kokkos_NextSilicon_GraphNodeKernel.hpp.
+  template <
+      class Functor,
+      typename = std::enable_if_t<std::is_invocable_r_v<
+          void, const std::remove_cvref_t<Functor>, const ExecutionSpace&>>>
+  auto nextsilicon_capture(const ExecutionSpace& exec,
+                           Functor&& functor) const {
+    if constexpr (std::is_same_v<ExecutionSpace,
+                                 Kokkos::Experimental::NextSilicon>) {
+      using capture_t =
+          Kokkos::Impl::GraphNodeCaptureImpl<ExecutionSpace,
+                                             std::remove_cvref_t<Functor>>;
+      using return_t = GraphNodeRef<ExecutionSpace, capture_t, GraphNodeRef>;
+
+      auto graph_ptr = m_graph_impl.lock();
+      KOKKOS_EXPECTS(bool(graph_ptr))
+
+      auto rv = Kokkos::Impl::GraphAccess::make_graph_node_ref(
+          m_graph_impl,
+          Kokkos::Impl::GraphAccess::make_node_shared_ptr<
+              typename return_t::node_impl_t>(
+              m_node_impl->get_device_handle(),
+              Kokkos::Impl::_graph_node_capture_ctor_tag{},
+              std::forward<Functor>(functor),
+              Kokkos::Impl::_graph_node_predecessor_ctor_tag{}, *this));
+
+      // The captured-with instance need not be the one the graph is submitted
+      // on, and the default GraphImpl reads it back through
+      // get_execution_space() to decide whether to fence between predecessors.
+      // Binding it here lets us reuse the plain add_node() below instead of
+      // needing a capture-aware overload in the shared default GraphImpl.
+      rv.m_node_impl->get_kernel().m_execution_space = exec;
+
+      // Add the node itself to the backend's graph data structure, now that
+      // everything is set up.
+      graph_ptr->add_node(rv.m_node_impl);
+      // Add the predecessor we stored in the constructor above in the
+      // backend's data structure, now that everything is set up.
+      graph_ptr->add_predecessor(rv.m_node_impl, *this);
+      KOKKOS_ENSURES(bool(rv.m_node_impl))
+      return rv;
+    }
+  }
+#endif
+
   template <typename Props, class Policy, class Functor>
     requires(Kokkos::Impl::NodeProperties<std::remove_cvref_t<Props>> &&
              ExecutionPolicyOn<std::remove_cvref_t<Policy>, ExecutionSpace>)

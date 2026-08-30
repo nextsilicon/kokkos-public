@@ -197,6 +197,7 @@
           "node_props_label_device_handle",
           "node_props_label",
           "node_props_with_properties_if_unset",
+          "then_host",
           "when_all_type"
         ],
         "skipped": [
@@ -226,16 +227,13 @@
           "exec_space_thread_safety_team_policy_reduce",
           "exec_space_thread_safety_team_policy",
           "execution_space_as_class_data_member",
+          "graph_capture",
           "graph_then_tag",
           "graph_then",
           "mixed_then_host_device_nodes",
           "partitioning_by_args",
           "partitioning_by_args_with_structured_bindings",
           "partitioning_by_vector"
-        ],
-        "skipped": [
-          "then_host",
-          "graph_capture"
         ]
       }
     },

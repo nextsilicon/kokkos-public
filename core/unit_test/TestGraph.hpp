@@ -854,6 +854,9 @@ struct GraphNodeTypes {
     static constexpr bool support_capture = std::is_same_v<Exec, Kokkos::HIP>;
 #elif defined(KOKKOS_ENABLE_SYCL) && defined(KOKKOS_IMPL_SYCL_GRAPH_SUPPORT)
   static constexpr bool support_capture = std::is_same_v<Exec, Kokkos::SYCL>;
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  static constexpr bool support_capture =
+      std::is_same_v<Exec, Kokkos::Experimental::NextSilicon>;
 #else
   static constexpr bool support_capture = false;
 #endif
@@ -970,7 +973,9 @@ __global__ void set_to(DstType* const dst, const SrcTypes* const... srcs) {
 template <typename Exec>
 struct ExternalCapture {
 #if defined(KOKKOS_ENABLE_CUDA) || defined(KOKKOS_ENABLE_HIP) || \
-    (defined(KOKKOS_ENABLE_SYCL) && defined(KOKKOS_IMPL_SYCL_GRAPH_SUPPORT))
+    (defined(KOKKOS_ENABLE_SYCL) &&                              \
+     defined(KOKKOS_IMPL_SYCL_GRAPH_SUPPORT)) ||                 \
+    defined(KOKKOS_ENABLE_NEXTSILICON)
   // clang-format off
   template <typename Pred, typename DstType, typename... SrcTypes>
   static auto add(const Pred& pred, const Exec& exec, const DstType& dst, SrcTypes&&... srcs) {
@@ -981,6 +986,8 @@ struct ExternalCapture {
     hip_capture
 #elif defined(KOKKOS_ENABLE_SYCL)
     sycl_capture
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+    nextsilicon_capture
 #endif
     (exec, [dst, tup = std::make_tuple(std::forward<SrcTypes>(srcs)...)](const Exec& exec_) {
             std::apply([&](const auto&... args) {
@@ -1016,6 +1023,22 @@ struct ExternalCapture {
             (srcs[0] + ...) + static_cast<DstType>(GraphNodeType::CAPTURE);
       });
     });
+  }
+#endif
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+  // Unlike the other backends there is no raw kernel launch to make here: the
+  // point of the test is that the work is submitted through the captured-with
+  // instance from outside the graph, and a plain parallel_for on that instance
+  // does exactly that.
+  template <typename DstType, typename... SrcTypes>
+  static void compute(const Kokkos::Experimental::NextSilicon& exec,
+                      DstType* const dst, const SrcTypes* const... srcs) {
+    Kokkos::parallel_for(
+        Kokkos::RangePolicy<Kokkos::Experimental::NextSilicon>(exec, 0, 1),
+        KOKKOS_LAMBDA(int) {
+          dst[0] +=
+              (srcs[0] + ...) + static_cast<DstType>(GraphNodeType::CAPTURE);
+        });
   }
 #endif
 };

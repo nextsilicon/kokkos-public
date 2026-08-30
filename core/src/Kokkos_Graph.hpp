@@ -227,6 +227,11 @@ decltype(auto) Graph<ExecutionSpace>::native_graph_exec() {
 #include <impl/Kokkos_GraphNodeImpl.hpp>
 #include <impl/Kokkos_GraphNodeThenImpl.hpp>
 #include <impl/Kokkos_Default_Graph_Impl.hpp>
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+// NextSilicon rides on the default GraphImpl above; this only adds the capture
+// node specialization, so it has to come after it.
+#include <NextSilicon/Kokkos_NextSilicon_GraphNodeKernel.hpp>
+#endif
 #include <Cuda/Kokkos_Cuda_Graph_Impl.hpp>
 #if defined(KOKKOS_ENABLE_HIP)
 #include <HIP/Kokkos_HIP_Graph_Impl.hpp>
