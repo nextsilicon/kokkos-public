@@ -1234,6 +1234,7 @@
       },
       "tests": {
         "passing": [
+          "axpby_double",
           "axpby_mv_double",
           "axpby_mv_unification_double",
           "axpby_unification_double"
@@ -1246,8 +1247,8 @@
       "handoff": true,
       "parallel": false,
       "fom": {
-        "mills": 82,
-        "slots": 41
+        "mills": 90,
+        "slots": 45
       },
       "tests": {
         "passing": [
@@ -1274,6 +1275,7 @@
       },
       "tests": {
         "passing": [
+          "sparse_crsmatrix_double_int_int_TestDevice",
           "sparse_spgemm_double_int_int_TestDevice",
           "sparse_spmv_double_int_int_TestDevice",
           "sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice",
