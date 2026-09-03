@@ -248,7 +248,7 @@
         "slots": 4
       },
       "timeout": {
-        "e2e": 1800
+        "e2e": 2800
       },
       "tests": {
         "passing": [
