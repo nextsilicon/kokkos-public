@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(hostname)",
+      "Bash(echo *)",
+      "Bash(uname *)",
+      "Bash(ls *)",
+      "Bash(ls -d *)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git show*)",
+      "Bash(grep *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Bash(sed *)",
+      "Bash(jq *)",
+      "Bash(squeue *)",
+      "Bash(cmake *)",
+      "Bash(./build.sh *)",
+      "Bash(./core/unit_test/nextsilicon/scripts/nextqa_runner.sh *)",
+      "Bash(*/nextrunner.py *)",
+      "Bash(*ns-mlc-opt *)",
+      "Bash(*ns-translate *)",
+      "Bash(*llvm/bin/llc *)",
+      "Read"
+    ]
+  }
+}
