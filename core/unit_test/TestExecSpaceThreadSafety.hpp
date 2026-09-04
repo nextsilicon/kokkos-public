@@ -52,7 +52,11 @@ namespace {
   KOKKOS_TEST_SKIP_IF_ATOMICS_BYPASS()           \
   static_assert(true, "no-op to require trailing semicolon")
 
-#ifdef KOKKOS_ENABLE_OPENMP
+// The NextSilicon stack can offload both NextSilicon and OpenMP parallel
+// regions. When both are enabled, OpenMP is forced to the host, and since
+// nested parallelism is not supported, OpenMP cannot be used for multithreaded
+// tests.
+#if defined(KOKKOS_ENABLE_OPENMP) && !defined(KOKKOS_ENABLE_NEXTSILICON)
 template <class Lambda1, class Lambda2>
 void run_threaded_test(const Lambda1 l1, const Lambda2 l2) {
   if constexpr (std::is_same_v<TEST_EXECSPACE, Kokkos::OpenMP>) {
