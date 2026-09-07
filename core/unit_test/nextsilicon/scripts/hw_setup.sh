@@ -284,11 +284,38 @@ get_status() {
 }
 
 wait_for_handoff() {
-    local max_attempts=750  # 45 minutes total timeout
-    local attempt=0
+    # Bounded by wall-clock, not by a poll count. Each iteration costs the
+    # sleep below *plus* a nextcli round-trip (~2s under load), so counting
+    # attempts made the real budget drift far past its nominal value.
+    #
+    # The budget comes from the caller's e2e deadline (E2E_DEADLINE_EPOCH,
+    # exported by nextqa_runner.sh from the group's "timeout": {"e2e": ...}),
+    # so there is one budget for the run rather than a second, stricter cap
+    # here silently pre-empting the configured one. We stop MARGIN seconds
+    # short of that deadline so this returns a diagnosable error instead of
+    # letting timeout(1) SIGTERM the run mid-optimization.
+    #
+    # HANDOFF_WAIT_SECS is the fallback when no e2e budget was set (e.g. an
+    # invocation with no --e2e-timeout); it is a relative duration.
+    local margin=90
+    local started=$(date +%s)
+    local deadline budget_source
+    if [[ -n "${E2E_DEADLINE_EPOCH:-}" ]]; then
+        deadline=$E2E_DEADLINE_EPOCH
+        budget_source="the e2e deadline"
+    else
+        deadline=$(( started + ${HANDOFF_WAIT_SECS:-3600} ))
+        budget_source="HANDOFF_WAIT_SECS=${HANDOFF_WAIT_SECS:-3600}"
+    fi
+    local limit=$((deadline - margin))
     local seen_optimizing=0
 
-    while ((attempt < max_attempts)); do
+    if ((limit <= started)); then
+        error_systemd "wait_for_handoff: only $((deadline - started))s left against $budget_source, less than the ${margin}s shutdown margin; raise the group's timeout.e2e"
+        return 1
+    fi
+
+    while (( $(date +%s) < limit )); do
         # Check status using nextcli in JSON mode
         if output=$($NEXT_CLI --json application status 2>/dev/null); then
             # Extract opt_state value from JSON (handle whitespace in JSON)
@@ -324,11 +351,10 @@ wait_for_handoff() {
             return 1
         fi
 
-        ((attempt++))
         sleep 3
     done
 
-    error_systemd "Timed out waiting for handoff to be ready after $((max_attempts * 3)) seconds"
+    error_systemd "Timed out waiting for handoff to be ready after $(( $(date +%s) - started ))s (budget $((limit - started))s from $budget_source); raise the group's timeout.e2e"
     return 1
 }
 

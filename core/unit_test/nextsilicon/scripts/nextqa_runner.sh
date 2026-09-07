@@ -634,6 +634,19 @@ main() {
     # Build flow arguments
     build_flow_args
 
+    # Publish the e2e budget as an absolute deadline so the phases *inside*
+    # run_flow.sh (notably hw_setup.sh's wait_for_handoff) bound themselves by
+    # the same budget instead of applying their own, stricter cap. It has to be
+    # an absolute epoch rather than a duration: those phases start well after
+    # this point, once systemd startup and the training run have already spent
+    # part of the budget, and a duration would double-count that.
+    #
+    # run_flow.sh is a child process and sources hw_setup.sh, so exporting is
+    # all the plumbing required.
+    if [[ -n "${E2E_TIMEOUT:-}" && "${E2E_TIMEOUT}" -gt 0 ]]; then
+        export E2E_DEADLINE_EPOCH=$(( $(date +%s) + E2E_TIMEOUT ))
+    fi
+
     # Run tests, bounded by the e2e budget. kill-after is generous (60s):
     # the SIGTERM sent at the e2e deadline reaches nextsystemd too (it's in
     # this same process group), which needs real time to release
