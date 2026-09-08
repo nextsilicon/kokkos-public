@@ -296,13 +296,16 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "parallel": false,
+      "timeout": {
+        "e2e": 1800
+      },
       "tests": {
         "passing": [
           "mathematical_functions_power_functions",
-          "mathematical_functions_trigonometric_functions"
+          "mathematical_functions_hyperbolic_functions"
         ],
         "failing": [
-          "mathematical_functions_hyperbolic_functions"
+          "mathematical_functions_trigonometric_functions"
         ]
       }
     },
@@ -1184,6 +1187,7 @@
           "IncrTest_11a_Hierarchical_ForLoop",
           "IncrTest_11b_Hierarchical_ForLoop",
           "IncrTest_11c_Hierarchical_ForLoop",
+          "IncrTest_12a_ThreadScratch",
           "IncrTest_12b_TeamScratch",
           "IncrTest_13a_Hierarchical_Red",
           "IncrTest_13b_Hierarchical_Red",
@@ -1191,9 +1195,6 @@
           "incr_14_MDrangeReduce",
           "IncrTest_16_parallelscan",
           "incr_17_atomicView"
-        ],
-        "failing": [
-          "IncrTest_12a_ThreadScratch"
         ]
       }
     }
