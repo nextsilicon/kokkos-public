@@ -1273,13 +1273,13 @@
       "tests": {
         "passing": [
           "sparse_crsmatrix_double_int_int_TestDevice",
-          "sparse_spgemm_double_int_int_TestDevice",
-          "sparse_spmv_double_int_int_TestDevice",
           "sparse_spmv_interfaces_double_int_int_LayoutLeft_TestDevice",
           "sparse_spmv_mv_struct_double_int_int_LayoutLeft_TestDevice",
+          "sparse_spgemm_double_int_int_TestDevice",
+          "sparse_spmv_double_int_int_TestDevice",
           "sparse_spmv_struct_double_int_int_TestDevice"
         ],
-        "hanging": [
+        "skipped": [
           "sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice"
         ]
       }
