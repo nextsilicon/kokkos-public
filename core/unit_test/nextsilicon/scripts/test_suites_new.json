@@ -627,9 +627,7 @@
           "reduce_device_view_team_policy",
           "reduction_deduction",
           "reduction_identity_min_max_floating_point_types",
-          "reduction_with_large_iteration_count"
-        ],
-        "skipped": [
+          "reduction_with_large_iteration_count",
           "memory_pool"
         ]
       }

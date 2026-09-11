@@ -689,6 +689,10 @@
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.occupancy_control --handoff"
     ],
     [
+      "memory_pool",
+      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.memory_pool --handoff"
+    ],
+    [
       "cxx11",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.cxx11 --handoff"
     ],
@@ -1759,10 +1763,6 @@
     [
       "mathspecialfunc_errorfunc",
       "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.mathspecialfunc_errorfunc --handoff"
-    ],
-    [
-      "memory_pool",
-      "core/unit_test/nextsilicon/scripts/nextqa_runner.sh --type test --name Kokkos_CoreUnitTest_NextSilicon1:nextsilicon.memory_pool --handoff"
     ]
   ],
   "incremental": [
