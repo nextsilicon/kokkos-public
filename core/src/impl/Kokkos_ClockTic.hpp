@@ -8,6 +8,10 @@
 #include <stdint.h>
 #include <chrono>
 
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+#include <nextapi/parallelism.hpp>
+#endif
+
 // To use OpenCL(TM) built-in intrinsics inside kernels, we have to
 // forward-declare their prototype, also see
 // https://github.com/intel/pti-gpu/blob/master/chapters/binary_instrumentation/OpenCLBuiltIn.md
@@ -39,6 +43,11 @@ KOKKOS_IMPL_DEVICE_FUNCTION inline uint64_t clock_tic_device() noexcept {
 
   // Return value of 64-bit hi-res clock register.
   return clock64();
+
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+  // FIXME_NEXTSILICON: clock_tic is not available on NextSilicon,
+  // so use thread index to pseudo-randomize returned value.
+  return nextapi::get_thread_index();
 
 // FIXME_SYCL We can only return something useful for Intel GPUs and with RDC
 #elif defined(KOKKOS_ENABLE_SYCL) &&                       \

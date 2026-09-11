@@ -318,6 +318,15 @@
 #define KOKKOS_DEDUCTION_GUIDE
 #endif
 
+#if defined(KOKKOS_ENABLE_NEXTSILICON)
+// Prevents host code from being inlined and thereby stopping code from being
+// projected to grid. Enables the "memory_pool" test to pass on NextSilicon.
+// Concretely, it keeps Kokkos' clock_tic host implementation (which contains
+// inline assembly) from polluting device code and making parallel regions
+// not projectable.
+#define KOKKOS_IMPL_HOST_FUNCTION __attribute__((weak))
+#endif
+
 #if !defined(KOKKOS_IMPL_HOST_FUNCTION)
 #define KOKKOS_IMPL_HOST_FUNCTION
 #endif
