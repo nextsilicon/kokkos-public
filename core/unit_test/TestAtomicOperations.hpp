@@ -590,6 +590,18 @@ bool AtomicOperationsTestNonIntegralType(int old_val_in, int update_in,
                          : true;
 #else
     case 5:
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+      // The default -ffast-math (-freciprocal-math) lets LLVM turn the
+      // division in the atomic CAS loop into a multiplication by 1/update,
+      // which may differ in the last bit from the host division. Therefore,
+      // relative errors are used to compare the host and device results.
+      if constexpr (std::is_same_v<ExecSpace,
+                                   Kokkos::Experimental::NextSilicon>) {
+        return update != 0 ? atomic_op_test_rel<DivAtomicTest, T, ExecSpace>(
+                                 old_val, update)
+                           : true;
+      }
+#endif
       return update != 0
                  ? atomic_op_test<DivAtomicTest, T, ExecSpace>(old_val, update)
                  : true;
