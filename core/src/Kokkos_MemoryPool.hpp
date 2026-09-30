@@ -516,6 +516,9 @@ class MemoryPool {
                    // Spread out potentially concurrent access
                    // by threads within a warp or thread block.
                    + (threadIdx.x + blockDim.x * threadIdx.y)
+#elif defined(KOKKOS_ENABLE_NEXTSILICON)
+                   // Spread out potentially concurrent accesses
+                   + nextapi::get_thread_index()
 #endif
         );
 #endif
