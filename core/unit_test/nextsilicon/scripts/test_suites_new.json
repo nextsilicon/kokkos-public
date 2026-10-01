@@ -6,7 +6,6 @@
       "handoff": true,
       "repeat_serially": false,
       "fom": {
-        "mills": 306,
         "slots": 153
       },
       "tests": {
@@ -51,7 +50,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 116,
         "slots": 58
       },
       "tests": {
@@ -74,7 +72,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 108,
         "slots": 54
       },
       "tests": {
@@ -93,8 +90,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 106,
-        "slots": 53
+        "slots": 60
       },
       "timeout": {
         "e2e": 1800
@@ -113,7 +109,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 128,
         "slots": 64
       },
       "tests": {
@@ -129,7 +124,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 132,
         "slots": 66
       },
       "tests": {
@@ -210,8 +204,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 126,
-        "slots": 63
+        "slots": 64
       },
       "tests": {
         "passing": [
@@ -242,8 +235,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 8,
-        "slots": 4
+        "slots": 6
       },
       "timeout": {
         "e2e": 4800
@@ -253,9 +245,7 @@
           "host_shared_ptr_dereference_on_device",
           "host_shared_ptr_special_members_on_device",
           "host_shared_ptr_tracking",
-          "join_backward_compatibility"
-        ],
-        "failing": [
+          "join_backward_compatibility",
           "local_deepcopy_rangepolicy_layoutleft",
           "local_deepcopy_rangepolicy_layoutright",
           "local_deepcopy_teampolicy_layoutleft",
@@ -302,9 +292,7 @@
       "tests": {
         "passing": [
           "mathematical_functions_power_functions",
-          "mathematical_functions_hyperbolic_functions"
-        ],
-        "failing": [
+          "mathematical_functions_hyperbolic_functions",
           "mathematical_functions_trigonometric_functions"
         ]
       }
@@ -395,8 +383,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 106,
-        "slots": 53
+        "slots": 63
       },
       "tests": {
         "passing": [
@@ -420,7 +407,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 192,
         "slots": 96
       },
       "tests": {
@@ -445,7 +431,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 184,
         "slots": 92
       },
       "tests": {
@@ -472,7 +457,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 192,
         "slots": 96
       },
       "parallel": false,
@@ -526,7 +510,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 124,
         "slots": 62
       },
       "tests": {
@@ -546,7 +529,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 330,
         "slots": 165
       },
       "tests": {
@@ -563,7 +545,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 86,
         "slots": 43
       },
       "tests": {
@@ -587,7 +568,6 @@
       "fixture": "nextsilicon_graph",
       "handoff": true,
       "fom": {
-        "mills": 18,
         "slots": 9
       },
       "tests": {
@@ -614,8 +594,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 82,
-        "slots": 41
+        "slots": 46
       },
       "tests": {
         "passing": [
@@ -666,7 +645,6 @@
       "fixture": "nextsilicon_graph",
       "handoff": true,
       "fom": {
-        "mills": 22,
         "slots": 11
       },
       "tests": {
@@ -683,7 +661,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 80,
         "slots": 40
       },
       "tests": {
@@ -705,8 +682,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 48,
-        "slots": 24
+        "slots": 135
       },
       "tests": {
         "passing": [
@@ -730,7 +706,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 204,
         "slots": 102
       },
       "tests": {
@@ -749,7 +724,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 36,
         "slots": 18
       },
       "tests": {
@@ -772,7 +746,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 30,
         "slots": 15
       },
       "tests": {
@@ -815,7 +788,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 60,
         "slots": 30
       },
       "tests": {
@@ -839,7 +811,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 108,
         "slots": 54
       },
       "tests": {
@@ -950,7 +921,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 130,
         "slots": 65
       },
       "tests": {
@@ -975,8 +945,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 66,
-        "slots": 33
+        "slots": 41
       },
       "tests": {
         "passing": [
@@ -1013,7 +982,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 56,
         "slots": 28
       },
       "tests": {
@@ -1031,7 +999,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 580,
         "slots": 290
       },
       "tests": {
@@ -1047,7 +1014,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 578,
         "slots": 289
       },
       "tests": {
@@ -1063,7 +1029,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "mills": 578,
         "slots": 289
       },
       "tests": {
@@ -1167,7 +1132,6 @@
       "handoff": true,
       "parallel": false,
       "fom": {
-        "mills": 76,
         "slots": 38
       },
       "tests": {
@@ -1203,7 +1167,6 @@
       "fixture": "nextsilicon_test",
       "handoff": true,
       "fom": {
-        "mills": 34,
         "slots": 17
       },
       "tests": {
@@ -1226,7 +1189,6 @@
       "fixture": "nextsilicon_test",
       "handoff": true,
       "fom": {
-        "mills": 110,
         "slots": 55
       },
       "tests": {
@@ -1244,7 +1206,6 @@
       "handoff": true,
       "parallel": false,
       "fom": {
-        "mills": 90,
         "slots": 45
       },
       "tests": {
@@ -1267,7 +1228,6 @@
         "handoff": 2400
       },
       "fom": {
-        "mills": 414,
         "slots": 156
       },
       "tests": {
