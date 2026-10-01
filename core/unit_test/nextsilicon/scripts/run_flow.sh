@@ -721,20 +721,17 @@ generate_timing_breakdown() {
             projection_start="$timestamp"
         fi
 
-        # Extract number of slots from "Starting projection for X slots in parallel"
-        if [[ -z "$num_slots" && "$line" == *"Starting projection for"*"slots in parallel"* ]]; then
-            # Simple extraction: get the number between "for " and " slots"
-            # Example: "Starting projection for 5 slots in parallel" -> extract "5"
-            local prefix="Starting projection for "
-            local suffix=" slots"
-            if [[ "$line" == *"$prefix"*"$suffix"* ]]; then
-                local temp="${line#*$prefix}"  # Remove everything before "for "
-                temp="${temp%%$suffix*}"       # Remove everything after " slots"
-                # Use the extracted value if not empty
-                if [[ -n "$temp" ]]; then
-                    num_slots="$temp"
-                fi
-            fi
+        # Number of slots: count the slots that actually finished projection
+        # ('Finished projection for slot "slot_N" (i/n)', logged only for a
+        # slot whose projection and CBU image build both succeeded), not the
+        # N of "Starting projection for N slots", which is how many slots
+        # were *requested* and stays the same even when some of them fail.
+        # num_slots stays empty if projection never started at all.
+        if [[ "$line" == *"Starting projection for "*" slots"* ]]; then
+            num_slots="${num_slots:-0}"
+        fi
+        if [[ "$line" == *'Finished projection for slot "'* ]]; then
+            num_slots=$(( ${num_slots:-0} + 1 ))
         fi
 
         # Check for "Applied system config successfully" without "(region init only)" - this is the projection end and handoff start

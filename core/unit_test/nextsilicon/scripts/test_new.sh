@@ -20,6 +20,11 @@ declare -A group_test_class=()
 # inline (where they're easy to miss among per-test log lines).
 declare -a fom_warnings=()
 
+# Sum of every group's measured FOM slot count across the whole run (see
+# _report_group_fom), reported once on the JUnit <testsuite> element. Stays
+# empty if no group reported a FOM (e.g. no passing tests ran).
+suite_number_of_slots=""
+
 # Source logging utilities
 # shellcheck disable=SC1091
 source "$SCRIPTS_DIR/log_utils.sh"
@@ -415,8 +420,8 @@ _batch_avg_duration() {
 # run_flow.sh/hw_setup.sh) bounds the whole call and the handoff phase
 # respectively; omit/pass 0 for no bound on either. Both parallel batches
 # and single serial tests pass these now -- see _group_call_timeouts.
-# Always sets last_mills/last_slots/last_duration/
-# last_timed_out (must be declared by the caller): mills/slots come from
+# Always sets last_slots/last_duration/
+# last_timed_out (must be declared by the caller): slots come from
 # grepping the nextsystemd log file directly (for FOM accumulation),
 # duration in whole seconds (for JUnit reporting), timed_out (true/false)
 # tells the caller whether the timeout (rather than the test itself) is
@@ -431,6 +436,34 @@ _nextsystemd_log_path() {
     [[ "$cfg_save_state" == true ]] && suffix="_no_hw.log"
     [[ "$cfg_load_state" == true ]] && suffix="_load_state.log"
     echo "${output_dir}/nextsystemd${suffix}"
+}
+
+# Prints one key per slot that finished projection in the given nextsystemd
+# log: the debug name(s) of the slot's mill(s), each including its trailing
+# ":L:C" (e.g. "...::execute_internal_outlined:81:5"), joined by " + " if
+# the slot has several. Names come from the
+#   [slot_N] Projecting mill i/K - Mill <func>_<bbg> (<name>) (<cg split>) with a total of B BBGs
+# lines; a slot counts only once its 'Finished projection for slot "slot_N"'
+# line is there too.
+# Usage: _slot_keys <nextsystemd_log>
+_slot_keys() {
+    local log="$1"
+    [[ -f "$log" ]] || return 0
+    grep -h -E '\] Projecting mill [0-9]+/[0-9]+ - Mill |Finished projection for slot "' "$log" 2>/dev/null | awk '
+        /Finished projection for slot "/ {
+            s = $0; sub(/^.*Finished projection for slot "/, "", s); sub(/".*$/, "", s)
+            finished[s] = 1; next
+        }
+        match($0, /\[slot_[0-9]+\] Projecting mill /) {
+            slot = substr($0, RSTART + 1); sub(/\].*$/, "", slot)
+            name = $0
+            sub(/ with a total of [0-9]+ BBGs$/, "", name)
+            sub(/ \((Single CG( \(with fallback\))?|[0-9]+ CGs|CG Per BBG - [0-9]+ CGs|Optimized CG Split)\)$/, "", name)
+            sub(/^.* - Mill [0-9]+_[0-9]+ \(/, "", name)
+            sub(/\)$/, "", name)
+            key[slot] = (slot in key) ? key[slot] " + " name : name
+        }
+        END { for (s in finished) print ((s in key) ? key[s] : "<unnamed " s ">") }'
 }
 
 # Usage: _run_measured_test <name_arg> <output_dir> [e2e_seconds] [handoff_seconds]
@@ -481,7 +514,6 @@ _run_measured_test() {
         fi
     fi
 
-    last_mills=$(grep -c '] Mill ' "$nextsystemd_log" 2>/dev/null) || last_mills=0
     last_slots=$(grep -c 'Finished projection for slot' "$nextsystemd_log" 2>/dev/null) || last_slots=0
 
     return "$status"
@@ -796,29 +828,34 @@ _record_test_result() {
 }
 
 # Appends one row to GROUP_RESULTS_FILE for print_summary's Groups: section.
-# Usage: _record_group_result <group_name> <duration> <had_real_failure:true|false> <had_tolerated_event:true|false>
+# slots/serial_slots are the group's FOM slot count and, for a serially run
+# group, the plain per-test sum it was reconstructed from (see
+# _report_group_fom); either is empty when not measured.
+# Usage: _record_group_result <group_name> <duration> <had_real_failure:true|false> <had_tolerated_event:true|false> [slots] [serial_slots]
 _record_group_result() {
     local name="$1"
     local duration="$2"
     local had_failure="$3"
     local had_tolerated="$4"
-    echo "${name}|${duration}|${had_failure}|${had_tolerated}" >> "$GROUP_RESULTS_FILE"
+    local slots="${5:-}"
+    local serial_slots="${6:-}"
+    echo "${name}|${duration}|${had_failure}|${had_tolerated}|${slots}|${serial_slots}" >> "$GROUP_RESULTS_FILE"
 }
 
 # Prints a group's measured FOMs and warns if they don't match the JSON's
-# declared group_fom_mills/group_fom_slots (when present).
-# Usage: _report_group_fom <group_name> <mills> <slots>
+# declared group_fom_slots (when present). Also remembers them for the
+# Groups: summary (group_measured_slots/group_serial_slots, reset per group
+# by run_test_group).
+# Usage: _report_group_fom <group_name> <slots> [serial_slots]
 _report_group_fom() {
     local group="$1"
-    local mills="$2"
-    local slots="$3"
+    local slots="$2"
 
-    log_info "📊 Group '$group' FOM: mills=$mills slots=$slots"
+    log_info "📊 Group '$group' FOM: slots=$slots"
+    suite_number_of_slots=$(( ${suite_number_of_slots:-0} + slots ))
+    group_measured_slots="$slots"
+    group_serial_slots="${3:-}"
 
-    if [[ -n "${group_fom_mills:-}" && "$mills" != "$group_fom_mills" ]]; then
-        log_warn "🚩 Group '$group' mill count mismatch: measured $mills, expected $group_fom_mills"
-        fom_warnings+=("Group '$group': mill count mismatch (measured $mills, expected $group_fom_mills)")
-    fi
     if [[ -n "${group_fom_slots:-}" && "$slots" != "$group_fom_slots" ]]; then
         log_warn "🚩 Group '$group' slot count mismatch: measured $slots, expected $group_fom_slots"
         fom_warnings+=("Group '$group': slot count mismatch (measured $slots, expected $group_fom_slots)")
@@ -851,7 +888,7 @@ run_test_group() {
     fi
 
     local runner_args=(--type test)
-    [[ "$group_handoff" == true ]] && runner_args+=(--handoff) || runner_args+=(--host-only)
+    [[ "$group_handoff" == true ]] && runner_args+=(--handoff --dump-ir) || runner_args+=(--host-only)
     [[ "$group_telemless" == true ]] && runner_args+=(--telemless)
     [[ "$cfg_no_device" == true ]] && runner_args+=(--host-only)
     [[ "$cfg_no_systemd" == true ]] && runner_args+=(--no-systemd)
@@ -862,7 +899,7 @@ run_test_group() {
     # executable don't overwrite each other's --save-state/--load-state data.
     export NEXT_SAVED_STATE_SUFFIX=".${suite}.${group}.next-saved-state"
 
-    local last_mills last_slots last_duration last_timed_out
+    local last_slots last_duration last_timed_out
 
     # --only-* flags restrict which of a group's declared test classes run.
     # With none set (the default), every class the group declares runs as
@@ -905,6 +942,9 @@ run_test_group() {
     # Groups: summary below.
     local group_real_failure=false
     local group_tolerated_event=false
+    # Set by _report_group_fom, same dynamic scoping.
+    local group_measured_slots=""
+    local group_serial_slots=""
     local group_start_ts
     group_start_ts=$(date +%s)
     local group_status=0
@@ -959,7 +999,12 @@ run_test_group() {
 
     local group_duration
     group_duration=$(( $(date +%s) - group_start_ts ))
-    _record_group_result "$group" "$group_duration" "$group_real_failure" "$group_tolerated_event"
+    # Host-only groups never project anything, so there's no slot count to show
+    if [[ "$group_handoff" != true ]]; then
+        group_measured_slots=""
+        group_serial_slots=""
+    fi
+    _record_group_result "$group" "$group_duration" "$group_real_failure" "$group_tolerated_event" "$group_measured_slots" "$group_serial_slots"
 
     return "$group_status"
 }
@@ -1027,7 +1072,7 @@ _run_group_parallel_batch() {
                 _record_test_result "$test_name" "$avg_duration" 0 "$group_output_dir" "false" "$test_count"
             else
                 log_error "❓ Test '$test_name' did not get executed (parallel${label_suffix})"
-                _record_test_result "$test_name" 0 0 "$group_output_dir"
+                _record_test_result "$test_name" 0 0 "$group_output_dir" "false" "$test_count"
             fi
 
         done <<< "$test_list"
@@ -1036,7 +1081,7 @@ _run_group_parallel_batch() {
         # FOM is only meaningful for the passing batch -- this whole batch is
         # non-passing (e.g. may_fail) when batch_label is set, so its cost
         # isn't representative of the group's declared expectation.
-        [[ -z "$batch_label" ]] && _report_group_fom "$group" "$last_mills" "$last_slots"
+        [[ -z "$batch_label" ]] && _report_group_fom "$group" "$last_slots"
 
         # Every test in the batch passed, so it all adds to the total with
         # nothing added to the failure count.
@@ -1063,7 +1108,7 @@ _run_group_parallel_batch() {
 # (actually-ran, binary-completed, skipped), plus check_test_failed_in_log
 # for the raw pass/fail verdict, and shares _account_test_outcome for
 # class-based counting. All tests in the batch share last_duration/
-# last_mills/last_slots from the one nextqa_runner.sh invocation that
+# last_slots from the one nextqa_runner.sh invocation that
 # already ran (set by the caller's _run_measured_test), same caveat as the
 # success path re: per-testcase timing not being a real breakdown.
 #
@@ -1104,7 +1149,7 @@ _run_group_parallel_batch_from_log() {
         if [[ "$(check_test_actually_ran "$test_name" "$group_fixture" "$output_dir")" != "1" ]]; then
             if [[ "$(check_test_binary_completed "$output_dir")" == "1" ]]; then
                 log_error "❓ Test '$test_name' did not get executed (parallel${label_suffix})"
-                _record_test_result "$test_name" 0 0 "$output_dir"
+                _record_test_result "$test_name" 0 0 "$output_dir" "false" "$test_count"
                 continue
             fi
             # The batch's own harness never reached a clean GoogleTest
@@ -1131,7 +1176,7 @@ _run_group_parallel_batch_from_log() {
     done <<< "$test_list"
 
     # FOM is only meaningful for the passing batch, same as the success path.
-    [[ -z "$batch_label" ]] && _report_group_fom "$group" "$last_mills" "$last_slots"
+    [[ -z "$batch_label" ]] && _report_group_fom "$group" "$last_slots"
 
     return "$overall_status"
 }
@@ -1228,11 +1273,22 @@ _run_group_serially() {
 
     local test_name
     local status=0
-    # FOM (mills/slots) is only ever compared against a group's declared
+    # FOM (slots) is only ever compared against a group's declared
     # expectation using passing-class measurements -- may_fail/failing tests
     # aren't representative of the group's expected steady-state cost.
-    local total_mills_passing=0 total_slots_passing=0
+    #
+    # The group's slot count must match what one parallel batch of the same
+    # tests projects, so per-test counts can't simply be summed: a kernel
+    # shared by several tests gets a slot in each serial run but only one in
+    # the batch. Per slot key (see _slot_keys) take the most slots any single
+    # test projected with it, and sum those. That still counts template
+    # instances sharing a debug name (e.g. lambdas in a class template)
+    # separately when they're in the same test; it undercounts only if such
+    # same-named instances are split across different tests.
+    local total_slots_passing=0
     local passing_test_count=0
+    local slot_counts_file
+    slot_counts_file=$(mktemp)
     local is_first_test=true
     while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
@@ -1294,17 +1350,22 @@ _run_group_serially() {
 
         [[ "$counts_as_failure" -eq 1 ]] && status=1
         if [[ "$class" == "passing" ]]; then
-            total_mills_passing=$((total_mills_passing + last_mills))
             total_slots_passing=$((total_slots_passing + last_slots))
             passing_test_count=$((passing_test_count + 1))
+            _slot_keys "$(_nextsystemd_log_path "$test_output_dir")" | sort | uniq -c >> "$slot_counts_file"
         fi
     done <<< "$test_list"
 
     # Nothing to compare against expected FOM if this list had no passing
     # tests at all (e.g. the always-serial "failing" tests).
     if [[ "$passing_test_count" -gt 0 ]]; then
-        _report_group_fom "$group" "$total_mills_passing" "$total_slots_passing"
+        local batch_equivalent_slots
+        batch_equivalent_slots=$(awk '{ n = $1; $1 = ""; if (n > max[$0]) max[$0] = n }
+                                      END { for (k in max) s += max[k]; print s + 0 }' "$slot_counts_file")
+        log_info "📊 Group '$group' serial slots: ${total_slots_passing} projected across ${passing_test_count} test(s), ${batch_equivalent_slots} with kernels shared between tests counted once"
+        _report_group_fom "$group" "$batch_equivalent_slots" "$total_slots_passing"
     fi
+    rm -f "$slot_counts_file"
     return "$status"
 }
 
@@ -1391,11 +1452,19 @@ generate_junit_xml() {
         total_failures=$(awk -F'|' '$3 != 0 && $10 != "1" && !($7 == "0" && $3 == 0)' "$results_file" | wc -l)
     fi
 
+    # Total of every group's FOM slot count (see _report_group_fom): what the
+    # groups' parallel batches project, or for serially run groups the same
+    # number reconstructed from their per-test runs. A parallel batch's slots
+    # aren't attributable to any one of its tests, so its testcases carry no
+    # number_of_slots property; serially run testcases still do.
+    local slots_attr=""
+    [[ -n "$suite_number_of_slots" ]] && slots_attr=" number_of_slots=\"$suite_number_of_slots\""
+
     # Write XML header
     cat > "$xml_file" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites tests="$total_tests" failures="$total_failures" disabled="$total_disabled" errors="$total_errors" time="$suite_duration" timestamp="$timestamp" name="$suite_name">
-  <testsuite name="$suite_name" tests="$total_tests" failures="$total_failures" disabled="0" skipped="$total_skipped" errors="0" time="$suite_duration" timestamp="$timestamp">
+  <testsuite name="$suite_name" tests="$total_tests" failures="$total_failures" disabled="0" skipped="$total_skipped" errors="0"${slots_attr} time="$suite_duration" timestamp="$timestamp">
 EOF
 
     # Read test results from file and write test cases
@@ -1453,14 +1522,18 @@ EOF
                 while IFS='=' read -r key value; do
                     # Skip empty lines and comments
                     [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
+                    # In a parallel batch the slot count belongs to the whole
+                    # batch, not to this test -- it's reported once on
+                    # <testsuite> instead (see the header above). A serially
+                    # run test had its own projection, so it keeps its own.
+                    [[ "$key" == "number_of_slots" && "${batch_size:-1}" -gt 1 ]] && continue
 
                     # timing_data.txt is per-batch, not per-test (see the
                     # comment on timing_data_file above), so a "*_time"
                     # property here is the batch's shared measurement --
                     # divide it the same way _batch_avg_duration divides the
-                    # testcase's own "time" attribute. number_of_slots (and
-                    # any other non-"_time" key) is a count, not a duration,
-                    # so it's left as-is.
+                    # testcase's own "time" attribute. Any other non-"_time"
+                    # key is left as-is.
                     if [[ "$key" == *_time && "${batch_size:-1}" -gt 1 ]]; then
                         value=$(awk -v v="$value" -v n="$batch_size" 'BEGIN { printf "%.3f", v / n }')
                     fi
@@ -1603,6 +1676,11 @@ try:
 
         for testsuite in root.findall('.//testsuite'):
             for testcase in testsuite.findall('.//testcase'):
+                # Timing/slot values are <property> children, not testcase
+                # attributes. number_of_slots is absent (left empty) for a
+                # test from a parallel batch -- see generate_junit_xml.
+                props = {p.get('name'): p.get('value', '')
+                         for p in testcase.findall('./properties/property')}
                 row = {
                     'name': testcase.get('name', ''),
                     'status': testcase.get('status', ''),
@@ -1610,13 +1688,13 @@ try:
                     'time': testcase.get('time', ''),
                     'timestamp': testcase.get('timestamp', ''),
                     'classname': testcase.get('classname', ''),
-                    'nextsystemd_startup_time': testcase.get('nextsystemd_startup_time', ''),
-                    'ir_extraction_time': testcase.get('ir_extraction_time', ''),
-                    'optimizer_time': testcase.get('optimizer_time', ''),
-                    'projection_time': testcase.get('projection_time', ''),
-                    'handoff_time': testcase.get('handoff_time', ''),
-                    'system_shutdown_time': testcase.get('system_shutdown_time', ''),
-                    'number_of_slots': testcase.get('number_of_slots', ''),
+                    'nextsystemd_startup_time': props.get('nextsystemd_startup_time', ''),
+                    'ir_extraction_time': props.get('ir_extraction_time', ''),
+                    'optimizer_time': props.get('optimizer_time', ''),
+                    'projection_time': props.get('projection_time', ''),
+                    'handoff_time': props.get('handoff_time', ''),
+                    'system_shutdown_time': props.get('system_shutdown_time', ''),
+                    'number_of_slots': props.get('number_of_slots', ''),
                     'failure_message': ''
                 }
 
@@ -1674,10 +1752,11 @@ print_summary() {
         # passing-class test actually failed.
         echo "Groups:"
         echo "-------"
-        while IFS='|' read -r name duration had_failure had_tolerated; do
+        while IFS='|' read -r name duration had_failure had_tolerated slots serial_slots; do
             local group_duration_int
             local group_duration_formatted
             local group_status_icon="✅"
+            local slots_info=""
 
             group_duration_int="${duration%.*}"
             group_duration_formatted="$(format_duration "${group_duration_int:-0}")"
@@ -1688,7 +1767,15 @@ print_summary() {
                 group_status_icon="⚠️ "
             fi
 
-            echo "  $group_status_icon $name (${group_duration_formatted})"
+            # Serially run groups also show the plain per-test sum their slot
+            # count was reconstructed from (kernels shared between tests are
+            # projected once per test there, but only once in a batch).
+            if [[ -n "${slots:-}" ]]; then
+                slots_info=" — slots: ${slots}"
+                [[ -n "${serial_slots:-}" ]] && slots_info="${slots_info} (serial: ${serial_slots} projected across tests)"
+            fi
+
+            echo "  $group_status_icon $name (${group_duration_formatted})${slots_info}"
         done < "$GROUP_RESULTS_FILE"
         echo ""
 

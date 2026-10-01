@@ -46,6 +46,8 @@ GENERAL OPTIONS:
     --e2e-timeout <seconds>         Bound the whole run (systemd start/train/handoff/shutdown); 0/omitted = no bound
     --handoff-timeout <seconds>     Bound just the handoff execution phase; 0/omitted = no bound
     --cfg-logs                      Get all nextsilicon logs and dump ir to results directory
+    --dump-ir                       Dump optimizer IR into <output-dir>/dump_ir, keeping only the
+                                     function-identity artifacts (cgdb_surface.json, device_module_*.mlir)
     --reset-only                    Reset the (externally-managed, --no-systemd) device's
                                      application state and exit; runs no test
     -h, --help                      Show this help and exit
@@ -96,6 +98,7 @@ BUILD_DIR="${KOKKOS_TEST_BUILD_DIR:-build/core/unit_test}"
 TEST_TYPE="app"
 GTEST_FORMAT="xml"
 CONFIGURE_NEXTSILICON_LOGS=0
+DUMP_IR=0
 RESET_ONLY=0
 E2E_TIMEOUT=""
 HANDOFF_TIMEOUT=""
@@ -190,6 +193,8 @@ parse_args() {
                 BUILD_DIR="$2"; shift 2 ;;
             --cfg-logs)
                 CONFIGURE_NEXTSILICON_LOGS=1; shift ;;
+            --dump-ir)
+                DUMP_IR=1; shift ;;
             --reset-only)
                 RESET_ONLY=1; shift ;;
             --e2e-timeout)
@@ -463,13 +468,33 @@ build_test_cases() {
     done
 }
 
+# Directory --dump-ir makes the optimizer dump into
+dump_ir_dir() {
+    echo "${OUTPUT_DIR}/dump_ir"
+}
+
+# Trims a --dump-ir dump down to what's needed to identify the projected
+# functions: cgdb_surface.json (func_idx -> debugName/exportNames, where
+# func_idx is N in the "Mill N_M" projection log lines) and
+# device_module_*.mlir (functions under their MUID-prefixed mangled names).
+# Everything else -- notably extracted_module_*.bc, ~250MB for a whole unit
+# test binary -- is dropped.
+prune_dump_ir() {
+    local dir
+    dir="$(dump_ir_dir)"
+    [[ -d "$dir" ]] || return 0
+    find "$dir" -type f ! -name 'cgdb_surface.json' ! -name 'device_module_*.mlir' -delete
+    find "$dir" -mindepth 1 -type d -empty -delete
+}
+
 # Function to merge configuration patch with base runtime configuration
 merge_config() {
     local patch_file="$1"
     local output_dir="$2"
     local output_filename="${3:-patched_next_runtime.conf}"
     local config_type="${4:-configuration}"
-    local include_optimizer_pi="${5:-false}"
+    # Optional: optimizer-pi dump-ir-folder to set in the merged config (empty = none)
+    local dump_ir_folder="${5:-}"
 
     log_info "Merging ${config_type} patch..." >&2
 
@@ -492,16 +517,6 @@ merge_config() {
     # Copy the base config file
     cp "$patch_file" "$temp_patch_file"
 
-    # If --cfg-logs was specified, add optimizer-pi section
-    if [[ "$include_optimizer_pi" == "true" ]]; then
-        # Append optimizer-pi section to the temp file (ensure newline before)
-        echo "" >> "$temp_patch_file"
-        cat >> "$temp_patch_file" <<EOF
-optimizer-pi:
-  dump-ir-folder: ${output_dir}/../dump_ir/
-EOF
-    fi
-
     # Run the merge with the processed patch file
     # Use venv python if available, otherwise fall back to python3
     local python_cmd="${VENV_PYTHON:-python3}"
@@ -509,6 +524,15 @@ EOF
         python_cmd="python3"
     fi
     "$python_cmd" "$merge_script" "$temp_patch_file" "$patched_conf" >&2
+
+    # Set dump-ir-folder via a second (recursive) merge rather than appending
+    # another "optimizer-pi:" block to the patch: patches like
+    # patch_handoff.conf already have that key, and YAML keeps only the last
+    # duplicate, which would silently drop e.g. mlc.acceleration-threshold.
+    if [[ -n "$dump_ir_folder" ]]; then
+        "$python_cmd" "$merge_script" "$patched_conf" \
+            "{\"optimizer-pi\": {\"dump-ir-folder\": \"${dump_ir_folder}\"}}" "$patched_conf" >&2
+    fi
 
     # Clean up temporary file
     rm -f "$temp_patch_file"
@@ -532,34 +556,31 @@ build_flow_args() {
 
     FLOW_ARGS=(--build-dir "$BUILD_DIR_ABS" --output-dir "$OUTPUT_DIR" "${EXTRA_ARGS_FOR_FLOW[@]}" "${TEST_CASES[@]}")
 
+    # --dump-ir dumps into this run's own output dir (so runs sharing a parent
+    # don't overwrite each other); --cfg-logs keeps its historical shared
+    # location next to it.
+    local dump_ir_folder=""
+    if [[ $DUMP_IR -eq 1 ]]; then
+        dump_ir_folder="$(dump_ir_dir)/"
+    elif [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
+        dump_ir_folder="${OUTPUT_DIR}/../dump_ir/"
+    fi
+
     # Add arguments based on options
     # Handle HANDOFF_CONF first (takes precedence if both are set)
     if [[ -n "$HANDOFF_CONF" ]]; then
-        local include_optimizer="false"
-        if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
-            include_optimizer="true"
-        fi
-        PATCHED_CONF=$(merge_config "$HANDOFF_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "handoff configuration" "$include_optimizer")
+        PATCHED_CONF=$(merge_config "$HANDOFF_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "handoff configuration" "$dump_ir_folder")
         FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
     elif [[ -n "$TELEMLESS_CONF" ]]; then
-        local include_optimizer="false"
-        if [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
-            include_optimizer="true"
-        fi
-        PATCHED_CONF=$(merge_config "$TELEMLESS_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "telemless configuration" "$include_optimizer")  # Merge config files
+        PATCHED_CONF=$(merge_config "$TELEMLESS_CONF" "$OUTPUT_DIR" "patched_next_runtime.conf" "telemless configuration" "$dump_ir_folder")  # Merge config files
         FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
-    elif [[ $CONFIGURE_NEXTSILICON_LOGS -eq 1 ]]; then
-        # If --cfg-logs is used without --telemless or --handoff, create a minimal config with just optimizer-pi
-        # and merge it with the base runtime configuration
+    elif [[ -n "$dump_ir_folder" ]]; then
+        # If --cfg-logs/--dump-ir is used without --telemless or --handoff, merge just
+        # optimizer-pi's dump-ir-folder with the base runtime configuration
         local temp_patch_file="${OUTPUT_DIR}/optimizer_pi_patch.conf"
         mkdir -p "$OUTPUT_DIR"
-        cat > "$temp_patch_file" <<EOF
-optimizer-pi:
-  dump-ir-folder: ${OUTPUT_DIR}/../dump_ir/
-EOF
-        # Merge the patch with base runtime configuration using merge_config
-        # Pass "false" for include_optimizer_pi since the patch file already contains it
-        PATCHED_CONF=$(merge_config "$temp_patch_file" "$OUTPUT_DIR" "optimizer_pi.conf" "optimizer-pi configuration" "false")
+        echo "{}" > "$temp_patch_file"
+        PATCHED_CONF=$(merge_config "$temp_patch_file" "$OUTPUT_DIR" "optimizer_pi.conf" "optimizer-pi configuration" "$dump_ir_folder")
         FLOW_ARGS+=(--conf-path "$PATCHED_CONF")
         # Clean up temporary patch file
         rm -f "$temp_patch_file"
@@ -654,7 +675,15 @@ main() {
     # mid-shutdown can leave state behind that breaks the *next*
     # invocation. A too-short kill-after trades a slightly slower timeout
     # for a much worse failure mode.
-    run_with_timeout "${E2E_TIMEOUT:-}" 60s "$RUN_FLOW" "${FLOW_ARGS[@]}"
+    #
+    # With --dump-ir, a stale dump from an earlier run into the same output
+    # dir is removed first, and the fresh one is pruned even if the run fails
+    # (that's when it's most needed), so the run's status is kept aside.
+    [[ $DUMP_IR -eq 1 ]] && rm -rf "$(dump_ir_dir)"
+    local status=0
+    run_with_timeout "${E2E_TIMEOUT:-}" 60s "$RUN_FLOW" "${FLOW_ARGS[@]}" || status=$?
+    [[ $DUMP_IR -eq 1 ]] && prune_dump_ir
+    [[ $status -eq 0 ]] || return $status
 
     log_info "Finished tests execution."
 }
