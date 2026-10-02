@@ -466,6 +466,74 @@ _slot_keys() {
         END { for (s in finished) print ((s in key) ? key[s] : "<unnamed " s ">") }'
 }
 
+# Like _slot_keys, but keyed by the mangled name of the kernel each mill was
+# outlined from, so template instances whose debug names are identical (e.g.
+# a lambda inside a class template, instantiated by several tests) stay
+# distinct. Needs the run's --dump-ir device_module_*.mlir, whose ns.handoff
+# functions (one per kernel's execute_internal, in func_idx order) are
+# matched in order onto the mills sorted by func_idx; consecutive mills with
+# the same parent debug name but a new ":L:C" belong to the same function
+# (e.g. a scan's two loops). Per mill the key is "<mangled>|<L:C>" (or the
+# full debug name when it has no ":L:C"); a slot's mills are joined by " + ".
+# Returns 1, printing nothing, if there's no dump or the mill groups don't
+# line up 1:1 with the handoff functions.
+# Usage: _slot_keys_mangled <nextsystemd_log> <dump_ir_dir>
+_slot_keys_mangled() {
+    local log="$1"
+    local dump_dir="$2"
+    [[ -f "$log" ]] || return 1
+    local mlir
+    mlir=$(ls "$dump_dir"/device_module_*.mlir 2>/dev/null | head -1)
+    [[ -n "$mlir" ]] || return 1
+
+    local handoff_funcs mills finished
+    handoff_funcs=$(grep -E '^\s*llvm\.func' "$mlir" | grep 'ns.handoff' | sed -E 's/.*@M[0-9a-f]{32}__([^(]*)\(.*/\1/')
+    # "<func_idx>\t<slot>\t<debug name>" per mill, sorted by func_idx
+    mills=$(grep -h -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null | awk '
+        match($0, /\[slot_[0-9]+\] Projecting mill /) {
+            slot = substr($0, RSTART + 1); sub(/\].*$/, "", slot)
+            name = $0
+            sub(/ with a total of [0-9]+ BBGs$/, "", name)
+            sub(/ \((Single CG( \(with fallback\))?|[0-9]+ CGs|CG Per BBG - [0-9]+ CGs|Optimized CG Split)\)$/, "", name)
+            fidx = name; sub(/^.* - Mill /, "", fidx); sub(/_.*$/, "", fidx)
+            sub(/^.* - Mill [0-9]+_[0-9]+ \(/, "", name)
+            sub(/\)$/, "", name)
+            print fidx "\t" slot "\t" name
+        }' | sort -t$'\t' -k1,1n)
+    finished=$(grep -h -o 'Finished projection for slot "[^"]*"' "$log" 2>/dev/null | sed -E 's/.*"(.*)"/\1/')
+    # No mills at all (e.g. a test with nothing projectable): no slots, and
+    # nothing to line up against the handoff functions either. Otherwise every
+    # "Projecting mill" line must have been parsed, or the mapping is off.
+    local n_mill_lines
+    n_mill_lines=$(grep -c -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null) || n_mill_lines=0
+    [[ "$n_mill_lines" -gt 0 ]] || return 0
+    [[ -n "$mills" && $(wc -l <<< "$mills") -eq "$n_mill_lines" ]] || return 1
+
+    awk -F'\t' -v handoff="$handoff_funcs" -v finished="$finished" '
+        BEGIN {
+            nh = (handoff == "") ? 0 : split(handoff, h, "\n")
+            nf = (finished == "") ? 0 : split(finished, f, "\n")
+            for (i = 1; i <= nf; i++) done[f[i]] = 1
+            g = 0
+        }
+        {
+            name = $3
+            if (match(name, /:[0-9]+:[0-9]+$/)) {
+                lc = substr(name, RSTART + 1); parent = substr(name, 1, RSTART - 1)
+                if (!(g > 0 && parent == prev_parent && !((g SUBSEP lc) in seen))) g++
+                seen[g SUBSEP lc] = 1; prev_parent = parent
+            } else {
+                g++; lc = name; prev_parent = ""
+            }
+            k = h[g] "|" lc
+            key[$2] = ($2 in key) ? key[$2] " + " k : k
+        }
+        END {
+            if (g != nh) exit 1
+            for (s in done) if (s in key) print key[s]; else print "<unnamed " s ">"
+        }' <<< "$mills"
+}
+
 # Usage: _run_measured_test <name_arg> <output_dir> [e2e_seconds] [handoff_seconds]
 _run_measured_test() {
     local name_arg="$1"
@@ -1280,15 +1348,20 @@ _run_group_serially() {
     # The group's slot count must match what one parallel batch of the same
     # tests projects, so per-test counts can't simply be summed: a kernel
     # shared by several tests gets a slot in each serial run but only one in
-    # the batch. Per slot key (see _slot_keys) take the most slots any single
-    # test projected with it, and sum those. That still counts template
-    # instances sharing a debug name (e.g. lambdas in a class template)
-    # separately when they're in the same test; it undercounts only if such
-    # same-named instances are split across different tests.
+    # the batch. Per slot key take the most slots any single test projected
+    # with it, and sum those. Keys are mangled-name based (see
+    # _slot_keys_mangled) when every passing test has a usable --dump-ir
+    # dump; otherwise the whole group falls back to debug-name keys (see
+    # _slot_keys) -- mixing the two would count shared kernels twice. The
+    # debug-name fallback undercounts when template instances sharing a debug
+    # name (e.g. lambdas in a class template) are split across tests.
     local total_slots_passing=0
     local passing_test_count=0
-    local slot_counts_file
+    local slot_counts_file mangled_counts_file
     slot_counts_file=$(mktemp)
+    mangled_counts_file=$(mktemp)
+    local mangled_keys_ok=true mangled_keys
+    local -a mangled_missing=()
     local is_first_test=true
     while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
@@ -1352,20 +1425,34 @@ _run_group_serially() {
         if [[ "$class" == "passing" ]]; then
             total_slots_passing=$((total_slots_passing + last_slots))
             passing_test_count=$((passing_test_count + 1))
-            _slot_keys "$(_nextsystemd_log_path "$test_output_dir")" | sort | uniq -c >> "$slot_counts_file"
+            local test_log
+            test_log=$(_nextsystemd_log_path "$test_output_dir")
+            _slot_keys "$test_log" | sort | uniq -c >> "$slot_counts_file"
+            if mangled_keys=$(_slot_keys_mangled "$test_log" "$test_output_dir/dump_ir"); then
+                [[ -n "$mangled_keys" ]] && sort <<< "$mangled_keys" | uniq -c >> "$mangled_counts_file"
+            else
+                mangled_keys_ok=false
+                mangled_missing+=("$test_name")
+            fi
         fi
     done <<< "$test_list"
 
     # Nothing to compare against expected FOM if this list had no passing
     # tests at all (e.g. the always-serial "failing" tests).
     if [[ "$passing_test_count" -gt 0 ]]; then
+        local counts_file="$mangled_counts_file" key_kind="mangled names"
+        if [[ "$mangled_keys_ok" != true ]]; then
+            counts_file="$slot_counts_file"
+            key_kind="debug names"
+            log_warn "⚠️  Group '$group': no usable IR dump for ${#mangled_missing[@]} test(s) (${mangled_missing[*]}); deduplicating serial slots by debug name, which can undercount template instances"
+        fi
         local batch_equivalent_slots
         batch_equivalent_slots=$(awk '{ n = $1; $1 = ""; if (n > max[$0]) max[$0] = n }
-                                      END { for (k in max) s += max[k]; print s + 0 }' "$slot_counts_file")
-        log_info "📊 Group '$group' serial slots: ${total_slots_passing} projected across ${passing_test_count} test(s), ${batch_equivalent_slots} with kernels shared between tests counted once"
+                                      END { for (k in max) s += max[k]; print s + 0 }' "$counts_file")
+        log_info "📊 Group '$group' serial slots: ${total_slots_passing} projected across ${passing_test_count} test(s), ${batch_equivalent_slots} with kernels shared between tests counted once (by ${key_kind})"
         _report_group_fom "$group" "$batch_equivalent_slots" "$total_slots_passing"
     fi
-    rm -f "$slot_counts_file"
+    rm -f "$slot_counts_file" "$mangled_counts_file"
     return "$status"
 }
 
@@ -1792,6 +1879,23 @@ print_summary() {
 
             duration_int="${duration%.*}"
             test_duration_formatted="$(format_duration "${duration_int:-0}")"
+
+            # A test run on its own (serial group, or a serial re-run) had
+            # its own projection, so show how many slots it finished. Not for
+            # a parallel batch's tests (the batch's slots are on the group
+            # line), nor when projection never started (host-only groups, or
+            # a run that died before reaching it).
+            if [[ "${batch_size:-1}" -le 1 ]]; then
+                local test_log
+                test_log=$(_nextsystemd_log_path "$output_dir")
+                if [[ -f "$test_log" ]] && grep -q 'Starting projection for ' "$test_log" 2>/dev/null; then
+                    local test_slots
+                    test_slots=$(grep -c 'Finished projection for slot "' "$test_log" 2>/dev/null) || test_slots=0
+                    local slots_word="slots"
+                    [[ "$test_slots" -eq 1 ]] && slots_word="slot"
+                    test_duration_formatted="${test_duration_formatted}, ${test_slots} ${slots_word}"
+                fi
+            fi
 
             if [[ "${skipped:-0}" == "1" ]]; then
                 status_icon="⏭️ "

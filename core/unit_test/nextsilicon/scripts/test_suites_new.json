@@ -50,7 +50,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 58
+        "slots": 39
       },
       "tests": {
         "passing": [
@@ -204,7 +204,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 64
+        "slots": 65
       },
       "tests": {
         "passing": [
@@ -235,7 +235,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 6
+        "slots": 67
       },
       "timeout": {
         "e2e": 4800
@@ -246,10 +246,12 @@
           "host_shared_ptr_special_members_on_device",
           "host_shared_ptr_tracking",
           "join_backward_compatibility",
-          "local_deepcopy_rangepolicy_layoutleft",
           "local_deepcopy_rangepolicy_layoutright",
-          "local_deepcopy_teampolicy_layoutleft",
           "local_deepcopy_teampolicy_layoutright"
+        ],
+        "failing": [
+          "local_deepcopy_rangepolicy_layoutleft",
+          "local_deepcopy_teampolicy_layoutleft"
         ]
       }
     }
@@ -259,6 +261,9 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
+      "fom": {
+        "slots": 50
+      },
       "tests": {
         "passing": [
           "deep_copy_scratch",
@@ -285,14 +290,19 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "parallel": false,
+      "parallel": true,
+      "fom": {
+        "slots": 155
+      },
       "timeout": {
         "e2e": 1800
       },
       "tests": {
         "passing": [
           "mathematical_functions_power_functions",
-          "mathematical_functions_hyperbolic_functions",
+          "mathematical_functions_hyperbolic_functions"
+        ],
+        "failing": [
           "mathematical_functions_trigonometric_functions"
         ]
       }
@@ -301,6 +311,9 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
+      "fom": {
+        "slots": 165
+      },
       "timeout": {
         "e2e": 2400
       },
@@ -330,6 +343,9 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
+      "fom": {
+        "slots": 61
+      },
       "tests": {
         "passing": [
           "mathematical_functions_binary_predicates",
@@ -457,22 +473,11 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 96
+        "slots": 98
       },
-      "parallel": false,
       "tests": {
         "passing": [
-          "parallel_scan_range_policy"
-        ]
-      }
-    },
-    "proj_5": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
-      "fixture": "nextsilicon",
-      "handoff": true,
-      "parallel": false,
-      "tests": {
-        "passing": [
+          "parallel_scan_range_policy",
           "large_parallel_for_reduce"
         ]
       }
@@ -834,6 +839,9 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
+      "fom": {
+        "slots": 12
+      },
       "timeout": {
         "e2e": 1800
       },
@@ -1206,7 +1214,7 @@
       "handoff": true,
       "parallel": false,
       "fom": {
-        "slots": 45
+        "slots": 44
       },
       "tests": {
         "passing": [

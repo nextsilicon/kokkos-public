@@ -726,9 +726,12 @@ generate_timing_breakdown() {
         # slot whose projection and CBU image build both succeeded), not the
         # N of "Starting projection for N slots", which is how many slots
         # were *requested* and stays the same even when some of them fail.
-        # num_slots stays empty if projection never started at all.
+        # num_slots stays empty if projection never started at all. A slot
+        # that fails to converge triggers a recompilation and another
+        # projection round (reusing slot names); only the last round is
+        # applied, so restart the count on every "Starting projection".
         if [[ "$line" == *"Starting projection for "*" slots"* ]]; then
-            num_slots="${num_slots:-0}"
+            num_slots=0
         fi
         if [[ "$line" == *'Finished projection for slot "'* ]]; then
             num_slots=$(( ${num_slots:-0} + 1 ))
