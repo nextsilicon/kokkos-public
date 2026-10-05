@@ -235,7 +235,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 67
+        "slots": 88
       },
       "timeout": {
         "e2e": 4800

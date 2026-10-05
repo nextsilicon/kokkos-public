@@ -438,8 +438,34 @@ _nextsystemd_log_path() {
     echo "${output_dir}/nextsystemd${suffix}"
 }
 
+# Prints the projection-related lines of the given nextsystemd log's *last*
+# projection round, i.e. from its last "Starting projection for N slots" on.
+# When some slots fail to converge the orchestrator requests a recompilation
+# and projects again, reusing the slot names, and only the last round is what
+# gets applied to the device -- counting across rounds would count slots
+# twice. Prints nothing if projection never started.
+# Usage: _last_projection_round <nextsystemd_log>
+_last_projection_round() {
+    local log="$1"
+    [[ -f "$log" ]] || return 0
+    grep -h -E 'Starting projection for |\] Projecting mill [0-9]+/[0-9]+ - Mill |Finished projection for slot "' "$log" 2>/dev/null | awk '
+        /Starting projection for / { n = 0 }
+        { line[++n] = $0 }
+        END { for (i = 1; i <= n; i++) print line[i] }'
+}
+
+# Number of slots that finished projection in the log's last projection round
+# (see _last_projection_round); 0 if projection never started.
+# Usage: _finished_slots <nextsystemd_log>
+_finished_slots() {
+    local count
+    count=$(_last_projection_round "$1" | grep -c 'Finished projection for slot "') || count=0
+    echo "$count"
+}
+
 # Prints one key per slot that finished projection in the given nextsystemd
-# log: the debug name(s) of the slot's mill(s), each including its trailing
+# log's last projection round (see _last_projection_round): the debug
+# name(s) of the slot's mill(s), each including its trailing
 # ":L:C" (e.g. "...::execute_internal_outlined:81:5"), joined by " + " if
 # the slot has several. Names come from the
 #   [slot_N] Projecting mill i/K - Mill <func>_<bbg> (<name>) (<cg split>) with a total of B BBGs
@@ -449,7 +475,7 @@ _nextsystemd_log_path() {
 _slot_keys() {
     local log="$1"
     [[ -f "$log" ]] || return 0
-    grep -h -E '\] Projecting mill [0-9]+/[0-9]+ - Mill |Finished projection for slot "' "$log" 2>/dev/null | awk '
+    _last_projection_round "$log" | awk '
         /Finished projection for slot "/ {
             s = $0; sub(/^.*Finished projection for slot "/, "", s); sub(/".*$/, "", s)
             finished[s] = 1; next
@@ -471,12 +497,20 @@ _slot_keys() {
 # a lambda inside a class template, instantiated by several tests) stay
 # distinct. Needs the run's --dump-ir device_module_*.mlir, whose ns.handoff
 # functions (one per kernel's execute_internal, in func_idx order) are
-# matched in order onto the mills sorted by func_idx; consecutive mills with
-# the same parent debug name but a new ":L:C" belong to the same function
-# (e.g. a scan's two loops). Per mill the key is "<mangled>|<L:C>" (or the
-# full debug name when it has no ":L:C"); a slot's mills are joined by " + ".
-# Returns 1, printing nothing, if there's no dump or the mill groups don't
-# line up 1:1 with the handoff functions.
+# matched in order onto a projection round's mills sorted by func_idx;
+# consecutive mills with the same parent debug name but a new ":L:C" belong
+# to the same function (e.g. a scan's two loops). Per mill the key is
+# "<mangled>|<L:C>" (or the full debug name when it has no ":L:C"); a slot's
+# mills are joined by " + ". Keys are printed for the slots that finished in
+# the last round only (see _last_projection_round).
+#
+# A recompilation after slots fail to converge drops those kernels and
+# renumbers func_idx, so rounds are matched one after another: after each
+# round, the handoff functions of its non-converged slots are removed before
+# matching the next round.
+#
+# Returns 1, printing nothing, if there's no dump or some round's mill
+# groups don't line up 1:1 with the (remaining) handoff functions.
 # Usage: _slot_keys_mangled <nextsystemd_log> <dump_ir_dir>
 _slot_keys_mangled() {
     local log="$1"
@@ -486,10 +520,22 @@ _slot_keys_mangled() {
     mlir=$(ls "$dump_dir"/device_module_*.mlir 2>/dev/null | head -1)
     [[ -n "$mlir" ]] || return 1
 
-    local handoff_funcs mills finished
+    local handoff_funcs events n_mill_lines
     handoff_funcs=$(grep -E '^\s*llvm\.func' "$mlir" | grep 'ns.handoff' | sed -E 's/.*@M[0-9a-f]{32}__([^(]*)\(.*/\1/')
-    # "<func_idx>\t<slot>\t<debug name>" per mill, sorted by func_idx
-    mills=$(grep -h -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null | awk '
+    # One tagged line per event, with r = projection round (1-based):
+    #   S <r>                              round start
+    #   F <r> <slot>                       slot finished
+    #   X <r> <slot>                       slot failed to converge
+    #   M <r> <func_idx> <slot> <name>     mill (debug name incl. ":L:C")
+    events=$(grep -h -E 'Starting projection for |\] Projecting mill [0-9]+/[0-9]+ - Mill |Finished projection for slot "|Projection failed to converge for slot "' "$log" 2>/dev/null | awk '
+        BEGIN { OFS = "\t"; r = 0 }
+        /Starting projection for / { print "S", ++r; next }
+        /Finished projection for slot "/ {
+            s = $0; sub(/^.*Finished projection for slot "/, "", s); sub(/".*$/, "", s); print "F", r, s; next
+        }
+        /Projection failed to converge for slot "/ {
+            s = $0; sub(/^.*failed to converge for slot "/, "", s); sub(/".*$/, "", s); print "X", r, s; next
+        }
         match($0, /\[slot_[0-9]+\] Projecting mill /) {
             slot = substr($0, RSTART + 1); sub(/\].*$/, "", slot)
             name = $0
@@ -498,26 +544,37 @@ _slot_keys_mangled() {
             fidx = name; sub(/^.* - Mill /, "", fidx); sub(/_.*$/, "", fidx)
             sub(/^.* - Mill [0-9]+_[0-9]+ \(/, "", name)
             sub(/\)$/, "", name)
-            print fidx "\t" slot "\t" name
-        }' | sort -t$'\t' -k1,1n)
-    finished=$(grep -h -o 'Finished projection for slot "[^"]*"' "$log" 2>/dev/null | sed -E 's/.*"(.*)"/\1/')
+            print "M", r, fidx, slot, name
+        }')
     # No mills at all (e.g. a test with nothing projectable): no slots, and
     # nothing to line up against the handoff functions either. Otherwise every
     # "Projecting mill" line must have been parsed, or the mapping is off.
-    local n_mill_lines
     n_mill_lines=$(grep -c -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null) || n_mill_lines=0
     [[ "$n_mill_lines" -gt 0 ]] || return 0
-    [[ -n "$mills" && $(wc -l <<< "$mills") -eq "$n_mill_lines" ]] || return 1
+    [[ $(grep -c '^M' <<< "$events") -eq "$n_mill_lines" ]] || return 1
 
-    awk -F'\t' -v handoff="$handoff_funcs" -v finished="$finished" '
-        BEGIN {
-            nh = (handoff == "") ? 0 : split(handoff, h, "\n")
-            nf = (finished == "") ? 0 : split(finished, f, "\n")
-            for (i = 1; i <= nf; i++) done[f[i]] = 1
-            g = 0
+    # Non-mill events first, then mills sorted by round and func_idx.
+    { grep -v '^M' <<< "$events"; grep '^M' <<< "$events" | sort -t$'\t' -k2,2n -k3,3n; } | awk -F'\t' -v handoff="$handoff_funcs" '
+        # Checks round cur lined up, then drops its non-converged slots
+        # handoff functions so the next round matches what is left.
+        function close_round(   i, j, n, s, kept, nk, drop) {
+            if (g != nh) bad = 1
+            nk = 0
+            for (i = 1; i <= g; i++) {
+                n = split(gslots[i], s, " "); drop = 0
+                for (j = 1; j <= n; j++) if ((cur SUBSEP s[j]) in failed) drop = 1
+                if (!drop) kept[++nk] = h[i]
+            }
+            delete h; for (i = 1; i <= nk; i++) h[i] = kept[i]; nh = nk
+            delete gslots; delete seen; g = 0; prev_parent = ""
         }
-        {
-            name = $3
+        BEGIN { nh = (handoff == "") ? 0 : split(handoff, h, "\n"); rounds = 0; cur = 0; g = 0; bad = 0 }
+        $1 == "S" { rounds = $2; next }
+        $1 == "F" { done[$2 SUBSEP $3] = 1; next }
+        $1 == "X" { failed[$2 SUBSEP $3] = 1; next }
+        $1 == "M" {
+            if ($2 != cur) { if (cur) close_round(); cur = $2 }
+            slot = $4; name = $5
             if (match(name, /:[0-9]+:[0-9]+$/)) {
                 lc = substr(name, RSTART + 1); parent = substr(name, 1, RSTART - 1)
                 if (!(g > 0 && parent == prev_parent && !((g SUBSEP lc) in seen))) g++
@@ -525,13 +582,21 @@ _slot_keys_mangled() {
             } else {
                 g++; lc = name; prev_parent = ""
             }
-            k = h[g] "|" lc
-            key[$2] = ($2 in key) ? key[$2] " + " k : k
+            gslots[g] = gslots[g] " " slot
+            if (cur == rounds) {
+                k = h[g] "|" lc
+                key[slot] = (slot in key) ? key[slot] " + " k : k
+            }
         }
         END {
-            if (g != nh) exit 1
-            for (s in done) if (s in key) print key[s]; else print "<unnamed " s ">"
-        }' <<< "$mills"
+            if (cur == 0 || cur != rounds) exit 0    # last round projected nothing
+            if (g != nh || bad) exit 1
+            for (d in done) {
+                split(d, p, SUBSEP)
+                if (p[1] != rounds) continue
+                print ((p[2] in key) ? key[p[2]] : "<unnamed " p[2] ">")
+            }
+        }'
 }
 
 # Usage: _run_measured_test <name_arg> <output_dir> [e2e_seconds] [handoff_seconds]
@@ -582,7 +647,7 @@ _run_measured_test() {
         fi
     fi
 
-    last_slots=$(grep -c 'Finished projection for slot' "$nextsystemd_log" 2>/dev/null) || last_slots=0
+    last_slots=$(_finished_slots "$nextsystemd_log")
 
     return "$status"
 }
@@ -1890,7 +1955,7 @@ print_summary() {
                 test_log=$(_nextsystemd_log_path "$output_dir")
                 if [[ -f "$test_log" ]] && grep -q 'Starting projection for ' "$test_log" 2>/dev/null; then
                     local test_slots
-                    test_slots=$(grep -c 'Finished projection for slot "' "$test_log" 2>/dev/null) || test_slots=0
+                    test_slots=$(_finished_slots "$test_log")
                     local slots_word="slots"
                     [[ "$test_slots" -eq 1 ]] && slots_word="slot"
                     test_duration_formatted="${test_duration_formatted}, ${test_slots} ${slots_word}"
