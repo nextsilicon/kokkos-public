@@ -498,11 +498,13 @@ _slot_keys() {
 # distinct. Needs the run's --dump-ir device_module_*.mlir, whose ns.handoff
 # functions (one per kernel's execute_internal, in func_idx order) are
 # matched in order onto a projection round's mills sorted by func_idx;
-# consecutive mills with the same parent debug name but a new ":L:C" belong
-# to the same function (e.g. a scan's two loops). Per mill the key is
-# "<mangled>|<L:C>" (or the full debug name when it has no ":L:C"); a slot's
-# mills are joined by " + ". Keys are printed for the slots that finished in
-# the last round only (see _last_projection_round).
+# consecutive mills with the same parent debug name but a new suffix -- a
+# ":L:C" source location, or ".schedule_region.N" for mills named after their
+# function's mangled name -- belong to the same function (e.g. a scan's two
+# loops). Per mill the key is "<mangled>|<suffix>" (or the full debug name
+# when it has neither suffix); a slot's mills are joined by " + ". Keys are
+# printed for the slots that finished in the last round only (see
+# _last_projection_round).
 #
 # A recompilation after slots fail to converge drops those kernels and
 # renumbers func_idx, so rounds are matched one after another: after each
@@ -516,11 +518,16 @@ _slot_keys_mangled() {
     local log="$1"
     local dump_dir="$2"
     [[ -f "$log" ]] || return 1
+    # No mills at all (e.g. a host-only test, or one with nothing
+    # projectable): no slots, and nothing to match -- no dump needed either.
+    local n_mill_lines
+    n_mill_lines=$(grep -c -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null) || n_mill_lines=0
+    [[ "$n_mill_lines" -gt 0 ]] || return 0
     local mlir
     mlir=$(ls "$dump_dir"/device_module_*.mlir 2>/dev/null | head -1)
     [[ -n "$mlir" ]] || return 1
 
-    local handoff_funcs events n_mill_lines
+    local handoff_funcs events
     handoff_funcs=$(grep -E '^\s*llvm\.func' "$mlir" | grep 'ns.handoff' | sed -E 's/.*@M[0-9a-f]{32}__([^(]*)\(.*/\1/')
     # One tagged line per event, with r = projection round (1-based):
     #   S <r>                              round start
@@ -546,11 +553,7 @@ _slot_keys_mangled() {
             sub(/\)$/, "", name)
             print "M", r, fidx, slot, name
         }')
-    # No mills at all (e.g. a test with nothing projectable): no slots, and
-    # nothing to line up against the handoff functions either. Otherwise every
-    # "Projecting mill" line must have been parsed, or the mapping is off.
-    n_mill_lines=$(grep -c -E '\] Projecting mill [0-9]+/[0-9]+ - Mill ' "$log" 2>/dev/null) || n_mill_lines=0
-    [[ "$n_mill_lines" -gt 0 ]] || return 0
+    # Every "Projecting mill" line must have been parsed, or the mapping is off.
     [[ $(grep -c '^M' <<< "$events") -eq "$n_mill_lines" ]] || return 1
 
     # Non-mill events first, then mills sorted by round and func_idx.
@@ -575,7 +578,7 @@ _slot_keys_mangled() {
         $1 == "M" {
             if ($2 != cur) { if (cur) close_round(); cur = $2 }
             slot = $4; name = $5
-            if (match(name, /:[0-9]+:[0-9]+$/)) {
+            if (match(name, /(:[0-9]+:[0-9]+|\.schedule_region\.[0-9]+)$/)) {
                 lc = substr(name, RSTART + 1); parent = substr(name, 1, RSTART - 1)
                 if (!(g > 0 && parent == prev_parent && !((g SUBSEP lc) in seen))) g++
                 seen[g SUBSEP lc] = 1; prev_parent = parent
