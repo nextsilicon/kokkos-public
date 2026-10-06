@@ -6,7 +6,7 @@
       "handoff": true,
       "repeat_serially": false,
       "fom": {
-        "slots": 153
+        "slots": 175
       },
       "tests": {
         "passing": [
@@ -235,7 +235,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 88
+        "slots": 48
       },
       "timeout": {
         "e2e": 4800
@@ -248,8 +248,21 @@
           "join_backward_compatibility",
           "local_deepcopy_rangepolicy_layoutright",
           "local_deepcopy_teampolicy_layoutright"
-        ],
-        "failing": [
+        ]
+      }
+    },
+    "proj_3": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "slots": 40
+      },
+      "timeout": {
+        "e2e": 4800
+      },
+      "tests": {
+        "passing": [
           "local_deepcopy_rangepolicy_layoutleft",
           "local_deepcopy_teampolicy_layoutleft"
         ]
@@ -623,6 +636,7 @@
       "fixture": "nextsilicon",
       "tests": {
         "passing": [
+          "basic_view_view_ctor",
           "basic_view_default_ctor",
           "basic_view_extents_ctor",
           "basic_view_mapping_ctor_right",
@@ -631,7 +645,10 @@
           "RefCountedDataHandleConversion",
           "view_equality_operator",
           "view_legacy_layout_member",
-          "view_required_span_size"
+          "view_required_span_size",
+          "view_ctor_data_handle",
+          "view_customization_mirror",
+          "view_customization_required_span_size"
         ]
       }
     },
@@ -755,16 +772,12 @@
       },
       "tests": {
         "passing": [
-          "basic_view_view_ctor",
-          "view_ctor_data_handle",
           "view_customization_accessor_arg",
           "view_customization_accessor_from_mapping",
           "view_customization_allocation_type",
           "view_customization_deep_copy_single_element_view",
           "view_customization_deep_copy",
           "view_customization_extra_int_arg",
-          "view_customization_mirror",
-          "view_customization_required_span_size",
           "view_customization_scratch_memory"
         ]
       }
@@ -953,7 +966,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 41
+        "slots": 37
       },
       "tests": {
         "passing": [
@@ -1214,7 +1227,7 @@
       "handoff": true,
       "parallel": false,
       "fom": {
-        "slots": 44
+        "slots": 27
       },
       "tests": {
         "passing": [
