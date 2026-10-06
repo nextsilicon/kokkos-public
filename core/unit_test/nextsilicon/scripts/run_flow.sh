@@ -643,6 +643,11 @@ time_diff() {
     echo "$start $end" | awk '{printf "%.3f", $2 - $1}'
 }
 
+# Adds two durations in seconds (an empty first one counts as 0)
+add_time() {
+    echo "${1:-0} $2" | awk '{printf "%.3f", $1 + $2}'
+}
+
 # Generate timing breakdown from nextsystemd.log
 generate_timing_breakdown() {
     local output_dir="${OUTPUT_DIR:-.}"
@@ -675,8 +680,10 @@ generate_timing_breakdown() {
     local ir_end=""
     local optimizer_start=""
     local optimizer_end=""
+    local optimizer_seg_start="" optimizer_total=""
     local projection_start=""
     local projection_end=""
+    local projection_seg_start="" projection_total="" projection_rounds=0
     local handoff_start=""
     local handoff_end=""
     local shutdown_start=""
@@ -713,12 +720,28 @@ generate_timing_breakdown() {
         # Optimizer phase: from "Started the DeviceCodeScheduler" to "Started projection"
         if [[ "$line" =~ "Started the DeviceCodeScheduler" ]]; then
             optimizer_start="$timestamp"
+            optimizer_seg_start="$timestamp"
         fi
 
         # Projection phase: from "Started projection" to "Applied system config successfully" (second occurrence, not region init only)
+        # When slots fail to converge, the orchestrator recompiles and
+        # projects again: the time from "Requested a recompilation" to the
+        # next "Started projection" is optimizer time again. Both phases are
+        # summed over all rounds; From/To span the first to the last round.
         if [[ "$line" =~ "Started projection" ]]; then
+            if [[ -n "$optimizer_seg_start" ]]; then
+                optimizer_total=$(add_time "$optimizer_total" "$(time_diff "$optimizer_seg_start" "$timestamp")")
+                optimizer_seg_start=""
+            fi
             optimizer_end="$timestamp"
-            projection_start="$timestamp"
+            [[ -z "$projection_start" ]] && projection_start="$timestamp"
+            projection_seg_start="$timestamp"
+            projection_rounds=$((projection_rounds + 1))
+        fi
+        if [[ "$line" =~ "Requested a recompilation" ]] && [[ -n "$projection_seg_start" ]]; then
+            projection_total=$(add_time "$projection_total" "$(time_diff "$projection_seg_start" "$timestamp")")
+            projection_seg_start=""
+            optimizer_seg_start="$timestamp"
         fi
 
         # Number of slots: count the slots that actually finished projection
@@ -740,6 +763,10 @@ generate_timing_breakdown() {
         # Check for "Applied system config successfully" without "(region init only)" - this is the projection end and handoff start
         if [[ "$line" =~ "Applied system config successfully" ]] && [[ ! "$line" =~ "region init only" ]]; then
             projection_end="$timestamp"
+            if [[ -n "$projection_seg_start" ]]; then
+                projection_total=$(add_time "$projection_total" "$(time_diff "$projection_seg_start" "$timestamp")")
+                projection_seg_start=""
+            fi
             # Also set handoff_start at the same time (marks start of handoff phase)
             handoff_start="$timestamp"
         fi
@@ -824,7 +851,7 @@ generate_timing_breakdown() {
         fi
 
         if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
-            local duration=$(time_diff "$optimizer_start" "$optimizer_end")
+            local duration=${optimizer_total:-$(time_diff "$optimizer_start" "$optimizer_end")}
             local duration_int=${duration%.*}
             local formatted=$(format_duration_seconds "$duration_int")
             echo "3. Optimizer"
@@ -837,11 +864,14 @@ generate_timing_breakdown() {
         fi
 
         if [[ -n "$projection_start" && -n "$projection_end" ]]; then
-            local duration=$(time_diff "$projection_start" "$projection_end")
+            local duration=${projection_total:-$(time_diff "$projection_start" "$projection_end")}
             local duration_int=${duration%.*}
             local formatted=$(format_duration_seconds "$duration_int")
             echo "4. Projection"
             echo "   Duration: ${formatted} (${duration}s)"
+            if [[ "$projection_rounds" -gt 1 ]]; then
+                echo "   Rounds: ${projection_rounds} (slots failed to converge and were recompiled; recompilation counted as optimizer time)"
+            fi
             local start_date=$(date -d "@${projection_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${projection_start%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
             local end_date=$(date -d "@${projection_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -r "${projection_end%.*}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "N/A")
             echo "   From: $start_date"
@@ -918,12 +948,12 @@ generate_timing_breakdown() {
         fi
 
         if [[ -n "$optimizer_start" && -n "$optimizer_end" ]]; then
-            local duration=$(time_diff "$optimizer_start" "$optimizer_end")
+            local duration=${optimizer_total:-$(time_diff "$optimizer_start" "$optimizer_end")}
             echo "optimizer_time=${duration}"
         fi
 
         if [[ -n "$projection_start" && -n "$projection_end" ]]; then
-            local duration=$(time_diff "$projection_start" "$projection_end")
+            local duration=${projection_total:-$(time_diff "$projection_start" "$projection_end")}
             echo "projection_time=${duration}"
         fi
 
