@@ -64,7 +64,7 @@ STORAGE_PATH_ARG="--storage-path"
 STATUS_FIELD="status"
 NEXT_SILICON_LOGS="${NEXT_BATCH_JOB_OUTPUT_DIR:-${OUTPUT_DIR:-.}}/nextsilicon-logs"
 NO_ELRONDS_RUNNING="No Elronds running"
-LOG_CFG_PATH="$(dirname "$0")/../conf/next_logging.toml"
+LOG_CFG_SRC="${__next_home_native}/etc/next_logging.toml"
 
 # Run process and check return code
 run_cmd() {
@@ -142,10 +142,18 @@ start_systemd() {
         cmd+=("--no-hardware")
     fi
 
+    # The installed log config writes to its build-time LOG_DIR, which may not
+    # be creatable (e.g. /var/opt/nextsilicon), leaving MLIR diagnostics
+    # unlogged. Use a copy with all file sinks redirected to the output dir.
+    local logs_dir
+    logs_dir="$(realpath -m "${OUTPUT_DIR:-.}")/nextsilicon_logs"
+    if mkdir -p "$logs_dir" && sed -E "/^\s*(base_)?filename\s*=/ s|\"[^\"]*/|\"$logs_dir/|" \
+            "$LOG_CFG_SRC" > "$logs_dir/next_logging.toml"; then
+        cmd+=("$LOG_CFG_ARG" "$logs_dir/next_logging.toml")
+    fi
+
     if [ "$cfg_logs" = true ]; then
         NEXT_SILICON_LOGS="${NEXT_BATCH_JOB_OUTPUT_DIR:-${OUTPUT_DIR:-.}}/nextsilicon-logs"
-        cmd+=("$LOG_CFG_ARG" "$LOG_CFG_PATH")
-        info_systemd "Using log configuration file: $LOG_CFG_PATH"
         local final_storage_path="${NEXT_SILICON_LOGS:-${NEXT_BATCH_JOB_OUTPUT_DIR:-${OUTPUT_DIR:-.}}}"
         echo "final_storage_path: $final_storage_path"
         cmd+=("$STORAGE_PATH_ARG" "$final_storage_path")

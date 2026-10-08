@@ -746,7 +746,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 18
+        "slots": 19
       },
       "tests": {
         "passing": [
