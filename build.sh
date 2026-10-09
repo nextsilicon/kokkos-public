@@ -31,6 +31,7 @@ usage_kokkos()
     echo -e " --disable-distribute  disable memory distribution on all HBMs"
     echo -e " --static-wd           force static work distribution in parallel_for (default is optimizer's choice)"
     echo -e " --legacy-view         use legacy View (non-mdspan) implementation"
+    echo -e " --no-openmp           disable the OpenMP host backend"
     echo -e " --configure-only      only run CMake configuration step"
     echo -e " -t --target           only build the specified target(s)"
     echo -e " -v --verbose          Adds verbosity to CMake build phase"
@@ -67,6 +68,7 @@ build_kokkos()
     local __distribute="ON"
     local __static_wd="OFF"
     local __legacy_view="OFF"
+    local __openmp="ON"
     local __configure_only=false
     local __targets=()
 
@@ -111,6 +113,9 @@ build_kokkos()
         --legacy-view)
             __legacy_view="ON"
             ;;
+        --no-openmp)
+            __openmp="OFF"
+            ;;
         --configure-only)
             __configure_only=true
             ;;
@@ -142,6 +147,11 @@ build_kokkos()
          return 1;
     fi
 
+    local __cxx_flags="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type"
+    if [[ $__openmp == "ON" ]]; then
+        __cxx_flags+=" -fopenmp-host-default"
+    fi
+
     local __build_path __install_path
     __build_path="$(realpath "${__build_dir}")"
     __install_path="$(realpath "${__install_dir}")"
@@ -160,14 +170,14 @@ build_kokkos()
         -DKokkos_ENABLE_TESTS=$__build_tests \
         -DKokkos_ENABLE_SERIAL=ON  \
         -DKokkos_ENABLE_NEXTSILICON=ON \
-        -DKokkos_ENABLE_OPENMP=ON \
+        -DKokkos_ENABLE_OPENMP=$__openmp \
         -DKokkos_ENABLE_IMPL_NEXTAPI_ADD_TELEM_REGIONS=ON \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY=$__uvm \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_DISTRIBUTE_MEMORY=$__distribute \
         -DKokkos_ENABLE_IMPL_NEXTSILICON_STATIC_PARALLEL_WD=$__static_wd \
         -DKokkos_ENABLE_IMPL_VIEW_LEGACY=$__legacy_view \
         -DKokkos_ENABLE_COMPILER_WARNINGS=ON \
-        -DCMAKE_CXX_FLAGS="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type -fopenmp-host-default" \
+        -DCMAKE_CXX_FLAGS="$__cxx_flags" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
     local __available_threads
