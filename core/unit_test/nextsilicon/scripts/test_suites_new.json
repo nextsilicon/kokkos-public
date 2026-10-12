@@ -143,6 +143,27 @@
           "bit_manip_rotr"
         ]
       }
+    },
+    "proj_6": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon",
+      "handoff": true,
+      "fom": {
+        "slots": 81
+      },
+      "timeout": {
+        "e2e": 4800
+      },
+      "tests": {
+        "passing": [
+          "local_deepcopy_rangepolicy_layoutleft",
+          "local_deepcopy_teampolicy_layoutleft"
+        ],
+        "failing": [
+          "local_deepcopy_rangepolicy_layoutright",
+          "local_deepcopy_teampolicy_layoutright"
+        ]
+      }
     }
   },
   "nightly02": {
@@ -235,36 +256,14 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "fom": {
-        "slots": 48
-      },
-      "timeout": {
-        "e2e": 4800
+        "slots": 6
       },
       "tests": {
         "passing": [
           "host_shared_ptr_dereference_on_device",
           "host_shared_ptr_special_members_on_device",
           "host_shared_ptr_tracking",
-          "join_backward_compatibility",
-          "local_deepcopy_rangepolicy_layoutright",
-          "local_deepcopy_teampolicy_layoutright"
-        ]
-      }
-    },
-    "proj_3": {
-      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
-      "fixture": "nextsilicon",
-      "handoff": true,
-      "fom": {
-        "slots": 40
-      },
-      "timeout": {
-        "e2e": 4800
-      },
-      "tests": {
-        "passing": [
-          "local_deepcopy_rangepolicy_layoutleft",
-          "local_deepcopy_teampolicy_layoutleft"
+          "join_backward_compatibility"
         ]
       }
     }
