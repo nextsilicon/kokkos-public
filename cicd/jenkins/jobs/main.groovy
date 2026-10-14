@@ -72,16 +72,21 @@ multibranchPipelineJob('kokkos') {
       strategy {
         allBranchesSame {
           props {
+            // No automatic SCM builds. PR-head runs are started by the
+            // CI:PR-HEAD / CI:SKIP-PR-HEAD labels, which are set by
+            // .github/workflows/pull-request-trigger.yml (skips draft PRs)
+            // or manually.
             suppressAutomaticTriggering {
               strategy("NONE")
-              triggeredBranchesRegex('^PR-\\d+$')
+              triggeredBranchesRegex('^$')
             }
             triggerPRCommentBranchProperty {
               commentBody('(?<!`)\\[ci-.*\\](?!`)')
               addReaction(true)
             }
             triggerPRLabelBranchProperty {
-                label('ci-pr-head')
+              label('CI:PR-HEAD|CI:SKIP-PR-HEAD')
+              minimumPermissions('WRITE')
             }
           }
         }

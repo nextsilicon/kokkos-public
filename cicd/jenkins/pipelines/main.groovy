@@ -6,10 +6,13 @@ import groovy.transform.Field
 // Jenkins will also delete any comments written by it before adding.
 @Field String GITHUB_COMMENT_UNIQUE_ID = 'PR-head run'
 
-// This is the label on the PR used to trigger Jenkins.
+// These are the labels on the PR used to trigger Jenkins (CI:PR-HEAD runs
+// the PR-head suite, CI:SKIP-PR-HEAD reports success without building).
+// They are set by .github/workflows/pull-request-trigger.yml or manually.
 // When Jenkins is triggered, it will remove the label,
 // so people may trigger next run by adding it back.
-@Field String GITHUB_LABEL_REGEX = 'ci-pr-head'
+@Field String GITHUB_LABEL_REGEX = 'CI:(SKIP-)?PR-HEAD'
+@Field String GITHUB_SKIP_LABEL = 'CI:SKIP-PR-HEAD'
 
 @Field String JOB_TYPE = ""
 
@@ -221,13 +224,16 @@ def prepareStage(String PLATFORM, String BUILD_TYPE, String TEST_SUITE, String i
 
 def setPrHeadOutcomeComment() {
     def body = """${GITHUB_COMMENT_UNIQUE_ID} has finished, status is `${currentBuild.currentResult}`.\nSee [${env.JOB_NAME}-#${env.BUILD_ID}](${env.BUILD_URL}) for more info."""
+    if (JOB_TYPE == 'skip-pr-head') {
+        body = """${GITHUB_COMMENT_UNIQUE_ID} was skipped (label `${GITHUB_SKIP_LABEL}`), status is `${currentBuild.currentResult}`.\nSee [${env.JOB_NAME}-#${env.BUILD_ID}](${env.BUILD_URL}) for more info."""
+    }
     github.deleteOlderJenkinsComments(pullRequest, GITHUB_COMMENT_UNIQUE_ID)
     pullRequest.comment(body)
 }
 
 def setPrHeadStartComment() {
     def label_removed = github.removeCiLabel(pullRequest, GITHUB_LABEL_REGEX)
-    def label_removal_announcement = label_removed ? "Label `${GITHUB_LABEL_REGEX}` removed, " : ""
+    def label_removal_announcement = label_removed ? "Label `${env.STARTED_BY_LABEL ?: 'CI:PR-HEAD'}` removed, " : ""
 
     def body = """${label_removal_announcement}${GITHUB_COMMENT_UNIQUE_ID} has started.\nSee [${env.JOB_NAME}-#${env.BUILD_ID}](${env.BUILD_URL}) for more info."""
     github.deleteOlderJenkinsComments(pullRequest, GITHUB_COMMENT_UNIQUE_ID)
@@ -252,6 +258,10 @@ def setJobType() {
         JOB_TYPE = 'pr-head'
         description += "Started by: `${env.STARTED_BY_USER}`"
     }
+    if (env.CHANGE_ID && env.STARTED_BY == 'label') {
+        JOB_TYPE = (env.STARTED_BY_LABEL == GITHUB_SKIP_LABEL) ? 'skip-pr-head' : 'pr-head'
+        description += "PR-${env.CHANGE_ID}, started by label: `${env.STARTED_BY_LABEL}`"
+    }
 
     if (env.STARTED_BY == 'comment') {
         JOB_TYPE = 'comment-tests'
@@ -269,6 +279,10 @@ def prepareSpec() {
         return
     } else if (JOB_TYPE == "pr-head") {
         specForPRHead()
+        return
+    } else if (JOB_TYPE == "skip-pr-head") {
+        // Only non-source files changed, nothing to build or test.
+        TEST_SUITES_TO_RUN_NOW = []
         return
     }
 
@@ -398,7 +412,11 @@ pipeline {
         stage('Build & Test') {
             steps {
                 script {
-                    parallel THE_STAGES
+                    if (THE_STAGES) {
+                        parallel THE_STAGES
+                    } else {
+                        echo "No test suites to run, skipping build and test."
+                    }
                 }
             }
         }

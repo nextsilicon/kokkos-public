@@ -1,0 +1,142 @@
+# NextSilicon: triggers the Jenkins PR-head run (cicd/jenkins/jobs/main.groovy)
+# by setting a label on the PR. Jenkins does not build PRs automatically, so
+# draft PRs get no PR-head run unless the label is added manually (or the job
+# is started from Jenkins); marking a draft PR as ready for review triggers it.
+#   CI:PR-HEAD       - run the PR-head suite
+#   CI:SKIP-PR-HEAD  - only non-source files changed, report success without building
+name: "PR-HEAD Trigger"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  statuses: read
+
+jobs:
+  pr-head-trigger:
+    if: github.event.pull_request.draft == false
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
+    env:
+      PR_HEAD_LABEL: CI:PR-HEAD
+      SKIP_PR_HEAD_LABEL: CI:SKIP-PR-HEAD
+      PR_HEAD_CONTEXT: continuous-integration/jenkins/pr-head
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_API: https://api.github.com/repos/${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Check paths changed in PR
+        run: |
+          # Get list of changed files from GitHub API (paginated, 100 per page)
+          CHANGED_FILES=""
+          page=1
+          while true; do
+            PAGE_FILES=""
+            for attempt in 1 2 3; do
+              PAGE_FILES=$(curl -sf -H "Authorization: token ${GH_TOKEN}" \
+                "${GH_API}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" | \
+                jq -r '.[].filename') && break
+              echo "Attempt $attempt failed, retrying in 5s..."
+              PAGE_FILES="__failed__"
+              sleep 5
+            done
+            if [ "$PAGE_FILES" = "__failed__" ]; then
+              echo "Failed to fetch changed files after 3 attempts"
+              exit 1
+            fi
+            [ -z "$PAGE_FILES" ] && break
+            CHANGED_FILES="${CHANGED_FILES}${PAGE_FILES}"$'\n'
+            page=$((page + 1))
+          done
+
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "No changed files found"
+            exit 1
+          fi
+
+          # Check if any files that should trigger the build are changed
+          SRC_CHANGED=false
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              .github/*|.claude/*|.jenkins/*|cicd/*|docs/*|*.md|\
+              core/unit_test/nextsilicon/scripts/test_suites_*.json)
+                continue ;;
+            esac
+            SRC_CHANGED=true
+            break
+          done <<< "$CHANGED_FILES"
+
+          echo "src_changed=$SRC_CHANGED" >> $GITHUB_ENV
+
+      - name: Set PR label
+        run: |
+          label=$SKIP_PR_HEAD_LABEL
+          if [ "${{ env.src_changed }}" = 'true' ]; then
+            label=$PR_HEAD_LABEL
+          fi
+          echo "PR label set to $label"
+          echo "label=$label" >> $GITHUB_ENV
+
+      - name: Check for existing PR-head run on this commit
+        run: |
+          # E.g. ready_for_review after a manual run on the draft PR
+          skip=false
+          STATUS_CONTEXTS=$(curl -sf -H "Authorization: token ${GH_TOKEN}" \
+            "${GH_API}/commits/${HEAD_SHA}/status" | jq -r '.statuses[].context') || STATUS_CONTEXTS=""
+          if echo "$STATUS_CONTEXTS" | grep -qxF "$PR_HEAD_CONTEXT"; then
+            echo "PR-head run already exists for $HEAD_SHA - not re-triggering"
+            skip=true
+          fi
+          echo "skip_label=$skip" >> $GITHUB_ENV
+
+      - name: Wait for Jenkins PR Job
+        if: env.skip_label != 'true'
+        uses: nextsilicon/shared-workflows/.github/actions/jenkins-wait-for-pr@master
+        with:
+          jenkins_url: ${{ vars.JENKINS_URL || 'https://nsjenkins.k8s.nextsilicon.com' }}
+          job_path: ${{ github.event.repository.name }}
+          pr_number: ${{ github.event.pull_request.number }}
+
+      - name: Remove existing PR labels
+        if: env.skip_label != 'true'
+        run: |
+          for label_encoded in "CI%3APR-HEAD" "CI%3ASKIP-PR-HEAD"; do
+            # 404 if the label is not set, which is fine
+            curl -s -o /dev/null -X DELETE -H "Authorization: token ${GH_TOKEN}" \
+              "${GH_API}/issues/${PR_NUMBER}/labels/${label_encoded}" || true
+          done
+
+      - name: Add PR label
+        if: env.skip_label != 'true'
+        run: |
+          for attempt in 1 2 3; do
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+              -H "Authorization: token ${GH_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"labels\":[\"${{ env.label }}\"]}" \
+              "${GH_API}/issues/${PR_NUMBER}/labels")
+            if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+              echo "Label ${{ env.label }} added successfully (HTTP $HTTP_CODE)"
+              exit 0
+            fi
+            echo "Attempt $attempt failed (HTTP $HTTP_CODE), retrying in 5s..."
+            sleep 5
+          done
+          echo "Failed to add label after 3 attempts"
+          exit 1
