@@ -46,6 +46,15 @@ setup_gtest_filter() {
 }
 
 # Execute a single test run
+# Appends a KEY=VALUE line to the run's flow_status.txt, which test_new.sh
+# reads to tell where and how a failed run ended (exit codes of the training
+# and handoff runs, how waiting for the handoff ended). Written as events
+# happen, so a run killed by its e2e timeout still leaves what it got to.
+record_flow_status() {
+    [[ -n "${OUTPUT_DIR:-}" ]] && echo "$1" >> "${OUTPUT_DIR}/flow_status.txt"
+    return 0
+}
+
 execute_test_run() {
     local test_exe="$1"
     local base_bin="$2"
@@ -93,6 +102,11 @@ execute_test_run() {
     RUN_CMD_TIMEOUT_SECS="$run_timeout_secs" \
         loader_run "${loader_args_copy[@]}" -- "$test_exe" "${forwarded_copy[@]}" 2>&1 | tee -a "$log_file"
     local exit_code=${PIPESTATUS[0]}
+    if [[ "$is_handoff" == "true" ]]; then
+        record_flow_status "HANDOFF_EXIT=${exit_code}"
+    else
+        record_flow_status "TRAINING_EXIT=${exit_code}"
+    fi
 
     # timeout(1) exits 124 when it had to kill the run. Record a durable marker in
     # the handoff log so the suite summary can flag it (like inline warnings).
@@ -250,9 +264,11 @@ run_test() {
     if [[ "$handoff" == "true" ]]; then
         section_separator "Handoff ${test_name}"
         if ! wait_for_handoff; then
+            record_flow_status "WAIT_HANDOFF=${WAIT_HANDOFF_RESULT}"
             error "Failed to wait for handoff. Cannot proceed with test."
             return 1
         fi
+        record_flow_status "WAIT_HANDOFF=${WAIT_HANDOFF_RESULT}"
 
         log_info "Training run for $test_name complete; starting handoff run"
 
@@ -1063,6 +1079,8 @@ main() {
 
     # Export output directory for nextsystemd log
     export OUTPUT_DIR="$output_dir"
+    # Start this run's flow status afresh (see record_flow_status)
+    mkdir -p "${OUTPUT_DIR}" 2>/dev/null && : > "${OUTPUT_DIR}/flow_status.txt" 2>/dev/null || true
 
     # Export flags for log file naming
     export NO_HARDWARE="$no_hardware"

@@ -291,6 +291,11 @@ get_status() {
     nextcli_run "${args[@]}"
 }
 
+# Outcome of the last wait_for_handoff call, for run_flow.sh's flow status:
+# READY, IDLE (the optimizer produced no slots), FAILED (optimization or
+# projection failed), TIMEOUT (the budget ran out) or ERROR (no status).
+WAIT_HANDOFF_RESULT=""
+
 wait_for_handoff() {
     # Bounded by wall-clock, not by a poll count. Each iteration costs the
     # sleep below *plus* a nextcli round-trip (~2s under load), so counting
@@ -317,6 +322,7 @@ wait_for_handoff() {
     fi
     local limit=$((deadline - margin))
     local seen_optimizing=0
+    WAIT_HANDOFF_RESULT="TIMEOUT"
 
     if ((limit <= started)); then
         error_systemd "wait_for_handoff: only $((deadline - started))s left against $budget_source, less than the ${margin}s shutdown margin; raise the group's timeout.e2e"
@@ -330,6 +336,7 @@ wait_for_handoff() {
             cleaned_output=$(echo "$output" | tr -d '\n ' | grep -o '"opt_state":"[^"]*"' | sed 's/"opt_state":"\([^"]*\)"/\1/')
             if [ "$cleaned_output" = "IMPROVED" ]; then
                 success_nextcli "Handoff ready (Optimization state: IMPROVED)"
+                WAIT_HANDOFF_RESULT="READY"
                 return 0
             elif [ "$cleaned_output" = "OPTIMIZING" ]; then
                 # Log only on the first transition into OPTIMIZING to avoid spamming
@@ -345,17 +352,20 @@ wait_for_handoff() {
                 # the optimizer ran and produced no slots.
                 if ((seen_optimizing)); then
                     error_systemd "wait_for_handoff: Handoff is IDLE (probably because No slots were provided)"
+                    WAIT_HANDOFF_RESULT="IDLE"
                     return 1
                 fi
                 debug_nextcli "wait_for_handoff: Waiting for telemetry (Optimization state: 'IDLE')"
             elif [ "$cleaned_output" = "FAILED" ]; then
                 error_systemd "wait_for_handoff: Optimization or projection failed"
+                WAIT_HANDOFF_RESULT="FAILED"
                 return 1
             else
                 debug_nextcli "wait_for_handoff: Current Optimization state: '$cleaned_output'"
             fi
         else
             error_systemd "Failed to get Optimization state output"
+            WAIT_HANDOFF_RESULT="ERROR"
             return 1
         fi
 
