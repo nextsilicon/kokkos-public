@@ -147,7 +147,7 @@ build_kokkos()
          return 1;
     fi
 
-    local __cxx_flags="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type"
+    local __cxx_flags="-Werror -Wno-deprecated-declarations -Wno-ns-unsupported-type -Wno-c2y-extensions"
     if [[ $__openmp == "ON" ]]; then
         __cxx_flags+=" -fopenmp-host-default"
     fi
