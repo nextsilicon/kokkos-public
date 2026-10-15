@@ -65,7 +65,8 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
   }
 
  private:
-  __attribute__((noinline)) void execute_internal() const {
+  [[next::location(risc)]] __attribute__((noinline)) void execute_internal()
+      const {
     // FIXME_NEXTSILICON: Add a dynamic schedule policy check if `typename
     // Policy::schedule_type::type` is Kokkos::Static or Kokkos::Dynamic
     const IndexType begin = m_policy.begin();
