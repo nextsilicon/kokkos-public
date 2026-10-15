@@ -17,13 +17,13 @@ concurrency:
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  pull-requests: write
   statuses: read
 
 jobs:
   pr-head-trigger:
     if: github.event.pull_request.draft == false
-    runs-on: self-hosted
+    runs-on: nextsilicon-org-generic
     defaults:
       run:
         shell: bash
@@ -118,15 +118,18 @@ jobs:
         run: |
           for label_encoded in "CI%3APR-HEAD" "CI%3ASKIP-PR-HEAD"; do
             # 404 if the label is not set, which is fine
-            curl -s -o /dev/null -X DELETE -H "Authorization: token ${GH_TOKEN}" \
-              "${GH_API}/issues/${PR_NUMBER}/labels/${label_encoded}" || true
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE \
+              -H "Authorization: token ${GH_TOKEN}" \
+              "${GH_API}/issues/${PR_NUMBER}/labels/${label_encoded}") || true
+            echo "DELETE label ${label_encoded}: HTTP ${HTTP_CODE}"
           done
 
       - name: Add PR label
         if: env.skip_label != 'true'
         run: |
           for attempt in 1 2 3; do
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            HTTP_CODE=$(curl -s -D "$RUNNER_TEMP/label_headers" -o "$RUNNER_TEMP/label_body" \
+              -w "%{http_code}" -X POST \
               -H "Authorization: token ${GH_TOKEN}" \
               -H "Content-Type: application/json" \
               -d "{\"labels\":[\"${{ env.label }}\"]}" \
@@ -136,6 +139,8 @@ jobs:
               exit 0
             fi
             echo "Attempt $attempt failed (HTTP $HTTP_CODE), retrying in 5s..."
+            cat "$RUNNER_TEMP/label_body"; echo
+            grep -i '^x-accepted-github-permissions' "$RUNNER_TEMP/label_headers" || true
             sleep 5
           done
           echo "Failed to add label after 3 attempts"

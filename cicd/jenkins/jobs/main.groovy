@@ -84,9 +84,11 @@ multibranchPipelineJob('kokkos') {
               commentBody('(?<!`)\\[ci-.*\\](?!`)')
               addReaction(true)
             }
+            // NONE so that labels added by the workflow (github-actions[bot],
+            // which has no repo permission) are accepted.
             triggerPRLabelBranchProperty {
               label('CI:PR-HEAD|CI:SKIP-PR-HEAD')
-              minimumPermissions('WRITE')
+              minimumPermissions('NONE')
             }
           }
         }
