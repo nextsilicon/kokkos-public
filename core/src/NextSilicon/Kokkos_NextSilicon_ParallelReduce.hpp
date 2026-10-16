@@ -158,7 +158,7 @@ struct NextSiliconParallelReduceImpl {
     // nextapi::parallel_for is always sync.
   }
 
-  [[next::location(risc)]] __attribute__((noinline)) void execute_internal(
+  __attribute__((noinline)) void execute_internal(
       uint32_t team_size, ValueType* result_arr,
       ValueType* default_reducer_values) const {
     const auto& functor = m_functor_reducer.get_functor();

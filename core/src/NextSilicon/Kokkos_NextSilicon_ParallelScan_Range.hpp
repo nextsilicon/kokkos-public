@@ -116,8 +116,7 @@ class ParallelScanNextSilicon {
   }
 
  private:
-  [[next::location(risc)]] __attribute__((noinline)) void execute_internal(
-      ValueType* tmp_values) const {
+  __attribute__((noinline)) void execute_internal(ValueType* tmp_values) const {
     const IndexType input_count = m_policy.end() - m_policy.begin() + 1;
 
     if (input_count == 0) return;
