@@ -5,9 +5,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "repeat_serially": false,
-      "fom": {
-        "slots": 175
-      },
       "tests": {
         "passing": [
           "atomic_operations_double",
@@ -39,19 +36,17 @@
           "complex_operations_arithmetic_types_overloads",
           "execution_policy_occupancy_and_hint"
         ],
-        "skipped": [
-          "kokkos_printf",
-          "mathematical_functions_nexttoward"
-        ]
+        "skipped": {
+          "mathematical_functions_nexttoward": {
+            "comment": "nexttoward is only defined for host"
+          }
+        }
       }
     },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 39
-      },
       "tests": {
         "passing": [
           "atomic_operations_complexfloat",
@@ -71,9 +66,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 54
-      },
       "tests": {
         "passing": [
           "atomic_operations_int",
@@ -89,9 +81,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 60
-      },
       "timeout": {
         "e2e": 1800
       },
@@ -108,9 +97,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 64
-      },
       "tests": {
         "passing": [
           "atomic_views_integral",
@@ -123,9 +109,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 66
-      },
       "tests": {
         "passing": [
           "bit_manip_bit_cast",
@@ -148,9 +131,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 81
-      },
       "timeout": {
         "e2e": 4800
       },
@@ -212,21 +192,24 @@
           "node_props_label_device_handle",
           "node_props_label",
           "node_props_with_properties_if_unset",
-          "then_host",
           "when_all_type"
         ],
-        "skipped": [
-          "execution_space_fence_on_destruction"
-        ]
+        "failing": {
+          "then_host": {
+            "comment": "FIXME_NEXTSILICON: then_host fails NextSilicon space when NextSilicon backend is on."
+          }
+        },
+        "skipped": {
+          "execution_space_fence_on_destruction": {
+            "comment": "Partition_space doesn't create a new instance"
+          }
+        }
       }
     },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 65
-      },
       "tests": {
         "passing": [
           "crs_copy_constructor",
@@ -255,9 +238,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 6
-      },
       "tests": {
         "passing": [
           "host_shared_ptr_dereference_on_device",
@@ -273,9 +253,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 50
-      },
       "tests": {
         "passing": [
           "deep_copy_scratch",
@@ -303,9 +280,6 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "parallel": true,
-      "fom": {
-        "slots": 100
-      },
       "timeout": {
         "e2e": 1800
       },
@@ -323,9 +297,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 165
-      },
       "timeout": {
         "e2e": 2400
       },
@@ -345,7 +316,7 @@
           "mathematical_functions_non_standard",
           "mathematical_functions_remainder_function"
         ],
-        "skipped": [
+        "failing": [
           "mathematical_functions_error_and_gamma_functions",
           "mathematical_functions_exponential_functions"
         ]
@@ -355,9 +326,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 61
-      },
       "tests": {
         "passing": [
           "mathematical_functions_binary_predicates",
@@ -400,19 +368,20 @@
           "view_mdspan_conversion_with_stride",
           "view_mdspan_conversion"
         ],
-        "skipped": [
-          "md_range_policy_default_tiles_respect_launch_bounds",
-          "viewctorpop_view_allocate_without_initializing_backward_compatility"
-        ]
+        "skipped": {
+          "md_range_policy_default_tiles_respect_launch_bounds": {
+            "comment": "LaunchBounds verification only applies to CUDA and HIP backends"
+          },
+          "viewctorpop_view_allocate_without_initializing_backward_compatility": {
+            "comment": "Legacy view test"
+          }
+        }
       }
     },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 63
-      },
       "tests": {
         "passing": [
           "mdrange_3d",
@@ -424,9 +393,6 @@
           "mdrange_scalar",
           "mdspan_atomic_accessor",
           "mdspan_minimal_functional"
-        ],
-        "skipped": [
-          "mdspan_space_aware_accessor_invalid_access_from_device"
         ]
       }
     },
@@ -434,9 +400,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 96
-      },
       "tests": {
         "passing": [
           "clamp_within_parfor",
@@ -458,9 +421,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 92
-      },
       "tests": {
         "passing": [
           "customscalar_parallel_scan",
@@ -475,18 +435,20 @@
           "range_for",
           "range_reduce"
         ],
-        "skipped": [
-          "viewctorprop_embedded_dim"
-        ]
+        "failing": [
+          "kokkos_printf"
+        ],
+        "skipped": {
+          "viewctorprop_embedded_dim": {
+            "comment": "Legacy view test"
+          }
+        }
       }
     },
     "proj_4": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 98
-      },
       "tests": {
         "passing": [
           "parallel_scan_range_policy",
@@ -519,16 +481,18 @@
       "tests": {
         "passing": [
           "empty_graph"
-        ]
+        ],
+        "skipped": {
+          "force_global_launch": {
+            "comment": "This execution space does not support global launch."
+          }
+        }
       }
     },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 62
-      },
       "tests": {
         "passing": [
           "range_dynamic_policy_require",
@@ -545,9 +509,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 165
-      },
       "tests": {
         "passing": [
           "reducers_double",
@@ -561,9 +522,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 43
-      },
       "tests": {
         "passing": [
           "double_reduce_dynamic",
@@ -584,9 +542,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon_graph",
       "handoff": true,
-      "fom": {
-        "slots": 9
-      },
       "tests": {
         "passing": [
           "create_graph_no_arg",
@@ -600,19 +555,17 @@
           "when_all_cycle",
           "zero_work_reduce"
         ],
-        "skipped": [
-          "force_global_launch",
-          "repeat_chain"
-        ]
+        "failing": {
+          "repeat_chain": {
+            "comment": "The graph requires the reduction targets like 'bugs_host' to be accessible by the execution space."
+          }
+        }
       }
     },
     "proj_5": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 46
-      },
       "tests": {
         "passing": [
           "int_combined_reduce_mixed",
@@ -665,9 +618,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon_graph",
       "handoff": true,
-      "fom": {
-        "slots": 11
-      },
       "tests": {
         "passing": [
           "aggregate_is_awaitable",
@@ -681,9 +631,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 40
-      },
       "tests": {
         "passing": [
           "large_team_scratch_size",
@@ -702,9 +649,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 135
-      },
       "tests": {
         "passing": [
           "team_handle_by_value",
@@ -726,9 +670,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 102
-      },
       "tests": {
         "passing": [
           "TeamThreadMDRangeParallelFor",
@@ -744,9 +685,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon_ViewSupport",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 19
-      },
       "tests": {
         "passing": [
           "basic_view_access",
@@ -755,9 +693,7 @@
           "RefCountedAcc_ConversionToDefaultAcc",
           "RefCountedAcc_Ctors",
           "RefCountedDataHandle",
-          "RefCountedDataHandleAnonym"
-        ],
-        "failing": [
+          "RefCountedDataHandleAnonym",
           "RefCountedAcc_Access"
         ]
       }
@@ -766,9 +702,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon_ViewSupport",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 15
-      },
       "tests": {
         "passing": [
           "view_customization_accessor_arg",
@@ -795,8 +728,7 @@
           "timer",
           "view_api_a",
           "view_layout_left_with_stride",
-          "view_layout_right_with_stride",
-          "view_remap"
+          "view_layout_right_with_stride"
         ]
       }
     },
@@ -804,9 +736,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 30
-      },
       "tests": {
         "passing": [
           "nested_team_reduce_functor_as_reducer",
@@ -819,7 +748,8 @@
           "team_reduction_scan",
           "team_scan_ret_val",
           "team_scan",
-          "team_shared_request"
+          "team_shared_request",
+          "view_remap"
         ]
       }
     },
@@ -827,9 +757,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 54
-      },
       "tests": {
         "passing": [
           "scratch_align",
@@ -851,9 +778,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 12
-      },
       "timeout": {
         "e2e": 1800
       },
@@ -931,18 +855,17 @@
           "view_subview_right_1",
           "view_subview_right_3"
         ],
-        "skipped": [
-          "view_allocation_int"
-        ]
+        "skipped": {
+          "view_allocation_int": {
+            "comment": "Skipping because memory space is accessible from host space with UVM. Unskip if we test with UVM turned off."
+          }
+        }
       }
     },
     "proj_1": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 65
-      },
       "tests": {
         "passing": [
           "anonymous_space",
@@ -955,18 +878,17 @@
           "view_mapping_subview",
           "view_shmem_size_on_device"
         ],
-        "skipped": [
-          "view_irregular_layout"
-        ]
+        "skipped": {
+          "view_irregular_layout": {
+            "comment": "Legacy view test"
+          }
+        }
       }
     },
     "proj_2": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 37
-      },
       "tests": {
         "passing": [
           "resize_exec_space",
@@ -1001,9 +923,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 28
-      },
       "tests": {
         "passing": [
           "view_subview_1d_assign_atomic",
@@ -1018,9 +937,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 290
-      },
       "tests": {
         "passing": [
           "view_subview_2d_from_3d_atomic",
@@ -1033,9 +949,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 289
-      },
       "tests": {
         "passing": [
           "view_subview_3d_from_5d_left_atomic",
@@ -1048,9 +961,6 @@
       "executable": "Kokkos_CoreUnitTest_NextSilicon2",
       "fixture": "nextsilicon",
       "handoff": true,
-      "fom": {
-        "slots": 289
-      },
       "tests": {
         "passing": [
           "view_subview_3d_from_5d_right_atomic",
@@ -1076,10 +986,6 @@
           "range_policy_implicitly_converted_bounds",
           "range_policy_invalid_bounds",
           "range_policy_round_trip_conversion_fires"
-        ],
-        "skipped": [
-          "abort_from_device",
-          "mdspan_space_aware_accessor_invalid_access_from_device"
         ]
       }
     },
@@ -1123,8 +1029,18 @@
       "handoff": true,
       "parallel": false,
       "tests": {
-        "skipped": [
+        "failing": [
           "execution_policy_with_default_execution_space_instance"
+        ]
+      }
+    },
+    "proj_2": {
+      "executable": "Kokkos_CoreUnitTest_NextSilicon1",
+      "fixture": "nextsilicon_DeathTest",
+      "tests": {
+        "failing": [
+          "abort_from_device",
+          "mdspan_space_aware_accessor_invalid_access_from_device"
         ]
       }
     }
@@ -1151,9 +1067,6 @@
       "fixture": "NEXTSILICON",
       "handoff": true,
       "parallel": false,
-      "fom": {
-        "slots": 38
-      },
       "tests": {
         "passing": [
           "IncrTest_04_simple_parallelFor",
@@ -1186,9 +1099,6 @@
       "executable": "KokkosKernels_blas_nextsilicon",
       "fixture": "nextsilicon_test",
       "handoff": true,
-      "fom": {
-        "slots": 17
-      },
       "tests": {
         "passing": [
           "dot_double",
@@ -1208,9 +1118,6 @@
       "executable": "KokkosKernels_blas_nextsilicon",
       "fixture": "nextsilicon_test",
       "handoff": true,
-      "fom": {
-        "slots": 55
-      },
       "tests": {
         "passing": [
           "axpby_double",
@@ -1225,9 +1132,6 @@
       "fixture": "nextsilicon_test",
       "handoff": true,
       "parallel": false,
-      "fom": {
-        "slots": 27
-      },
       "tests": {
         "passing": [
           "sparse_transpose_bsr_matrix",
@@ -1247,9 +1151,6 @@
         "e2e": 3600,
         "handoff": 2400
       },
-      "fom": {
-        "slots": 156
-      },
       "tests": {
         "passing": [
           "sparse_crsmatrix_double_int_int_TestDevice",
@@ -1259,9 +1160,11 @@
           "sparse_spmv_double_int_int_TestDevice",
           "sparse_spmv_struct_double_int_int_TestDevice"
         ],
-        "skipped": [
-          "sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice"
-        ]
+        "skipped": {
+          "sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice": {
+            "comment": "Skipping because projection takes too long."
+          }
+        }
       }
     }
   }

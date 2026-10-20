@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check coverage between NSi test binaries and test_suites_new.json (nightly suites only).
+"""Check coverage between NSi test binaries and test_suites.json (nightly suites only).
 
 Reports two things:
   - Tests in binaries not listed in any nightly suite (missing from JSON).
@@ -15,7 +15,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
 REPO_ROOT = SCRIPT_DIR.parents[3]
-JSON_PATH = SCRIPT_DIR / "test_suites_new.json"
+JSON_PATH = SCRIPT_DIR / "test_suites.json"
 
 BINARIES = [
     "Kokkos_CoreUnitTest_NextSilicon1",
@@ -87,7 +87,7 @@ def main() -> None:
     parser.add_argument("--build-dir", type=Path, default=None,
                         help="Path to the cmake build directory (default: <repo_root>/build)")
     parser.add_argument("--json", type=Path, default=JSON_PATH,
-                        help=f"Path to test_suites_new.json (default: {JSON_PATH})")
+                        help=f"Path to test_suites.json (default: {JSON_PATH})")
     args = parser.parse_args()
 
     build_dir = args.build_dir or find_build_dir()

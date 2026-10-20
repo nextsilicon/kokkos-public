@@ -64,7 +64,7 @@ When asked to investigate or debug a test, always start by building and running 
 
 ## Test suite JSON
 
-`core/unit_test/nextsilicon/scripts/test_suites_new.json` is owned by CI — do not modify it during a local debug session. Only when wrapping up a fix into a PR commit, propose to the user to move the relevant tests to the appropriate batch (e.g. from `failing` to `passing`).
+`core/unit_test/nextsilicon/scripts/test_suites.json` is owned by CI — do not modify it during a local debug session. Only when wrapping up a fix into a PR commit, propose to the user to move the relevant tests to the appropriate batch (e.g. from `failing` to `passing`).
 
 ## Git workflow
 

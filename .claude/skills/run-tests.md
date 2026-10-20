@@ -5,15 +5,15 @@ description: Run Kokkos NextSilicon unit tests, with or without an attached devi
 
 ## Finding test metadata
 
-Tests are registered in `core/unit_test/nextsilicon/scripts/test_suites_new.json`. Use this file only to determine which executable a test belongs to and whether it requires a handoff run. Look up a test by name with:
+Tests are registered in `core/unit_test/nextsilicon/scripts/test_suites.json`. Use this file only to determine which executable a test belongs to and whether it requires a handoff run. Look up a test by name with:
 
 ```shell
 jq -r --arg t "<TEST_NAME>" '
   to_entries[] | .value | to_entries[] | .value as $g |
   $g.tests | to_entries[] |
-  select(.value[] == $t) |
+  select(.value | if type == "object" then has($t) else index($t) != null end) |
   {executable: $g.executable, fixture: ($g.fixture // "nextsilicon"), handoff: ($g.handoff // false), batch: .key}
-' core/unit_test/nextsilicon/scripts/test_suites_new.json
+' core/unit_test/nextsilicon/scripts/test_suites.json
 ```
 
 This returns the executable, fixture, whether a handoff run is required, and the batch label.

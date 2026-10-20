@@ -46,7 +46,7 @@ setup_gtest_filter() {
 }
 
 # Execute a single test run
-# Appends a KEY=VALUE line to the run's flow_status.txt, which test_new.sh
+# Appends a KEY=VALUE line to the run's flow_status.txt, which test.sh
 # reads to tell where and how a failed run ended (exit codes of the training
 # and handoff runs, how waiting for the handoff ended). Written as events
 # happen, so a run killed by its e2e timeout still leaves what it got to.
@@ -159,7 +159,7 @@ run_test() {
     # folder instead of creating a fresh `<bin>.next-saved-state` in whatever
     # CWD the test happens to start from. Avoids ~400 duplicate folders.
     # Callers that run multiple independent groups against the same binary
-    # (e.g. test_new.sh) can set NEXT_SAVED_STATE_SUFFIX to keep each group's
+    # (e.g. test.sh) can set NEXT_SAVED_STATE_SUFFIX to keep each group's
     # loader state separate instead of overwriting one shared file.
     loader_args+=("--saved-state-path" "%p${NEXT_SAVED_STATE_SUFFIX:-.next-saved-state}")
 
@@ -1060,7 +1060,7 @@ main() {
         exit 143
     ' TERM INT
 
-    # Reset-only mode: caller (e.g. test_new.sh, when it's running with an
+    # Reset-only mode: caller (e.g. test.sh, when it's running with an
     # externally-managed --no-systemd instance) just wants the device's
     # application state cleared between its own separate test invocations,
     # without booting/running/tearing down a whole test.
