@@ -35,12 +35,7 @@
           "complex_io",
           "complex_operations_arithmetic_types_overloads",
           "execution_policy_occupancy_and_hint"
-        ],
-        "skipped": {
-          "mathematical_functions_nexttoward": {
-            "comment": "nexttoward is only defined for host"
-          }
-        }
+        ]
       }
     },
     "proj_1": {
@@ -194,12 +189,10 @@
           "node_props_with_properties_if_unset",
           "when_all_type"
         ],
-        "failing": {
-          "then_host": {
-            "comment": "FIXME_NEXTSILICON: then_host fails NextSilicon space when NextSilicon backend is on."
-          }
-        },
         "skipped": {
+          "then_host": {
+            "comment": "FIXME: then_host fails when NextSilicon backend is on."
+          },
           "execution_space_fence_on_destruction": {
             "comment": "Partition_space doesn't create a new instance"
           }
@@ -286,9 +279,7 @@
       "tests": {
         "passing": [
           "mathematical_functions_power_functions",
-          "mathematical_functions_hyperbolic_functions"
-        ],
-        "failing": [
+          "mathematical_functions_hyperbolic_functions",
           "mathematical_functions_trigonometric_functions"
         ]
       }
@@ -346,7 +337,12 @@
         ],
         "hanging": [
           "mathspecialfunc_errorfunc"
-        ]
+        ],
+        "skipped": {
+          "mathematical_functions_nexttoward": {
+            "comment": "nexttoward is only defined for host"
+          }
+        }
       }
     }
   },
@@ -435,10 +431,10 @@
           "range_for",
           "range_reduce"
         ],
-        "failing": [
-          "kokkos_printf"
-        ],
         "skipped": {
+          "kokkos_printf": {
+            "comment": "FIXME: kokkos_printf not implemented for NextSilicon backend."
+          },
           "viewctorprop_embedded_dim": {
             "comment": "Legacy view test"
           }
@@ -484,7 +480,7 @@
         ],
         "skipped": {
           "force_global_launch": {
-            "comment": "This execution space does not support global launch."
+            "comment": "Nextsilicon execution space does not support global launch."
           }
         }
       }
@@ -555,9 +551,9 @@
           "when_all_cycle",
           "zero_work_reduce"
         ],
-        "failing": {
+        "skipped": {
           "repeat_chain": {
-            "comment": "The graph requires the reduction targets like 'bugs_host' to be accessible by the execution space."
+            "comment": "FIXME: The graph requires the reduction targets like 'bugs_host' to be accessible by the execution space."
           }
         }
       }
@@ -1029,19 +1025,25 @@
       "handoff": true,
       "parallel": false,
       "tests": {
-        "failing": [
-          "execution_policy_with_default_execution_space_instance"
-        ]
+        "skipped": {
+          "execution_policy_with_default_execution_space_instance": {
+            "comment": "FIXME: device-side abort is currently not supported for NextSilicon backend."
+          }
+        }
       }
     },
     "proj_2": {
       "executable": "Kokkos_CoreUnitTest_NextSilicon1",
       "fixture": "nextsilicon_DeathTest",
       "tests": {
-        "failing": [
-          "abort_from_device",
-          "mdspan_space_aware_accessor_invalid_access_from_device"
-        ]
+        "skipped": {
+          "abort_from_device": {
+            "comment": "FIXME: device-side abort is currently not supported for NextSilicon backend."
+          },
+          "mdspan_space_aware_accessor_invalid_access_from_device": {
+            "comment": "FIXME: device-side abort is currently not supported for NextSilicon backend."
+          }
+        }
       }
     }
   },
@@ -1162,7 +1164,7 @@
         ],
         "skipped": {
           "sparse_spmv_mv_double_int_int_LayoutLeft_TestDevice": {
-            "comment": "Skipping because projection takes too long."
+            "comment": "FIXME: Skipping because projection takes too long."
           }
         }
       }

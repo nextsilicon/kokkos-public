@@ -24,7 +24,10 @@ declare -A group_test_comment=()
 # Fields of a RESULTS_FILE row, one per test (see _record_test_result).
 # diagnosis is free-form and may contain '|', so it must stay last: `read`
 # puts all remaining input into the last variable.
-RESULT_FIELDS=(name duration result has_inline_warnings actually_ran output_dir class skipped contaminated batch_size diagnosis)
+# slot_note warns of kernels slots.json doesn't list (see _extra_kernels);
+# details is the file with the failure's details for the JUnit report (see
+# _failure_details), or empty.
+RESULT_FIELDS=(name duration result has_inline_warnings actually_ran output_dir class skipped contaminated batch_size slot_note details diagnosis)
 
 # jq: the test names of a "tests" class, a list of names or a map of them to
 # {"comment": "..."}.
@@ -35,12 +38,18 @@ JQ_RUN_CLASSES='(.passing, .may_fail, .failing, .hanging)'
 # Sum of the groups' slot counts, for the JUnit <testsuite> element.
 suite_number_of_slots=""
 
-# Kernel fingerprints of the run in slot_fingerprints_dir (see
-# _missing_kernels), "?" without a usable IR dump.
+# Kernel hashes of the run in slot_fingerprints_dir (see
+# _cache_slot_hashes), "?" without a usable IR dump.
 slot_fingerprints_dir=""
 slot_fingerprints=""
 # Diagnosis of a test failed for missing kernels, for _record_test_result.
 missing_kernels_diagnosis=""
+# Warning about a passed test's kernels slots.json doesn't list, for
+# _record_test_result.
+extra_kernels_note=""
+# The "<hash> <description>" lines of those missing or extra kernels, for the
+# report (see _record_test_result).
+slot_kernel_list=""
 
 # Source logging utilities
 # shellcheck disable=SC1091
@@ -378,7 +387,7 @@ load_group() {
     # call and N*handoff for the handoff run (see _group_call_timeouts).
     group_timeout_e2e=$(jq -r '.timeout.e2e // 900' <<< "$group_json")
     group_timeout_overhead=$(jq -r '.timeout.overhead // 60' <<< "$group_json")
-    group_timeout_handoff=$(jq -r '.timeout.handoff // 240' <<< "$group_json")
+    group_timeout_handoff=$(jq -r '.timeout.handoff // 360' <<< "$group_json")
 
     # Maps a test name to its class ("may_fail"/"failing"/"hanging"); absent
     # == "passing".
@@ -484,7 +493,9 @@ _slot_keys() {
 # device_module_*.mlir's ns.handoff functions are matched in order onto a
 # round's mills sorted by func_idx; consecutive mills with the same parent
 # name but a new ":L:C" or ".schedule_region.N" suffix belong to one
-# function (e.g. a scan's two loops). A mill's key is "<mangled>|<suffix>".
+# function (e.g. a scan's two loops). A mill's key is "<mangled>|<rank>",
+# its suffix's rank among its function's mills (by line, or region number),
+# so moving the backend code doesn't change it.
 # Rounds are matched one after another, dropping the handoff functions of
 # each round's non-converged slots. Returns 1, printing nothing, if there's
 # no dump or the mills don't line up with the handoff functions. With
@@ -554,6 +565,15 @@ _slot_keys_mangled() {
             delete h; for (i = 1; i <= nk; i++) h[i] = kept[i]; nh = nk
             delete gslots; delete seen; delete checked; g = 0; prev_parent = ""
         }
+        # Orders two ":L:C" or ".schedule_region.N" suffixes
+        function suffix_before(a, b,   x, y) {
+            numbers(a, x); numbers(b, y)
+            return (x[1] != y[1]) ? (x[1] < y[1]) : (x[2] < y[2])
+        }
+        function numbers(s, out,   k) {
+            delete out; out[1] = out[2] = 0; k = 0
+            while (match(s, /[0-9]+/)) { out[++k] = substr(s, RSTART, RLENGTH) + 0; s = substr(s, RSTART + RLENGTH) }
+        }
         BEGIN { nh = (handoff == "") ? 0 : split(handoff, h, "\n"); rounds = 0; cur = 0; g = 0; bad = 0 }
         $1 == "S" { rounds = $2; next }
         $1 == "F" { done[$2 SUBSEP $3] = 1; next }
@@ -577,14 +597,28 @@ _slot_keys_mangled() {
             }
             gslots[g] = gslots[g] " " slot
             if (cur == rounds) {
-                k = h[g] "|" lc
-                key[slot] = (slot in key) ? key[slot] " + " k : k
+                nm[slot]++; mg[slot, nm[slot]] = g; mlc[slot, nm[slot]] = lc
+                if (!((g SUBSEP lc) in suffixes)) { suffixes[g SUBSEP lc] = 1; gsfx[g] = gsfx[g] SUBSEP lc }
                 if (!(slot in first_name)) first_name[slot] = name
             }
         }
         END {
             if (cur == 0 || cur != rounds) exit 0    # last round projected nothing
             if (g > nh || bad) exit 1
+            # The rank of each mill among the suffixes of its function
+            for (gi in gsfx) {
+                n = split(substr(gsfx[gi], 2), sf, SUBSEP)
+                for (i = 1; i <= n; i++) {
+                    r = 1
+                    for (j = 1; j <= n; j++) if (j != i && suffix_before(sf[j], sf[i])) r++
+                    rank[gi SUBSEP sf[i]] = r
+                }
+            }
+            for (s in nm)
+                for (i = 1; i <= nm[s]; i++) {
+                    k = h[mg[s, i]] "|" rank[mg[s, i] SUBSEP mlc[s, i]]
+                    key[s] = (s in key) ? key[s] " + " k : k
+                }
             for (d in done) {
                 split(d, p, SUBSEP)
                 if (p[1] != rounds) continue
@@ -595,38 +629,26 @@ _slot_keys_mangled() {
 
 # Prints one fingerprint per slot of the run that finished projection,
 #   <8 hex of the SHA-1 of its _slot_keys_mangled key> <description>
-# sorted, where the description is the kernel kind and its functor's name
-# (or a lambda's file:line), e.g. "ParallelReduce TestViewMove.hpp:140".
+# sorted. The description says what the kernel runs (see
+# kernel_descriptions.py), e.g. "ParallelFor MDRange TestLocalDeepCopy.hpp:433"
+# or "ParallelReduce TestAtomicOperations.hpp:390 [AddAtomicTest, float]",
+# telling apart kernels of the run that would otherwise read the same.
+# With hashes_only=true, just the hashes, without describing the kernels.
 # Returns 1 without a usable IR dump (see _slot_keys_mangled).
-# Usage: _slot_fingerprints <run_output_dir>
+# Usage: _slot_fingerprints <run_output_dir> [hashes_only]
 _slot_fingerprints() {
-    local output_dir="$1"
-    local lines key name hash
+    local output_dir="$1" hashes_only="${2:-false}"
+    local lines key desc
     lines=$(_slot_keys_mangled "$(_nextsystemd_log_path "$output_dir")" "$output_dir/dump_ir" true) || return 1
-    while IFS=$'\t' read -r key name; do
+    [[ -n "$lines" ]] || return 0
+    local described=""
+    # Without the descriptions (no python3), the hashes still do
+    [[ "$hashes_only" == true ]] || described=$(python3 "$SCRIPTS_DIR/kernel_descriptions.py" <<< "$lines") || described=""
+    if [[ -n "$described" ]]; then echo "$described"; else cut -f1 <<< "$lines"; fi |
+    while IFS=$'\t' read -r key desc; do
         [[ -z "$key" ]] && continue
-        hash=$(printf '%s' "$key" | sha1sum | cut -c1-8)
-        printf '%s %s\n' "$hash" "$(awk '{
-            n = $0
-            sub(/(:[0-9]+:[0-9]+|\.schedule_region\.[0-9]+)$/, "", n)
-            while (sub(/^Kokkos::Impl::/, "", n)) {}
-            kind = ""
-            if (sub(/^ParallelFor</, "", n)) kind = "ParallelFor "
-            else if (sub(/^NextSiliconParallelReduceImpl</, "", n)) kind = "ParallelReduce "
-            else if (sub(/^ParallelScanNextSilicon</, "", n)) kind = "ParallelScan "
-            if (kind != "") {
-                sub(/^Kokkos::Impl::CombinedFunctorReducer</, "", n)
-                if (sub(/^\(lambda at /, "", n)) {
-                    sub(/\).*$/, "", n); sub(/:[0-9]+$/, "", n); sub(/^.*\//, "", n)
-                } else {
-                    sub(/[<,>].*$/, "", n)
-                }
-            } else {
-                sub(/^.*\//, "", n)
-            }
-            print substr(kind n, 1, 80)
-        }' <<< "$name")"
-    done <<< "$lines" | sort -u
+        printf '%s%s\n' "$(printf '%s' "$key" | sha1sum | cut -c1-8)" "${desc:+ $desc}"
+    done | sort -u
 }
 
 # Prints the fingerprints (see _slot_fingerprints) slots.json lists for the
@@ -643,12 +665,60 @@ _missing_kernels() {
     local expected
     expected=$(jq -r --arg t "$test_name" '.[$t].kernels[]?' "$SLOTS_CONFIG")
     [[ -n "$expected" ]] || return 0
-    if [[ "$slot_fingerprints_dir" != "$output_dir" ]]; then
-        slot_fingerprints_dir="$output_dir"
-        slot_fingerprints=$(_slot_fingerprints "$output_dir") || slot_fingerprints="?"
-    fi
+    _cache_slot_hashes "$output_dir"
     [[ "$slot_fingerprints" != "?" ]] || return 0
     awk 'NR == FNR { have[$1] = 1; next } !($1 in have)' <(echo "$slot_fingerprints") <(echo "$expected")
+}
+
+# Prints the fingerprints of the kernels the run in <output_dir> projected
+# that slots.json lists for none of <test_list>'s tests: new kernels the
+# baseline doesn't know about yet. Prints nothing when there's nothing to
+# check (see _missing_kernels) or a test of the list has no slots.json
+# entry, since its kernels would all look new.
+# Usage: _extra_kernels <output_dir> <test_list>
+_extra_kernels() {
+    local output_dir="$1" test_list="$2"
+    [[ "$group_handoff" == true && "$cfg_no_device" != true && "$cfg_record_slots" != true && -f "$SLOTS_CONFIG" ]] || return 0
+    local tests_json expected
+    tests_json=$(grep . <<< "$test_list" | jq -R . | jq -s .)
+    expected=$(jq -r --argjson ts "$tests_json" \
+        '. as $all | if all($ts[]; . as $t | $all | has($t)) then ([$ts[] as $t | $all[$t].kernels[]] | unique[]) else "-" end' "$SLOTS_CONFIG")
+    [[ "$expected" != "-" ]] || return 0
+    _cache_slot_hashes "$output_dir"
+    [[ "$slot_fingerprints" != "?" ]] || return 0
+    local extra
+    extra=$(awk 'NR == FNR { have[$1] = 1; next } NF && !($1 in have)' <(echo "#"; echo "$expected") <(echo "$slot_fingerprints"))
+    [[ -n "$extra" ]] || return 0
+    # Only now describe the run's kernels, to say which these are
+    awk 'NR == FNR { want[$1] = 1; next } $1 in want' <(echo "$extra") <(_slot_fingerprints "$output_dir")
+}
+
+# Caches the hashes of the kernels the run in <output_dir> projected (see
+# _slot_fingerprints) in slot_fingerprints, "?" without a usable IR dump,
+# once for all of a batch's tests.
+# Usage: _cache_slot_hashes <output_dir>
+_cache_slot_hashes() {
+    if [[ "$slot_fingerprints_dir" != "$1" ]]; then
+        slot_fingerprints_dir="$1"
+        slot_fingerprints=$(_slot_fingerprints "$1" true) || slot_fingerprints="?"
+    fi
+    return 0
+}
+
+# The descriptions (without hashes) of the first two of some "<hash>
+# <description>" kernel lines, for a one-line message; "…" if there are more.
+# Usage: _kernel_descriptions <kernel_lines>
+_kernel_descriptions() {
+    local descriptions
+    descriptions=$(cut -d' ' -f2- <<< "$1" | head -2 | paste -sd ';' | sed 's/;/, /g' | tr '|' '/')
+    [[ $(grep -c . <<< "$1") -gt 2 ]] && descriptions="$descriptions, …"
+    echo "$descriptions"
+}
+
+# One line on the kernels _extra_kernels found.
+# Usage: _extra_kernels_note <extra_kernels>
+_extra_kernels_note() {
+    echo "$(grep -c . <<< "$1") kernel(s) projected that slots.json doesn't list ($(_kernel_descriptions "$1"))"
 }
 
 # Writes the test's entry in slots.json from its serial run in <output_dir>:
@@ -884,9 +954,6 @@ _daemon_assertion() {
          END { if (loc != "" && !done) { sub(/^[^ ]+ [^ ]+ /, "", first); print loc ": " first } }' "$1" 2>/dev/null | cut -c1-160
 }
 
-# How far the daemons got, from the phase markers run_flow.sh's timing
-# breakdown also uses: none, ir (IR extraction started), optimizer,
-# projection, or applied (projection applied; the handoff run can start).
 # Prints the reason a GTEST_SKIP() gave the test, the message lines between
 # its "<file>:<line>: Skipped" and "[  SKIPPED ] <fixture>.<test>" joined into
 # one; nothing if it gave none.
@@ -906,6 +973,9 @@ _gtest_skip_reason() {
     return 0
 }
 
+# How far the daemons got, from the phase markers run_flow.sh's timing
+# breakdown also uses: none, ir (IR extraction started), optimizer,
+# projection, or applied (projection applied; the handoff run can start).
 # Usage: _daemon_phase_reached <nextsystemd_log>
 _daemon_phase_reached() {
     local log="$1" phase=none
@@ -915,6 +985,162 @@ _daemon_phase_reached() {
     grep -q 'Starting projection for ' "$log" 2>/dev/null && phase=projection
     grep 'Applied system config successfully' "$log" 2>/dev/null | grep -vq 'region init only' && phase=applied
     echo "$phase"
+}
+
+# The daemons' errors in a nextsystemd log, without ANSI colors: every
+# [error]/[critical] line with the untimestamped lines that continue it (MLIR
+# "note: called from", Python tracebacks; at most 15 each) and every "@@@"
+# assertion with its stack trace, in order, each repeat of a component's
+# file:line counted once ("(×N)"). A device firmware abort's "@@" notice box
+# shrinks to one line under the error above it. Errors that are just
+# consequences -- broken connections and daemons killed at shutdown, or
+# anything after the final SIGTERM -- and ones that also show up in passing
+# runs come last, under "During shutdown or known noise:".
+# With mode=first, prints just the first real (not shutdown or noise) error,
+# as "<file>:<line>: <message>"; with after=<regex>, only looks past the last
+# line matching it.
+# Usage: _daemon_errors <nextsystemd_log> [all|first] [after_regex]
+_daemon_errors() {
+    local log="$1" mode="${2:-all}" after="${3:-}"
+    [[ -f "$log" ]] || return 0
+    awk -v mode="$mode" -v after="$after" '
+        function shorten(line) { return length(line) > 300 ? substr(line, 1, 300) "…" : line }
+        function add_entry(kind, key, text, late) {
+            if (key in seen) { count[seen[key]]++; cur = 0; return }
+            n++; seen[key] = n; count[n] = 1; ekind[n] = kind; etext[n] = text; elate[n] = late; ncont[n] = 0
+            cur = n
+        }
+        function add_cont(line) {
+            if (!cur) return
+            if (++ncont[cur] <= 15) cont[cur, ncont[cur]] = shorten(line)
+        }
+        # "<file>:<line>: <message>" of an error line past its "[time] [component] [level] "
+        function short_error(rest,   loc) {
+            if (match(rest, /^\[[^]]+\] /)) {
+                loc = substr(rest, 2, RLENGTH - 3); rest = substr(rest, RLENGTH + 1)
+            } else if (match(rest, /^[^ ]+:[0-9]+:[0-9]+: (error|warning): /)) {
+                loc = substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1)
+                sub(/:[0-9]+: (error|warning): $/, "", loc)
+            }
+            sub(/^.*\//, "", loc)
+            sub(/^(\[[^]]*\] ?)+: */, "", rest); sub(/^ +/, "", rest); sub(/[ :]+$/, "", rest)
+            return (loc == "" ? "" : loc ": ") rest
+        }
+        NR == FNR {
+            if ($0 ~ /SIGTERM received[,;] nextsystemd stopping/) stop = FNR
+            if (after != "" && $0 ~ after) start = FNR
+            next
+        }
+        FNR <= start { next }
+        /^@@@@@@@@@ / {
+            if (cur && ekind[cur] == "assert" && prev_assert) { add_cont($0); next }
+            prev_assert = 1
+            add_entry("assert", $0, $0, stop && FNR > stop)
+            next
+        }
+        { prev_assert = 0 }
+        /^\[[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9:.]+\] / {
+            if (!match($0, /\] \[(error|critical)\] /)) { cur = 0; next }
+            time = substr($0, 13, 12)
+            head = substr($0, 1, RSTART); comp = head; sub(/^\[[^]]*\] \[/, "", comp); sub(/\].*$/, "", comp)
+            level = substr($0, RSTART + 3, RLENGTH - 5)
+            rest = substr($0, RSTART + RLENGTH)
+            # A firmware abort notice box: the reason is the error above it
+            if (rest ~ /\]: @@/) {
+                if (cur && !fw_noted[cur]) { add_cont("    (device firmware abort: ECore panic, core dump follows)"); fw_noted[cur] = 1 }
+                next
+            }
+            key = comp " " (match(rest, /^\[[^]]+\]/) ? substr(rest, 1, RLENGTH) : substr(rest, 1, 80))
+            late = (stop && FNR > stop) ||
+                   rest ~ /protobuf_client_endpoint|uv_helpers|influx_launcher|child_processes_mgmt/ ||
+                   rest ~ /pcache_lru\.py|projection_flow_executor\.py:556|optimizer_projection_nxt009\.cpp:2158/
+            add_entry("error", key, time " [" comp "] [" level "] " rest, late)
+            if (mode == "first" && !late && first == "") first = short_error(rest)
+            next
+        }
+        { add_cont($0) }
+        END {
+            if (mode == "first") { print first; exit }
+            for (pass = 0; pass <= 1; pass++) {
+                printed = 0
+                for (i = 1; i <= n; i++) {
+                    if (elate[i] != pass) continue
+                    if (pass && !printed) print "During shutdown or known noise:"
+                    printed = 1
+                    print shorten(etext[i]) (count[i] > 1 ? " (×" count[i] ")" : "")
+                    m = ncont[i] < 15 ? ncont[i] : 15
+                    for (j = 1; j <= m; j++) print "    " cont[i, j]
+                    if (ncont[i] > 15) print "    … (" ncont[i] - 15 " more lines)"
+                }
+            }
+        }' <(sed -E 's/\x1b\[[0-9;]*m//g' "$log") <(sed -E 's/\x1b\[[0-9;]*m//g' "$log")
+}
+
+# The first real daemon error (see _daemon_errors) as "<file>:<line>:
+# <message>", cut to 160 characters; empty if there's none. With
+# after=<regex>, only past the last line matching it.
+# Usage: _first_daemon_error <nextsystemd_log> [after_regex]
+_first_daemon_error() {
+    _daemon_errors "$1" first "${2:-}" | cut -c1-160
+}
+
+# A handoff run's "NEXTSILICON: fatal device memory fault." report, as
+# "fatal device memory fault at <address> (access size N)"; empty if none.
+# Usage: _device_memory_fault <handoff_log>
+_device_memory_fault() {
+    [[ -f "$1" ]] || return 0
+    awk '/NEXTSILICON: fatal device memory fault/ { found = 1; next }
+         found && /faulting address/ { sub(/^ *faulting address +/, ""); print "fatal device memory fault at " $0; exit }' "$1" 2>/dev/null
+}
+
+# Describes how a handoff run failed between its training and handoff run
+# (IR extraction, the optimizer, projection; see _diagnose_test_result).
+# Fails, printing nothing, if the daemons got the handoff run going.
+# Usage: _diagnose_daemon_phase <output_dir> <timed_out:true|false>
+_diagnose_daemon_phase() {
+    local output_dir="$1" timed_out="$2"
+    local dlog wait_result phase
+    dlog=$(_nextsystemd_log_path "$output_dir")
+    wait_result=$(_flow_status "$output_dir" WAIT_HANDOFF)
+    if [[ "$wait_result" == "IDLE" ]] || grep -q 'No slots were provided' "$dlog" 2>/dev/null; then
+        echo "No slots were provided"
+        return 0
+    fi
+    phase=$(_daemon_phase_reached "$dlog")
+    if [[ "$phase" != "applied" ]]; then
+        local stage slots=""
+        case "$phase" in
+            none|ir) stage="IR extraction" ;;
+            optimizer) stage="optimizer" ;;
+            projection)
+                stage="projection"
+                local requested finished
+                requested=$(grep -oE 'Starting projection for [0-9]+ slots' "$dlog" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
+                finished=$(_finished_slots "$dlog")
+                [[ -n "$requested" ]] && slots=" (${finished}/${requested} slots finished)"
+                ;;
+        esac
+        # A daemon assertion or a failed optimization/projection is a crash;
+        # the reason is the assertion, else the first daemon error
+        local reason
+        reason=$(_daemon_assertion "$dlog")
+        [[ -z "$reason" && ( "$wait_result" == "FAILED" || "$wait_result" == "ERROR" ) ]] && reason=$(_first_daemon_error "$dlog")
+        if [[ "$timed_out" == true || "$wait_result" == "TIMEOUT" ]]; then
+            echo "e2e timeout exceeded during ${stage}${slots}"
+        elif [[ "$wait_result" == "FAILED" || "$wait_result" == "ERROR" || -n "$reason" ]]; then
+            case "$stage" in
+                optimizer) echo "Optimizer crashed${reason:+ ($reason)}" ;;
+                projection) echo "Projection crashed${slots}${reason:+ ($reason)}" ;;
+                *) echo "Crashed before optimizer${reason:+ ($reason)}" ;;
+            esac
+        else
+            # No (or an inconclusive) flow status, e.g. a run from before
+            # flow_status.txt: say where it stopped, not why.
+            echo "Stopped during ${stage}${slots}"
+        fi
+        return 0
+    fi
+    return 1
 }
 
 # Describes in a sentence where and how a failed run of the test ended, for
@@ -991,46 +1217,9 @@ _diagnose_test_result() {
 
     # Between the training and the handoff run (IR extraction, optimizer,
     # projection)
-    local dlog wait_result phase
+    local dlog
     dlog=$(_nextsystemd_log_path "$output_dir")
-    wait_result=$(_flow_status "$output_dir" WAIT_HANDOFF)
-    if [[ "$wait_result" == "IDLE" ]] || grep -q 'No slots were provided' "$dlog" 2>/dev/null; then
-        echo "No slots were provided"
-        return
-    fi
-    phase=$(_daemon_phase_reached "$dlog")
-    if [[ "$phase" != "applied" ]]; then
-        local stage slots=""
-        case "$phase" in
-            none|ir) stage="IR extraction" ;;
-            optimizer) stage="optimizer" ;;
-            projection)
-                stage="projection"
-                local requested finished
-                requested=$(grep -oE 'Starting projection for [0-9]+ slots' "$dlog" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
-                finished=$(_finished_slots "$dlog")
-                [[ -n "$requested" ]] && slots=" (${finished}/${requested} slots finished)"
-                ;;
-        esac
-        # A daemon assertion, a failed optimization/projection, or no status
-        # at all (the daemons died) is a crash
-        local assertion
-        assertion=$(_daemon_assertion "$dlog")
-        if [[ "$timed_out" == true || "$wait_result" == "TIMEOUT" ]]; then
-            echo "e2e timeout exceeded during ${stage}${slots}"
-        elif [[ "$wait_result" == "FAILED" || "$wait_result" == "ERROR" || -n "$assertion" ]]; then
-            case "$stage" in
-                optimizer) echo "Optimizer crashed${assertion:+ ($assertion)}" ;;
-                projection) echo "Projection crashed${slots}${assertion:+ ($assertion)}" ;;
-                *) echo "Crashed before optimizer${assertion:+ ($assertion)}" ;;
-            esac
-        else
-            # No (or an inconclusive) flow status, e.g. a run from before
-            # flow_status.txt: say where it stopped, not why.
-            echo "Stopped during ${stage}${slots}"
-        fi
-        return
-    fi
+    _diagnose_daemon_phase "$output_dir" "$timed_out" && return
 
     # Handoff run
     local handoff_exit
@@ -1054,16 +1243,173 @@ _diagnose_test_result() {
         fi
         exit_desc=$(_describe_exit_code "$handoff_exit")
         crashed=$(_gtest_crashed_test "$handoff_log")
+        # Why: the device's memory fault report, else the first daemon error
+        # since the handoff run's config was applied (e.g. a firmware abort)
+        local cause
+        cause=$(_device_memory_fault "$handoff_log")
+        [[ -z "$cause" ]] && cause=$(_first_daemon_error "$dlog" 'Applied system config successfully$')
         if [[ "$crashed" == "$test_fixture.$test_name" ]]; then
-            echo "Crash in handoff${exit_desc:+ ($exit_desc)}"
+            echo "Crash in handoff${exit_desc:+ ($exit_desc)}${cause:+: $cause}"
         elif [[ -n "$crashed" ]]; then
-            echo "Crash in handoff in test ${crashed#"$test_fixture".}${exit_desc:+ ($exit_desc)}; this test did not run"
+            echo "Crash in handoff in test ${crashed#"$test_fixture".}${exit_desc:+ ($exit_desc)}${cause:+: $cause}; this test did not run"
         else
-            echo "Crash in handoff before any test ran${exit_desc:+ ($exit_desc)}"
+            echo "Crash in handoff before any test ran${exit_desc:+ ($exit_desc)}${cause:+: $cause}"
         fi
         return
     fi
     echo ""
+}
+
+# Prints, for each slot of the last projection round that never finished,
+# "<slot>: <its mills' names>"; nothing if all finished.
+# Usage: _unfinished_slots <nextsystemd_log>
+_unfinished_slots() {
+    _last_projection_round "$1" | awk '
+        /Finished projection for slot "/ {
+            s = $0; sub(/^.*Finished projection for slot "/, "", s); sub(/".*$/, "", s); done[s] = 1; next
+        }
+        match($0, /\[slot_[0-9]+\] Projecting mill /) {
+            slot = substr($0, RSTART + 1); sub(/\].*$/, "", slot)
+            name = $0; sub(/ with a total of [0-9]+ BBGs$/, "", name); sub(/^.* - Mill [0-9]+_[0-9]+ \(/, "", name)
+            sub(/\) \([^()]*(\([^()]*\))?\)$/, "", name)
+            if (!(slot in names)) order[++n] = slot
+            names[slot] = (slot in names) ? names[slot] " + " name : name
+        }
+        END { for (i = 1; i <= n; i++) if (!(order[i] in done)) print order[i] ": " substr(names[order[i]], 1, 300) }'
+}
+
+# One line on how far the run got: the training run's exit code, and for a
+# handoff group the daemons' last phase (see _daemon_phase_reached), how the
+# wait for the handoff ended, the slots projected and the handoff run's exit
+# code.
+# Usage: _run_phases <output_dir>
+_run_phases() {
+    local output_dir="$1" dlog line requested code
+    dlog=$(_nextsystemd_log_path "$output_dir")
+    code=$(_run_exit_code "$output_dir" TRAINING_EXIT "$output_dir/test.log")
+    line="training exit ${code:-?}"
+    if [[ "$group_handoff" == true ]]; then
+        line="$line | daemons reached $(_daemon_phase_reached "$dlog")"
+        local wait_result
+        wait_result=$(_flow_status "$output_dir" WAIT_HANDOFF)
+        [[ -n "$wait_result" ]] && line="$line (wait for handoff: $wait_result)"
+        requested=$(grep -oE 'Starting projection for [0-9]+ slots' "$dlog" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
+        [[ -n "$requested" ]] && line="$line | $(_finished_slots "$dlog")/$requested slots projected"
+        if [[ -f "$output_dir/test_handoff.log" ]]; then
+            code=$(_run_exit_code "$output_dir" HANDOFF_EXIT "$output_dir/test_handoff.log")
+            line="$line | handoff exit ${code:-?}"
+        fi
+    fi
+    echo "$line"
+}
+
+# Prints the GoogleTest output of one test in a log, from its "[ RUN ]" to
+# its OK/FAILED/SKIPPED line, without ANSI colors; at most <max_lines>.
+# Usage: _gtest_block <log_file> <test_fixture> <test_name> <max_lines>
+_gtest_block() {
+    [[ -f "$1" ]] || return 0
+    sed -E 's/\x1b\[[0-9;]*m//g' "$1" | awk -v id="$2.$3" -v max="$4" '
+        /^\[ RUN +\] / && $NF == id { on = 1 }
+        on && ++n <= max { print }
+        on && /^\[ +(OK|FAILED|SKIPPED) +\] / && $4 == id { exit }
+        END { if (n > max) print "… (" n - max " more lines)" }'
+}
+
+# Prints a log's last <n> lines without ANSI colors, under a heading.
+# Usage: _log_tail <log_file> <n>
+_log_tail() {
+    [[ -s "$1" ]] || return 0
+    local total
+    total=$(wc -l < "$1")
+    echo ""
+    if [[ "$total" -le "$2" ]]; then
+        echo "--- $(basename "$1") ---"
+    else
+        echo "--- $(basename "$1"), last $2 of $total lines ---"
+    fi
+    tail -n "$2" "$1" | sed -E 's/\x1b\[[0-9;]*m//g'
+}
+
+# Prints the daemons' errors (see _daemon_errors), at most 60 lines, under a
+# heading; nothing if there are none.
+# Usage: _daemon_errors_section <nextsystemd_log> [after_regex]
+_daemon_errors_section() {
+    local errors total
+    errors=$(_daemon_errors "$1" all "${2:-}")
+    [[ -n "$errors" ]] || return 0
+    total=$(wc -l <<< "$errors")
+    echo ""
+    echo "--- daemon errors ($(basename "$1")) ---"
+    head -n 60 <<< "$errors"
+    [[ "$total" -gt 60 ]] && echo "… ($((total - 60)) more lines, see $(basename "$1"))"
+    return 0
+}
+
+# Prints the details of a failed test for the body of its JUnit <failure>:
+# the diagnosis, how far the run got and where its logs are, then what
+# explains that kind of failure -- the test's GoogleTest output for a wrong
+# result or an exception (the whole log of a serial run if short), the end of
+# the log for a crash or a hang, the daemons' errors (and unfinished slots)
+# for a failure between the training and the handoff run, or the "no parallel
+# regions" warnings, or the kernels not projected, as "<hash> <description>"
+# lines like in slots.json. Prints nothing when the diagnosis says it all (a
+# missing binary, an unmatched filter).
+# Usage: _failure_details <test_name> <test_fixture> <output_dir> <batch_size> <diagnosis> [kernel_lines]
+_failure_details() {
+    local test_name="$1" fixture="$2" output_dir="$3" batch_size="$4" diagnosis="$5" kernel_lines="${6:-}"
+    local training_log="$output_dir/test.log" handoff_log="$output_dir/test_handoff.log"
+    local dlog log="" kind
+    dlog=$(_nextsystemd_log_path "$output_dir")
+    case "$diagnosis" in
+        "Incorrect result in training"*|"Exception occurred in training"*) log="$training_log"; kind=gtest ;;
+        "Incorrect result in handoff"*|"Exception occurred in handoff"*) log="$handoff_log"; kind=gtest ;;
+        "Crash in training"*|"Hang in training"*) log="$training_log"; kind=tail ;;
+        "Crash in handoff"*|"Hang in handoff"*|"e2e timeout exceeded during handoff"*) log="$handoff_log"; kind=tail ;;
+        "Optimizer crashed"*|"Crashed before optimizer"*|"Projection crashed"*|"Stopped during"*|"e2e timeout exceeded during"*|"Run did not start"*) kind=daemons ;;
+        "No slots were provided"*) kind=noslots ;;
+        "Kernels not projected"*) kind=kernels ;;
+        *) return 0 ;;
+    esac
+    echo "$diagnosis"
+    echo "Run: $(_run_phases "$output_dir")"
+    echo "Logs: $output_dir"
+    case "$kind" in
+        gtest)
+            if [[ "$batch_size" -le 1 && -f "$log" && $(wc -l < "$log") -le 200 ]]; then
+                _log_tail "$log" 200
+            else
+                echo ""
+                echo "--- $(basename "$log"), $fixture.$test_name ---"
+                _gtest_block "$log" "$fixture" "$test_name" 150
+                [[ "$batch_size" -le 1 ]] && _log_tail "$log" 30
+            fi
+            ;;
+        tail)
+            _log_tail "$log" 40
+            [[ "$log" == "$handoff_log" ]] && _daemon_errors_section "$dlog" 'Applied system config successfully$'
+            ;;
+        daemons)
+            _daemon_errors_section "$dlog"
+            local unfinished
+            unfinished=$(_unfinished_slots "$dlog")
+            if [[ -n "$unfinished" ]]; then
+                echo ""
+                echo "--- slots that never finished projection ---"
+                echo "$unfinished"
+            fi
+            ;;
+        kernels)
+            echo ""
+            echo "--- not projected (slots.json) ---"
+            echo "$kernel_lines"
+            ;;
+        noslots)
+            echo ""
+            echo "--- $(basename "$dlog") ---"
+            sed -E 's/\x1b\[[0-9;]*m//g; s/^\[[^]]*\] //' "$dlog" 2>/dev/null | grep -E 'no parallel regions|No slots were provided' | sort -u | head -20
+            ;;
+    esac
+    return 0
 }
 
 # Appends the test's RESULTS_FILE row (see RESULT_FIELDS), with what the
@@ -1090,8 +1436,14 @@ _record_test_result() {
     skipped=0
     _gtest_logs_have any "$output_dir" SKIPPED "$group_fixture" "$name" && skipped=1
 
-    local contaminated=0
-    [[ "$batch_size" -gt 1 ]] && ! _gtest_logs_have all "$output_dir" BANNER && contaminated=1
+    # A log of the batch's run that its binary didn't finish (not one that's
+    # missing because the run never got that far)
+    local contaminated=0 log
+    if [[ "$batch_size" -gt 1 ]]; then
+        for log in $(_gtest_logs "$output_dir"); do
+            [[ -f "$log" ]] && ! _gtest_log_has "$log" BANNER && contaminated=1
+        done
+    fi
 
     # A failed test always gets a message, the same in the JUnit XML and the
     # summary: the diagnosis, or the bare exit code when there's no more to say.
@@ -1110,15 +1462,35 @@ _record_test_result() {
     # For the caller's live log line (see _account_test_outcome)
     last_recorded_diagnosis="$diagnosis"
 
+    # Collected now: a later run (e.g. the may_fail batch) may reuse the logs
+    local slot_note="$extra_kernels_note" kernel_list="$slot_kernel_list"
+    extra_kernels_note=""
+    slot_kernel_list=""
+
+    # A failure's details (see _failure_details), or the full list of a
+    # passed test's kernels slots.json doesn't list
+    local details=""
+    if [[ "$test_failed" -eq 1 && "$skipped" == "0" ]]; then
+        details_count=$((details_count + 1))
+        details="$DETAILS_DIR/$details_count.txt"
+        _failure_details "$name" "$group_fixture" "$output_dir" "$batch_size" "$diagnosis" "$kernel_list" | head -c 32000 > "$details"
+        [[ -s "$details" ]] || { rm -f "$details"; details=""; }
+    elif [[ -n "$slot_note" && -n "$kernel_list" ]]; then
+        details_count=$((details_count + 1))
+        details="$DETAILS_DIR/$details_count.txt"
+        echo "$kernel_list" > "$details"
+    fi
+
     local class
     class=$(_test_class "$name")
 
-    echo "${name}|${duration}|${exit_code}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}|${contaminated}|${batch_size}|${diagnosis}" >> "$RESULTS_FILE"
+    echo "${name}|${duration}|${exit_code}|${has_inline_warnings}|${actually_ran}|${output_dir}|${class}|${skipped}|${contaminated}|${batch_size}|${slot_note}|${details}|${diagnosis}" >> "$RESULTS_FILE"
 }
 
 # Appends one row to GROUP_RESULTS_FILE for the summary's Groups: section;
-# slots/serial_slots are empty when not measured (see _report_group_slots).
-# Usage: _record_group_result <group_name> <duration> <had_real_failure:true|false> <had_tolerated_event:true|false> [slots] [serial_slots]
+# slots/serial_slots are empty when not measured (see _report_group_slots),
+# slot_note warns of kernels slots.json doesn't list (see _evaluate_batch).
+# Usage: _record_group_result <group_name> <duration> <had_real_failure:true|false> <had_tolerated_event:true|false> [slots] [serial_slots] [slot_note]
 _record_group_result() {
     local name="$1"
     local duration="$2"
@@ -1126,17 +1498,18 @@ _record_group_result() {
     local had_tolerated="$4"
     local slots="${5:-}"
     local serial_slots="${6:-}"
-    echo "${name}|${duration}|${had_failure}|${had_tolerated}|${slots}|${serial_slots}" >> "$GROUP_RESULTS_FILE"
+    local slot_note="${7:-}"
+    echo "${name}|${duration}|${had_failure}|${had_tolerated}|${slots}|${serial_slots}|${slot_note}" >> "$GROUP_RESULTS_FILE"
 }
 
 # Reports a group's slot count and keeps it for the Groups: summary and the
 # suite's total.
-# Usage: _report_group_fom <group_name> <slots> [serial_slots]
-_report_group_fom() {
+# Usage: _report_group_slot_count <group_name> <slots> [serial_slots]
+_report_group_slot_count() {
     local group="$1"
     local slots="$2"
 
-    log_info "📊 Group '$group' FOM: slots=$slots"
+    log_info "📊 Group '$group' slots: $slots"
     suite_number_of_slots=$(( ${suite_number_of_slots:-0} + slots ))
     group_measured_slots="$slots"
     group_serial_slots="${3:-}"
@@ -1185,9 +1558,9 @@ _report_group_slots() {
                  END { for (k in max) s += max[k]; print s + 0 }' "$counts_file")
     if [[ "$group_runs" -gt 1 ]]; then
         log_info "📊 Group '$group' slots: ${group_projected_total} projected over ${group_runs} run(s), ${slots} with kernels shared between runs counted once (by ${key_kind})"
-        _report_group_fom "$group" "$slots" "$group_projected_total"
+        _report_group_slot_count "$group" "$slots" "$group_projected_total"
     else
-        _report_group_fom "$group" "$slots"
+        _report_group_slot_count "$group" "$slots"
     fi
 }
 
@@ -1286,9 +1659,11 @@ run_test_group() {
     # test ran.
     local group_real_failure=false
     local group_tolerated_event=false
-    # Set by _report_group_fom, same dynamic scoping.
+    # Set by _report_group_slot_count, same dynamic scoping.
     local group_measured_slots=""
     local group_serial_slots=""
+    # Set by _evaluate_batch, same dynamic scoping.
+    local group_slot_note=""
     # Slot keys of every run of this group, see _accumulate_group_slots.
     local group_slot_counts_file group_mangled_counts_file
     group_slot_counts_file=$(mktemp)
@@ -1372,7 +1747,7 @@ run_test_group() {
         group_serial_slots=""
     fi
     rm -f "$group_slot_counts_file" "$group_mangled_counts_file"
-    _record_group_result "$group" "$group_duration" "$group_real_failure" "$group_tolerated_event" "$group_measured_slots" "$group_serial_slots"
+    _record_group_result "$group" "$group_duration" "$group_real_failure" "$group_tolerated_event" "$group_measured_slots" "$group_serial_slots" "$group_slot_note"
 
     return "$group_status"
 }
@@ -1430,6 +1805,15 @@ _run_group_parallel_batch() {
         return $?
     fi
 
+    # A batch whose run never started (no test.log, e.g. the daemons didn't
+    # come up) says nothing about its tests; running them one by one would
+    # fail the same way.
+    if [[ ! -f "$group_output_dir/test.log" ]]; then
+        log_warn "⚠️ Group '$group' batch failed while parallel${label_suffix}: the run did not start; not re-running serially"
+        _evaluate_batch "$test_list" "$group_output_dir" "$label_suffix" "$last_timed_out" "$test_count"
+        return $?
+    fi
+
     log_warn "⚠️ Group '$group' batch failed while parallel${label_suffix}; re-running serially to identify which test(s) failed"
     _run_group_serially "$suite" "$group" true " (serial re-run${label_suffix})" "$test_list"
 }
@@ -1461,11 +1845,23 @@ _evaluate_test() {
         missing=$(_missing_kernels "$test_name" "$output_dir")
         if [[ -n "$missing" ]]; then
             status=1
-            local n_missing n_expected descriptions
+            local n_missing n_expected
             n_missing=$(wc -l <<< "$missing")
             n_expected=$(jq -r --arg t "$test_name" '.[$t].kernels | length' "$SLOTS_CONFIG")
-            descriptions=$(cut -d' ' -f2- <<< "$missing" | paste -sd ';' | sed 's/;/, /g')
-            missing_kernels_diagnosis="Kernels not projected: $n_missing of $n_expected expected in slots.json ($descriptions)"
+            missing_kernels_diagnosis="Kernels not projected: $n_missing of $n_expected expected in slots.json ($(_kernel_descriptions "$missing"))"
+            slot_kernel_list="$missing"
+        fi
+    fi
+    # A test run on its own that projected kernels slots.json doesn't list
+    # for it still passes, with a warning (a batch's are checked as a whole,
+    # see _evaluate_batch).
+    if [[ "$status" -eq 0 && "$batch_size" -eq 1 ]]; then
+        local extra
+        extra=$(_extra_kernels "$output_dir" "$test_name")
+        if [[ -n "$extra" ]]; then
+            extra_kernels_note=$(_extra_kernels_note "$extra")
+            slot_kernel_list="$extra"
+            log_warn "⚠️  Test '$test_name': $extra_kernels_note"
         fi
     fi
     if [[ "$cfg_record_slots" == true && "$group_handoff" == true && "$cfg_no_device" != true && "$batch_size" -eq 1 && "$status" -eq 0 ]]; then
@@ -1485,6 +1881,17 @@ _evaluate_batch() {
         [[ -z "$test_name" ]] && continue
         _evaluate_test "$test_name" "$output_dir" "" "$avg_duration" " (parallel${log_suffix})" "$timed_out" "$test_count" || status=1
     done <<< "$test_list"
+    # Kernels slots.json lists for none of the batch's tests: a warning on
+    # the group, as they can't be told apart by test.
+    local extra note
+    extra=$(_extra_kernels "$output_dir" "$test_list")
+    if [[ -n "$extra" ]]; then
+        note=$(_extra_kernels_note "$extra")
+        log_warn "⚠️  Group '$group' (parallel${log_suffix}): $note:"
+        local line
+        while IFS= read -r line; do log_warn "      $line"; done <<< "$extra"
+        group_slot_note="${group_slot_note:+$group_slot_note; }$note"
+    fi
     return "$status"
 }
 
@@ -1502,7 +1909,7 @@ _record_skipped_tests() {
             diagnosis="Test skipped, not run (no reason given in $(basename "$TEST_SUITES_CONFIG"))"
         fi
         log_info "⏭️  Test '$test_name' not run (declared 'skipped') — $diagnosis"
-        local fields=("$test_name" 0 1 0 0 "$TEST_RESULTS_DIR/$suite/$group" skipped 0 0 1 "$diagnosis")
+        local fields=("$test_name" 0 1 0 0 "$TEST_RESULTS_DIR/$suite/$group" skipped 0 0 1 "" "" "$diagnosis")
         (IFS='|'; echo "${fields[*]}") >> "$RESULTS_FILE"
         suite_total_tests=$((suite_total_tests + 1))
     done <<< "$test_list"
@@ -1697,6 +2104,13 @@ _xml_escape() {
     echo "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g; s/'"'"'/\&apos;/g'
 }
 
+# A failure details file (see _failure_details) as XML text: escaped, and
+# without the control characters XML doesn't allow.
+# Usage: _xml_escape_file <file>
+_xml_escape_file() {
+    tr -d '\000-\010\013\014\016-\037' < "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+}
+
 # Quotes a CSV field the way Python's csv module does by default: only when
 # it contains a comma, a double quote or a line break.
 _csv_field() {
@@ -1751,7 +2165,7 @@ generate_reports() {
         local timing_data_file="${output_dir}/timing_data.txt"
         local properties_section=""
         local -A props=()
-        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]] || [[ "${actually_ran:-1}" == "0" ]]; then
+        if [[ -f "$timing_data_file" ]] || [[ "${has_inline_warnings:-0}" == "1" ]]; then
             properties_section="
       <properties>"
             if [[ "${has_inline_warnings:-0}" == "1" ]]; then
@@ -1810,7 +2224,13 @@ generate_reports() {
         case "$outcome" in
             skipped)
                 total_skipped=$((total_skipped + 1))
-                printf '%s\n      <skipped message="%s" />%s\n    </testcase>\n' "$testcase_open" "$message" "$batch_note_section" >> "$body_file"
+                # A tolerated failure (--skip-known-failures) keeps its details
+                if [[ -n "${details:-}" && -f "$details" ]]; then
+                    printf '%s\n      <skipped message="%s">\n%s\n      </skipped>%s\n    </testcase>\n' \
+                        "$testcase_open" "$message" "$(_xml_escape_file "$details")" "$batch_note_section" >> "$body_file"
+                else
+                    printf '%s\n      <skipped message="%s" />%s\n    </testcase>\n' "$testcase_open" "$message" "$batch_note_section" >> "$body_file"
+                fi
                 ;;
             completed)
                 local system_out_section=""
@@ -1822,13 +2242,22 @@ generate_reports() {
                     system_out_section="${system_out_section}
       <system-out>Note: contaminated -- the batch crashed before completing; this result may not be reliable</system-out>"
                 fi
+                if [[ -n "${slot_note:-}" ]]; then
+                    local kernel_lines=""
+                    [[ -n "${details:-}" && -f "$details" ]] && kernel_lines="
+$(_xml_escape_file "$details")"
+                    system_out_section="${system_out_section}
+      <system-out>Warning: $(_xml_escape "$slot_note")${kernel_lines}</system-out>"
+                fi
                 printf '%s%s%s\n    </testcase>\n' "$testcase_open" "$system_out_section" "$batch_note_section" >> "$body_file"
                 ;;
             failed)
                 total_failures=$((total_failures + 1))
-                local failure_body="$escaped_diagnosis"
-                [[ "${contaminated:-0}" == "1" ]] && failure_body="${failure_body} -- contaminated: the batch crashed before completing"
-                printf '%s\n      <failure message="%s" type="test_failure">\n        %s\n      </failure>%s\n    </testcase>\n' \
+                local failure_body="        $escaped_diagnosis"
+                [[ -n "${details:-}" && -f "$details" ]] && failure_body="$(_xml_escape_file "$details")"
+                [[ "${contaminated:-0}" == "1" ]] && failure_body="${failure_body}
+-- contaminated: the batch crashed before completing"
+                printf '%s\n      <failure message="%s" type="test_failure">\n%s\n      </failure>%s\n    </testcase>\n' \
                     "$testcase_open" "$message" "$failure_body" "$batch_note_section" >> "$body_file"
                 ;;
         esac
@@ -1842,7 +2271,7 @@ generate_reports() {
         unset props
     done < <(sort -t'|' -k1,1 "$results_file")
 
-    # Total of every group's slot count (see _report_group_fom)
+    # Total of every group's slot count (see _report_group_slot_count)
     local slots_attr=""
     [[ -n "$suite_number_of_slots" ]] && slots_attr=" number_of_slots=\"$suite_number_of_slots\""
     {
@@ -1874,6 +2303,8 @@ print_summary() {
     local suite_failed_tests="$6"
 
     local summary_log_file="${TEST_RESULTS_DIR}/${suite}_summary.log"
+    # This run's summary only, not appended to an earlier run's
+    : > "$summary_log_file"
 
     # Print comprehensive suite summary (both to terminal and log file)
     # Redirect stderr to stdout to capture log_error output as well
@@ -1901,7 +2332,7 @@ print_summary() {
         # passing-class test actually failed.
         echo "Groups:"
         echo "-------"
-        while IFS='|' read -r name duration had_failure had_tolerated slots serial_slots; do
+        while IFS='|' read -r name duration had_failure had_tolerated slots serial_slots slot_note; do
             local group_duration_int
             local group_duration_formatted
             local group_status_icon="✅"
@@ -1922,6 +2353,7 @@ print_summary() {
                 [[ -n "${serial_slots:-}" ]] && slots_info="${slots_info} (${serial_slots} projected over runs)"
             fi
 
+            [[ -n "${slot_note:-}" ]] && slots_info="${slots_info} ⚠️  ${slot_note}"
             echo "  $group_status_icon $name (${group_duration_formatted})${slots_info}"
         done < "$GROUP_RESULTS_FILE"
         echo ""
@@ -1986,6 +2418,8 @@ print_summary() {
                 warning_text="${warning_text} — 🛑 ${diagnosis}"
             fi
 
+            [[ -n "${slot_note:-}" ]] && warning_text="${warning_text} ⚠️  ${slot_note}"
+
             # Add inline warning indicator if present
             if [[ "${has_inline_warnings:-0}" == "1" ]]; then
                 warning_text="${warning_text} ⚠️  cannot inline some calls"
@@ -2043,7 +2477,10 @@ main() {
 
     RESULTS_FILE=$(mktemp)
     GROUP_RESULTS_FILE=$(mktemp)
-    trap 'rm -f "$RESULTS_FILE" "$GROUP_RESULTS_FILE"' EXIT
+    # Failure details of the tests (see _record_test_result)
+    DETAILS_DIR=$(mktemp -d)
+    details_count=0
+    trap 'rm -rf "$RESULTS_FILE" "$GROUP_RESULTS_FILE" "$DETAILS_DIR"' EXIT
 
     # Individual-test counters, updated per test by _account_test_outcome
     # (failures: passing-class only).

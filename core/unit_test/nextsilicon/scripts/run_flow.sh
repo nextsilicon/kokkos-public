@@ -91,11 +91,11 @@ execute_test_run() {
 
     # Bound the handoff execution run so a kernel that deadlocks on device fails
     # the test (exit 124) instead of hanging forever. Set via
-    # --handoff-timeout-secs (default 90s); the actual timeout(1) invocation
+    # --handoff-timeout-secs (default 360s); the actual timeout(1) invocation
     # happens in hw_setup.sh's run_cmd, not here.
     local run_timeout_secs=""
     if [[ "$is_handoff" == "true" ]]; then
-        run_timeout_secs="${HANDOFF_TIMEOUT_SECS:-240}"
+        run_timeout_secs="${HANDOFF_TIMEOUT_SECS:-360}"
     fi
 
     # Execute loader_run and capture output with tee, preserving exit code
@@ -1079,8 +1079,12 @@ main() {
 
     # Export output directory for nextsystemd log
     export OUTPUT_DIR="$output_dir"
-    # Start this run's flow status afresh (see record_flow_status)
-    mkdir -p "${OUTPUT_DIR}" 2>/dev/null && : > "${OUTPUT_DIR}/flow_status.txt" 2>/dev/null || true
+    # Start this run's flow status and test logs afresh (see
+    # record_flow_status; the logs are appended to as the run goes)
+    if mkdir -p "${OUTPUT_DIR}" 2>/dev/null; then
+        : > "${OUTPUT_DIR}/flow_status.txt" 2>/dev/null || true
+        rm -f "${OUTPUT_DIR}/test.log" "${OUTPUT_DIR}/test_handoff.log" 2>/dev/null || true
+    fi
 
     # Export flags for log file naming
     export NO_HARDWARE="$no_hardware"

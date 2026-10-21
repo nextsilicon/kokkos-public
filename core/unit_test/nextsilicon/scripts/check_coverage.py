@@ -6,6 +6,8 @@ Reports two things:
   - Entries in nightly suites that don't exist in any binary (superfluous in JSON).
 """
 
+from __future__ import annotations
+
 import json
 import re
 import subprocess
