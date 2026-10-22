@@ -203,6 +203,19 @@
       "dfcd181b ParallelFor ConstructTag Kokkos::ViewValueFunctor<Kokkos::complex<float>>"
     ]
   },
+  "atomic_operations_double": {
+    "slots": 8,
+    "kernels": [
+      "81aa5612 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::MinAtomicTest, double>",
+      "cff9d4d0 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::MaxAtomicTest, double>",
+      "db8e9154 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::SubAtomicTest, double>",
+      "deb3a988 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::LoadStoreAtomicTest, double>",
+      "e19a9d98 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::MulAtomicTest, double>",
+      "f7838527 ParallelFor Kokkos::ViewFill<Kokkos::View<double *, Kokkos::LayoutRight>, Kokkos::LayoutRight, 1, int>",
+      "fc0a5b35 ParallelReduce lambda at TestAtomicOperations.hpp:433 in TestAtomicOperations::atomic_op_test_rel<TestAtomicOperations::DivAtomicTest, double>",
+      "ffcd0f09 ParallelReduce lambda at TestAtomicOperations.hpp:390 in TestAtomicOperations::atomic_op_test<TestAtomicOperations::AddAtomicTest, double>"
+    ]
+  },
   "atomic_operations_float": {
     "slots": 8,
     "kernels": [

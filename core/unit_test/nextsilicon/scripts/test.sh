@@ -2466,7 +2466,7 @@ main() {
     parse_args "$@"
 
     # Setup Python virtual environment (needed for merge_runtime_conf.py)
-    # setup_python_venv
+    setup_python_venv
 
     # Validate dependencies
     validate_dependencies
