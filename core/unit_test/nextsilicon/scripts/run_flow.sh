@@ -709,94 +709,77 @@ generate_timing_breakdown() {
     local num_slots=""
     local saved_state_size=""
 
-    # Read log file and find phase boundaries
-    while IFS= read -r line; do
-        local timestamp=$(parse_timestamp "$line")
-        if [[ -z "$timestamp" ]]; then
-            continue
-        fi
+    # Find the phase boundaries in one pass. awk only picks out the
+    # boundary lines' timestamps (a log can have hundreds of thousands of
+    # lines, e.g. an interrupt storm, so nothing may run per line); just
+    # those are converted to epoch seconds below. It prints
+    #   <var>\t<timestamp>  a phase boundary (the last one wins)
+    #   OPT|PROJ\t<from>\t<to>  an optimizer/projection segment
+    #   COUNT\t<var>\t<n>  a counter
+    # Phases:
+    #   startup: first line to "Applied system config successfully (region init only)"
+    #   IR extraction: "Started IR extraction" to "Finished IR extraction"
+    #   optimizer: "Started the DeviceCodeScheduler" to "Started projection"
+    #   projection: "Started projection" to "Applied system config successfully"
+    #     (not region init only), which also starts the handoff
+    #   handoff: to "nextsystemd stopping", which starts the shutdown
+    #   shutdown: to the last line
+    # When slots fail to converge, the orchestrator recompiles and projects
+    # again: the time from "Requested a recompilation" to the next "Started
+    # projection" is optimizer time again. Both phases are summed over all
+    # rounds; From/To span the first to the last round.
+    # Number of slots: the slots that actually finished projection ('Finished
+    # projection for slot "slot_N" (i/n)', logged only for a slot whose
+    # projection and CBU image build both succeeded), not the N of "Starting
+    # projection for N slots", which is how many were *requested*. It stays
+    # empty if projection never started. A slot that fails to converge
+    # triggers another projection round (reusing slot names); only the last
+    # round is applied, so the count restarts on every "Starting projection".
+    local scan
+    scan=$(awk '
+        match($0, /\[[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]\.[0-9][0-9][0-9]\]/) {
+            ts = substr($0, RSTART, RLENGTH)
+            if (!startup) { startup = 1; print "startup_start\t" ts }
+            applied = index($0, "Applied system config successfully")
+            init_only = index($0, "region init only")
+            if (applied && init_only) print "startup_end\t" ts
+            if (index($0, "Started IR extraction")) print "ir_start\t" ts
+            if (index($0, "Finished IR extraction")) print "ir_end\t" ts
+            if (index($0, "Started the DeviceCodeScheduler")) { print "optimizer_start\t" ts; opt_seg = ts }
+            if (index($0, "Started projection")) {
+                if (opt_seg != "") { print "OPT\t" opt_seg "\t" ts; opt_seg = "" }
+                print "optimizer_end\t" ts
+                if (!proj_started) { proj_started = 1; print "projection_start\t" ts }
+                proj_seg = ts; rounds++
+            }
+            if (index($0, "Requested a recompilation") && proj_seg != "") {
+                print "PROJ\t" proj_seg "\t" ts; proj_seg = ""; opt_seg = ts
+            }
+            if ($0 ~ /Starting projection for .* slots/) { slots = 0; counted = 1 }
+            if (index($0, "Finished projection for slot \"")) { slots++; counted = 1 }
+            if (applied && !init_only) {
+                print "projection_end\t" ts
+                if (proj_seg != "") { print "PROJ\t" proj_seg "\t" ts; proj_seg = "" }
+                print "handoff_start\t" ts
+            }
+            if (index($0, "nextsystemd stopping")) { print "handoff_end\t" ts; print "shutdown_start\t" ts }
+            last = ts
+        }
+        END {
+            if (last != "") print "shutdown_end\t" last
+            print "COUNT\tprojection_rounds\t" rounds + 0
+            if (counted) print "COUNT\tnum_slots\t" slots
+        }' "$log_file")
 
-        # Startup phase: from first line to "Applied system config successfully (region init only)"
-        if [[ -z "$startup_start" ]]; then
-            startup_start="$timestamp"
-        fi
-
-        if [[ "$line" =~ "Applied system config successfully" ]] && [[ "$line" =~ "region init only" ]]; then
-            startup_end="$timestamp"
-        fi
-
-        # IR extraction phase
-        if [[ "$line" =~ "Started IR extraction" ]]; then
-            ir_start="$timestamp"
-        fi
-        if [[ "$line" =~ "Finished IR extraction" ]]; then
-            ir_end="$timestamp"
-        fi
-
-        # Optimizer phase: from "Started the DeviceCodeScheduler" to "Started projection"
-        if [[ "$line" =~ "Started the DeviceCodeScheduler" ]]; then
-            optimizer_start="$timestamp"
-            optimizer_seg_start="$timestamp"
-        fi
-
-        # Projection phase: from "Started projection" to "Applied system config successfully" (second occurrence, not region init only)
-        # When slots fail to converge, the orchestrator recompiles and
-        # projects again: the time from "Requested a recompilation" to the
-        # next "Started projection" is optimizer time again. Both phases are
-        # summed over all rounds; From/To span the first to the last round.
-        if [[ "$line" =~ "Started projection" ]]; then
-            if [[ -n "$optimizer_seg_start" ]]; then
-                optimizer_total=$(add_time "$optimizer_total" "$(time_diff "$optimizer_seg_start" "$timestamp")")
-                optimizer_seg_start=""
-            fi
-            optimizer_end="$timestamp"
-            [[ -z "$projection_start" ]] && projection_start="$timestamp"
-            projection_seg_start="$timestamp"
-            projection_rounds=$((projection_rounds + 1))
-        fi
-        if [[ "$line" =~ "Requested a recompilation" ]] && [[ -n "$projection_seg_start" ]]; then
-            projection_total=$(add_time "$projection_total" "$(time_diff "$projection_seg_start" "$timestamp")")
-            projection_seg_start=""
-            optimizer_seg_start="$timestamp"
-        fi
-
-        # Number of slots: count the slots that actually finished projection
-        # ('Finished projection for slot "slot_N" (i/n)', logged only for a
-        # slot whose projection and CBU image build both succeeded), not the
-        # N of "Starting projection for N slots", which is how many slots
-        # were *requested* and stays the same even when some of them fail.
-        # num_slots stays empty if projection never started at all. A slot
-        # that fails to converge triggers a recompilation and another
-        # projection round (reusing slot names); only the last round is
-        # applied, so restart the count on every "Starting projection".
-        if [[ "$line" == *"Starting projection for "*" slots"* ]]; then
-            num_slots=0
-        fi
-        if [[ "$line" == *'Finished projection for slot "'* ]]; then
-            num_slots=$(( ${num_slots:-0} + 1 ))
-        fi
-
-        # Check for "Applied system config successfully" without "(region init only)" - this is the projection end and handoff start
-        if [[ "$line" =~ "Applied system config successfully" ]] && [[ ! "$line" =~ "region init only" ]]; then
-            projection_end="$timestamp"
-            if [[ -n "$projection_seg_start" ]]; then
-                projection_total=$(add_time "$projection_total" "$(time_diff "$projection_seg_start" "$timestamp")")
-                projection_seg_start=""
-            fi
-            # Also set handoff_start at the same time (marks start of handoff phase)
-            handoff_start="$timestamp"
-        fi
-
-        # Handoff phase: from "Applied system config successfully" to "SIGTERM received; nextsystemd stopping"
-        if [[ "$line" =~ "nextsystemd stopping" ]]; then
-            handoff_end="$timestamp"
-            shutdown_start="$timestamp"
-        fi
-
-        # Shutdown phase: from "SIGTERM received; nextsystemd stopping" to end
-        shutdown_end="$timestamp"
-
-    done < "$log_file"
+    local key from to
+    while IFS=$'\t' read -r key from to; do
+        case "$key" in
+            OPT) optimizer_total=$(add_time "$optimizer_total" "$(time_diff "$(parse_timestamp "$from")" "$(parse_timestamp "$to")")") ;;
+            PROJ) projection_total=$(add_time "$projection_total" "$(time_diff "$(parse_timestamp "$from")" "$(parse_timestamp "$to")")") ;;
+            COUNT) printf -v "$from" '%s' "$to" ;;
+            *) printf -v "$key" '%s' "$(parse_timestamp "$from")" ;;
+        esac
+    done <<< "$scan"
 
     # Calculate saved_state folder size if it exists
     local saved_state_dir="${output_dir}/saved_state"

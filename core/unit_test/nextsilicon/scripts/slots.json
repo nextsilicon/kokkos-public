@@ -4450,6 +4450,20 @@
       "f03c3f4d ParallelFor IsGraphKernelTag Test::CountTestFunctor"
     ]
   },
+  "workgraph_fib": {
+    "slots": 9,
+    "kernels": [
+      "0d3bc3f2 ParallelScan Kokkos::CrsRowMapFromCounts<Kokkos::View<int *, Kokkos::NextSiliconSharedSpace>, Kokkos::View<int *, Kokkos::LayoutLeft>> #2",
+      "19abb6d8 ParallelScan Kokkos::CrsRowMapFromCounts<Kokkos::View<int *, Kokkos::NextSiliconSharedSpace>, Kokkos::View<int *, Kokkos::LayoutLeft>> #1",
+      "2f1521c9 ParallelFor Kokkos::FillCrsTransposeEntries<Kokkos::Crs<int, int>, Kokkos::Crs<int, int>>",
+      "41d8cbd1 ParallelFor Test::(anonymous namespace)::TestWorkGraph #3",
+      "5a3a7abd ParallelFor Kokkos::GetCrsTransposeCounts<Kokkos::Crs<int, int>, Kokkos::View<int *, Kokkos::NextSiliconSharedSpace>>",
+      "68dcf96c ParallelFor Test::(anonymous namespace)::TestWorkGraph #1",
+      "7fb0e199 ParallelFor TagCount Kokkos::WorkGraphPolicy<int>",
+      "892a83e8 ParallelFor TagInit Kokkos::WorkGraphPolicy<int>",
+      "ed1ce0e7 ParallelFor Test::(anonymous namespace)::TestWorkGraph #2"
+    ]
+  },
   "zero_work_reduce": {
     "slots": 1,
     "kernels": [
