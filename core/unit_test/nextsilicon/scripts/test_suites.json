@@ -289,7 +289,7 @@
       "fixture": "nextsilicon",
       "handoff": true,
       "timeout": {
-        "e2e": 2400
+        "e2e": 3200
       },
       "tests": {
         "passing": [

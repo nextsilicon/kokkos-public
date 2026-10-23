@@ -721,12 +721,25 @@ _extra_kernels_note() {
     echo "$(grep -c . <<< "$1") kernel(s) projected that slots.json doesn't list ($(_kernel_descriptions "$1"))"
 }
 
+# Succeeds if the run in <output_dir> applied its projected system config,
+# with every slot of the last projection round finished.
+# Usage: _projection_completed <output_dir>
+_projection_completed() {
+    local dlog requested
+    dlog=$(_nextsystemd_log_path "$1")
+    [[ "$(_daemon_phase_reached "$dlog")" == applied ]] || return 1
+    requested=$(grep -oE 'Starting projection for [0-9]+ slots' "$dlog" 2>/dev/null | tail -1 | grep -oE '[0-9]+')
+    [[ -n "$requested" && "$(_finished_slots "$dlog")" -eq "$requested" ]]
+}
+
 # Writes the test's entry in slots.json from its serial run in <output_dir>:
-# its slot count and kernel fingerprints (see _slot_fingerprints).
-# Usage: _record_test_kernels <test_name> <output_dir>
+# its slot count and kernel fingerprints (see _slot_fingerprints); <note>
+# goes at the end of the log line.
+# Usage: _record_test_kernels <test_name> <output_dir> [note]
 _record_test_kernels() {
     local test_name="$1"
     local output_dir="$2"
+    local note="${3:-}"
     local fingerprints slots tmp
     if ! fingerprints=$(_slot_fingerprints "$output_dir"); then
         log_warn "⚠️  Test '$test_name': no usable IR dump, kernels not recorded in $(basename "$SLOTS_CONFIG")"
@@ -742,7 +755,7 @@ _record_test_kernels() {
     if [[ "$slots" -eq 0 ]]; then
         log_warn "⚠️  Test '$test_name' projected no kernels, recorded with 0 slots in $(basename "$SLOTS_CONFIG")"
     else
-        log_info "📝 Test '$test_name': recorded $slots slot(s) in $(basename "$SLOTS_CONFIG")"
+        log_info "📝 Test '$test_name': recorded $slots slot(s) in $(basename "$SLOTS_CONFIG")$note"
     fi
 }
 
@@ -1864,8 +1877,15 @@ _evaluate_test() {
             log_warn "⚠️  Test '$test_name': $extra_kernels_note"
         fi
     fi
-    if [[ "$cfg_record_slots" == true && "$group_handoff" == true && "$cfg_no_device" != true && "$batch_size" -eq 1 && "$status" -eq 0 ]]; then
-        _record_test_kernels "$test_name" "$output_dir"
+    # Recorded from a test run on its own that passed, or that failed only
+    # after its projection completed (the projected kernels don't depend on
+    # how the handoff run went)
+    if [[ "$cfg_record_slots" == true && "$group_handoff" == true && "$cfg_no_device" != true && "$batch_size" -eq 1 ]]; then
+        if [[ "$status" -eq 0 ]]; then
+            _record_test_kernels "$test_name" "$output_dir"
+        elif _projection_completed "$output_dir"; then
+            _record_test_kernels "$test_name" "$output_dir" " (test failed, but its projection completed)"
+        fi
     fi
     _account_test_outcome "$test_name" "$status" "$duration" "$output_dir" "$log_suffix" "$timed_out" "$batch_size"
 }
@@ -2189,6 +2209,11 @@ generate_reports() {
       </properties>"
         fi
 
+        # The class the message declares, which CI parses to quarantine a
+        # known failure; it doesn't know "skipped", so those are "failing".
+        local declared="$class"
+        [[ "$class" == "skipped" ]] && declared="failing"
+
         local outcome message="" csv_message=""
         if [[ "${skipped:-0}" == "1" ]]; then
             # GTEST_SKIP(): neither a pass nor a failure
@@ -2196,14 +2221,14 @@ generate_reports() {
             message="$escaped_diagnosis"
             csv_message="$diagnosis"
             if [[ "$class" != "passing" ]]; then
-                message="${message} (declared '$class')"
-                csv_message="${csv_message} (declared '$class')"
+                message="${message} (declared '$declared')"
+                csv_message="${csv_message} (declared '$declared')"
             fi
         elif [[ "$result" == "0" ]]; then
             outcome="completed"
         elif [[ "$class" != "passing" && "$cfg_skip_known_failures" == true ]]; then
             outcome="skipped"
-            message="${escaped_diagnosis} (declared '$class')"
+            message="${escaped_diagnosis} (declared '$declared')"
             [[ "${contaminated:-0}" == "1" ]] && message="${message} (contaminated)"
         else
             # CI parses the message's "(declared '<class>')" suffix
@@ -2211,8 +2236,8 @@ generate_reports() {
             message="$escaped_diagnosis"
             csv_message="$diagnosis"
             if [[ "$class" != "passing" ]]; then
-                message="${message} (declared '$class')"
-                csv_message="${csv_message} (declared '$class')"
+                message="${message} (declared '$declared')"
+                csv_message="${csv_message} (declared '$declared')"
             fi
             if [[ "${contaminated:-0}" == "1" ]]; then
                 message="${message} (contaminated)"

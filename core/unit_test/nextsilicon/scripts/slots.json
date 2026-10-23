@@ -1549,6 +1549,77 @@
       "5dda37d2 ParallelReduce TestSignbit"
     ]
   },
+  "mathematical_functions_trigonometric_functions": {
+    "slots": 66,
+    "kernels": [
+      "03b29aba ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, long long, 5UL, double>",
+      "1c5253fe ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, bool, 2UL, double>",
+      "1d233b5f ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, long, 3UL, double>",
+      "205eb69d ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, bool, 2UL, double>",
+      "2411a841 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, Kokkos::floating_point_wrapper<__bf16>, 6UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "258f85f9 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, double, 3UL, double>",
+      "2b4dcd0b ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, unsigned long, 2UL, double>",
+      "351e1f71 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, bool, 2UL, double>",
+      "36444330 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, unsigned long, 2UL, double>",
+      "37e1030b ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, long long, 5UL, double>",
+      "382b93cd ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, unsigned long long, 2UL, double>",
+      "43cc2bae ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, Kokkos::floating_point_wrapper<_Float16>, 3UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "447be2ae ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, float, 5UL, float>",
+      "45f6e022 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, Kokkos::floating_point_wrapper<_Float16>, 5UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "489d279e ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, Kokkos::floating_point_wrapper<_Float16>, 6UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "493c1950 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, float, 3UL, float>",
+      "4d87f9fb ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, unsigned long long, 2UL, double>",
+      "4e79cf23 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, unsigned int, 5UL, double>",
+      "4efd9314 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, Kokkos::floating_point_wrapper<_Float16>, 3UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "51025336 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, Kokkos::floating_point_wrapper<_Float16>, 5UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "511538c2 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, long long, 3UL, double>",
+      "523fae7a ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, double, 3UL, double>",
+      "55f6ca06 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, unsigned int, 5UL, double>",
+      "573a3714 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, bool, 2UL, double>",
+      "5a059126 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, Kokkos::floating_point_wrapper<__bf16>, 3UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "5d283c94 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, double, 6UL, double>",
+      "5dfdd6e5 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, bool, 2UL, double>",
+      "5f17f7f8 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, unsigned long, 5UL, double>",
+      "5f3c264c ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, unsigned long, 5UL, double>",
+      "633e75a5 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, float, 3UL, float>",
+      "658dfbd9 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, double, 8UL, double>",
+      "68184be8 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, double, 6UL, double>",
+      "681ce157 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, Kokkos::floating_point_wrapper<__bf16>, 5UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "6d35d325 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, Kokkos::floating_point_wrapper<__bf16>, 5UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "7bf4bf66 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, int, 5UL, double>",
+      "7d19907d ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, long, 3UL, double>",
+      "7e34bf34 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, Kokkos::floating_point_wrapper<__bf16>, 3UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "80f62590 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, long long, 3UL, double>",
+      "83b4fc58 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, int, 5UL, double>",
+      "88d553f3 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, unsigned long long, 2UL, double>",
+      "89447446 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, float, 5UL, float>",
+      "8c69c96e ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, float, 6UL, float>",
+      "9428dabb ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, long, 5UL, double>",
+      "9af97cff ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, int, 3UL, double>",
+      "9b69a999 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, int, 5UL, double>",
+      "9cf81ce6 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, Kokkos::floating_point_wrapper<__bf16>, 3UL, Kokkos::floating_point_wrapper<__bf16>>",
+      "9ffa7162 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, double, 3UL, double>",
+      "a4338f7b ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, float, 3UL, float>",
+      "a70f7ed0 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, long, 3UL, double>",
+      "a9d7904c ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, int, 3UL, double>",
+      "ad6e9fcb ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, unsigned long long, 5UL, double>",
+      "b4bd3210 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, unsigned int, 5UL, double>",
+      "b56977e2 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, long long, 5UL, double>",
+      "b5ae8f4c ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, bool, 2UL, double>",
+      "b87a3acc ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, unsigned long, 5UL, double>",
+      "bed915f5 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, Kokkos::floating_point_wrapper<_Float16>, 3UL, Kokkos::floating_point_wrapper<_Float16>>",
+      "c01512c5 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, unsigned int, 2UL, double>",
+      "c05e1948 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, unsigned long long, 5UL, double>",
+      "c6049079 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_acos, int, 3UL, double>",
+      "d7ae03fe ParallelReduce TestMathUnaryFunction<MathUnaryFunction_atan, unsigned int, 2UL, double>",
+      "da3ba018 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, unsigned int, 2UL, double>",
+      "e5b9bab8 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_sin, long, 5UL, double>",
+      "e63f8cb2 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_cos, unsigned long long, 5UL, double>",
+      "f16cdb92 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, long long, 3UL, double>",
+      "f9cfa363 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_asin, unsigned long, 2UL, double>",
+      "ff8ac071 ParallelReduce TestMathUnaryFunction<MathUnaryFunction_tan, long, 5UL, double>"
+    ]
+  },
   "mathspecialfunc_cbesselh1stkind": {
     "slots": 1,
     "kernels": [
@@ -1723,6 +1794,21 @@
       "7540ed96 ParallelReduce MDRange Test::(anonymous namespace)::TestMDRange_4D_NegIdx",
       "80add365 ParallelReduce MDRange Test::(anonymous namespace)::TestMDRange_2D_NegIdx",
       "d819759d ParallelReduce MDRange Test::(anonymous namespace)::TestMDRange_6D_NegIdx"
+    ]
+  },
+  "mdrange_parallel_reduce_primitive_types": {
+    "slots": 10,
+    "kernels": [
+      "19f71cd5 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:34 in (anonymous namespace)::MDRangeReduceTester<signed char>",
+      "40bcdce7 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:25 in (anonymous namespace)::MDRangeReduceTester<bool>",
+      "73982823 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:34 in (anonymous namespace)::MDRangeReduceTester<bool>",
+      "75291c23 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:25 in (anonymous namespace)::MDRangeReduceTester<signed char>",
+      "804a4855 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:34 in (anonymous namespace)::MDRangeReduceTester<short>",
+      "9ab61a87 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:34 in (anonymous namespace)::MDRangeReduceTester<long>",
+      "b1a4d1ba ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:25 in (anonymous namespace)::MDRangeReduceTester<short>",
+      "c892f46c ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:25 in (anonymous namespace)::MDRangeReduceTester<int>",
+      "d275aa27 ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:25 in (anonymous namespace)::MDRangeReduceTester<long>",
+      "db13f04d ParallelReduce MDRange lambda at TestMDRangeReduce.hpp:34 in (anonymous namespace)::MDRangeReduceTester<int>"
     ]
   },
   "mdrange_scalar": {
@@ -2862,6 +2948,13 @@
       "897f7396 ParallelReduce Team Test::TestTeamReduceLarge"
     ]
   },
+  "team_reduction_scan": {
+    "slots": 2,
+    "kernels": [
+      "83cb7707 ParallelReduce Team Test::ScanTeamFunctor<Kokkos::Schedule<Kokkos::Dynamic>>",
+      "93eaaff5 ParallelReduce Team Test::ScanTeamFunctor<Kokkos::Schedule<Kokkos::Static>>"
+    ]
+  },
   "team_scan": {
     "slots": 6,
     "kernels": [
@@ -3291,6 +3384,12 @@
       "d51f347f ParallelReduce Test::TestViewMapOperator<Kokkos::View<int *******, Kokkos::LayoutLeft>>",
       "e0e287bc ParallelReduce Test::TestViewMapOperator<Kokkos::View<int *****, Kokkos::LayoutRight>>",
       "fb06994a ParallelReduce Test::TestViewMapOperator<Kokkos::View<int *******, Kokkos::LayoutRight>>"
+    ]
+  },
+  "view_mapping_subview": {
+    "slots": 1,
+    "kernels": [
+      "34a4c772 ParallelReduce Test::TestViewMappingSubview"
     ]
   },
   "view_moved_from": {
