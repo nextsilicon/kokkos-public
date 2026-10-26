@@ -132,9 +132,7 @@
       "tests": {
         "passing": [
           "local_deepcopy_rangepolicy_layoutleft",
-          "local_deepcopy_teampolicy_layoutleft"
-        ],
-        "failing": [
+          "local_deepcopy_teampolicy_layoutleft",
           "local_deepcopy_rangepolicy_layoutright",
           "local_deepcopy_teampolicy_layoutright"
         ]
