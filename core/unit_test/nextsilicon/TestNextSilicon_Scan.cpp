@@ -5,6 +5,7 @@
 #include <Kokkos_Random.hpp>
 #include <Kokkos_Core.hpp>
 #include <nextapi/memory.h>
+#include <NextSilicon/Kokkos_NextSilicon_MemMigrate.hpp>
 
 /*! \brief Test Kokkos::parallel_scan*/
 
@@ -76,8 +77,8 @@ void test_scan() {
 
   Kokkos::deep_copy(result_ns, data_ns);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
-  nextapi_mem_migrate(result_ns.data(), N * sizeof(data_type),
-                      NEXTAPI_PAGE_LOC_HOST, false);
+  Kokkos::Impl::nextsilicon_mem_migrate(result_ns.data(), N * sizeof(data_type),
+                                        NEXTAPI_PAGE_LOC_HOST, false);
 #endif
   printf("mem_migrate back to host   %11.2f ms\n", timer.seconds() * 1000);
   timer.reset();
