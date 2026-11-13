@@ -7,6 +7,7 @@
 
 #include <nextapi/memory.h>
 #include <sys/time.h>
+#include <NextSilicon/ns_mem_migrate_compat.h>
 
 template <typename ValueType, typename Space>
 struct InclusiveScanFunctor {
@@ -94,8 +95,9 @@ int run_benchmark_scan() {
   DeviceView::host_mirror_type data_ns_result("data_ns_result", ARRAY_SIZE);
   Kokkos::deep_copy(data_ns_result, data_ns);
 #ifdef KOKKOS_ENABLE_IMPL_NEXTSILICON_UNIFIED_MEMORY
-  nextapi_mem_migrate(data_ns_result.data(), ARRAY_SIZE * sizeof(data_type),
-                      NEXTAPI_PAGE_LOC_HOST, false);
+  ns_mem_migrate_compat(data_ns_result.data(),
+                        ARRAY_SIZE * sizeof(data_type),
+                        NEXTAPI_PAGE_LOC_HOST, false);
 #endif
   printf("deep_copy data back         %11.2f ms\n", timer.seconds() * 1000);
   timer.reset();
