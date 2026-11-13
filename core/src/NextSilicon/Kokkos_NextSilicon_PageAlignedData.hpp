@@ -6,6 +6,7 @@
 
 #include <utility>
 #include <nextapi/memory.h>
+#include <NextSilicon/Kokkos_NextSilicon_MemMigrate.hpp>
 
 namespace Kokkos::Impl {
 
@@ -34,7 +35,8 @@ struct alignas(PAGE_SIZE) PageAlignedData {
   PageAlignedData(Args&&... args) : data{std::forward<Args>(args)...} {
     if constexpr (Location == PageLocation::Host) {
       // Pin this variable to host memory to prevent migration to device.
-      nextapi_mem_migrate(this, sizeof(*this), NEXTAPI_PAGE_LOC_HOST, true);
+      Kokkos::Impl::nextsilicon_mem_migrate(this, sizeof(*this),
+                                            NEXTAPI_PAGE_LOC_HOST, true);
     }
   }
 
