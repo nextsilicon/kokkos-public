@@ -50,9 +50,32 @@ class Kokkos::Impl::ParallelFor<Functor, Kokkos::RangePolicy<Traits...>,
 
     if (end <= begin) return;
 
+    // A chunk size of 0 leaves the granularity unspecified. nextapi drops the
+    // chunk loop from the mill only when the unspecified chunk size reaches
+    // the compiler as a compile-time constant, so the 0 case passes a default
+    // config instead of the runtime value.
     const IndexType chunk_size = m_policy.chunk_size();
-    nextapi::parallel_for(begin, end, {.chunk_size = chunk_size},
-                          parallel_function, &m_functor);
+    if (chunk_size == 0) {
+      execute_unspecified_chunk(begin, end);
+    } else {
+      execute_chunked(begin, end, chunk_size);
+    }
+  }
+
+  // Each parallel region has its own parent function. The optimizer schedules
+  // a parent function as a whole, so a region that never runs (and is left on
+  // the host) would otherwise force the region that does run off the device.
+  __attribute__((noinline)) void execute_unspecified_chunk(
+      IndexType begin, IndexType end) const {
+    nextapi::parallel_for(
+        begin, end, nextapi::parallel_for_config<IndexType>{},
+        parallel_function, &m_functor);
+  }
+
+  __attribute__((noinline)) void execute_chunked(IndexType begin, IndexType end,
+                                                 IndexType chunk_size) const {
+    nextapi::parallel_for(
+        begin, end, {.chunk_size = chunk_size}, parallel_function, &m_functor);
   }
 
  private:
